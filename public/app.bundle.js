@@ -1742,6 +1742,7 @@ function App() {
   const [flyingCards, setFlyingCards] = useState([]);
   const [askShowdown, setAskShowdown] = useState(null);
   const [showTutorial, setShowTutorial] = useState(() => !localStorage.getItem('catch_tutorial_seen'));
+  const [tutorialPage, setTutorialPage] = useState(0);
 
   // Audio & Banter States (Phase 3)
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
@@ -5371,23 +5372,39 @@ function App() {
     }, "النت قطع.. بنحاول نرجعك لنفس الماتش"), /*#__PURE__*/React.createElement("button", {
       className: "bg-white text-[#7a1f1f] font-black px-3 py-1.5 rounded-xl",
       onClick: () => window.location.reload()
-    }, "إعادة اتصال")), showTutorial && /*#__PURE__*/React.createElement("div", {
-      className: "fixed inset-0 z-[490] bg-black/70 flex items-center justify-center p-4"
-    }, /*#__PURE__*/React.createElement("div", {
-      className: "bg-[#fff8e7] rounded-3xl border-4 border-[#c9a227] max-w-sm w-full p-5 text-center shadow-2xl"
-    }, /*#__PURE__*/React.createElement("img", {
-      src: "/catch_logo.png",
-      alt: "كاتش",
-      className: "w-40 mx-auto"
-    }), /*#__PURE__*/React.createElement("div", {
-      className: "text-right space-y-3 mt-3 text-[#3b1d12] font-bold"
-    }, /*#__PURE__*/React.createElement("p", null, "🎯 في دورك بتطلب رقم موجود في إيدك من لاعب انت بتختاره، لو معاه الرقم بيدهولك وتكمل طلب تاني."), /*#__PURE__*/React.createElement("p", null, "🚫 لو مش معاه هيقولك كاتش، وساعتها دورك بيخلص وتسحب كارت. لو سحبت نفس الرقم اللي طلبته تكمل لعب."), /*#__PURE__*/React.createElement("p", null, "⭐ اللمّة يعني أربع كروت من نفس الرقم، وهدف اللعبة إنك تجمع أكبر عدد من اللمّات."), /*#__PURE__*/React.createElement("p", null, "🤥 الأكشن كاردز بتساعدك أو تعطّل بيها غيرك، زي إنك تكدب بكارت كداب. بس خلي بالك: ما فيش كدب في اللعبة من غير الكارت!")), /*#__PURE__*/React.createElement("button", {
-      className: "mt-4 w-full bg-[#1d7a3a] text-white font-black text-lg py-3 rounded-2xl",
-      onClick: () => {
-        localStorage.setItem('catch_tutorial_seen', '1');
-        setShowTutorial(false);
-      }
-    }, "فهمت، يلا نلعب"))), showAuthModal && /*#__PURE__*/React.createElement("div", {
+    }, "إعادة اتصال")), showTutorial && (() => {
+      const tutorialPages = ["لعبة كاتش. لعبة كروت بتتلعب من أربع لثمان لاعبين، وكل لاعب بياخد خمس كروت في البداية. هدف اللعبة إنك تجمع أكبر عدد من اللمّات. واللمّة يعني أربع كروت من نفس الرقم.", "الأرقام من صفر لعشرة، وفي كارت كا، جمع منه أربعة تتحسب لمّة. وفي كارت تش، جمع منه أربعة وتتحسب برضه لمّة. ولو جمعت أربعة كا وأربعة تش تتحسب ثلاث لمّات.", "في دورك بتطلب رقم موجود في إيدك من لاعب انت بتختاره. لو معاه الرقم بيدهولك وتكمل طلب تاني. لو مش معاه هيقولك كاتش، وساعتها دورك بيخلص وتسحب كارت.", "لو سحبت نفس الرقم اللي طلبته تكمل لعب. ولو سحبت رقم وقفل معاك لمّة تقول جمعت لمّة وتكمل دورك.", "اللعبة فيها كمان نوعين من الأكشن كاردز. النوع الأول الأحمر وده بيتلعب في أي وقت. والنوع الثاني التركواز وده بيتلعب في دورك. والأكشن كاردز دي كروت بتساعدك أو بتخليك تعطّل بيها غيرك، زي إنك تكدب، تطلب رقم مش معاك، تبدل اليدين، أو توقف لاعب في نص دوره.", "وفي الآخر كل لاعب بيعد اللمّات اللي جمعها، وأكتر لاعب عنده لمّات هو الكسبان. بس خلي بالك: ما فيش كدب في اللعبة."];
+      const isLast = tutorialPage >= tutorialPages.length - 1;
+      return /*#__PURE__*/React.createElement("div", {
+        className: "fixed inset-0 z-[490] bg-black/70 flex items-center justify-center p-4"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "bg-[#fff8e7] rounded-3xl border-4 border-[#c9a227] max-w-sm w-full p-5 text-center shadow-2xl"
+      }, /*#__PURE__*/React.createElement("img", {
+        src: "/catch_logo.png",
+        alt: "كاتش",
+        className: "w-40 mx-auto"
+      }), /*#__PURE__*/React.createElement("p", {
+        className: "text-right mt-3 text-[#3b1d12] font-bold text-lg leading-9 min-h-[180px]"
+      }, tutorialPages[tutorialPage]), /*#__PURE__*/React.createElement("div", {
+        className: "flex justify-center gap-2 mt-2"
+      }, tutorialPages.map((_, i) => /*#__PURE__*/React.createElement("span", {
+        key: i,
+        className: `w-2.5 h-2.5 rounded-full ${i === tutorialPage ? 'bg-[#b91c1c]' : 'bg-[#d8c9a3]'}`
+      }))), /*#__PURE__*/React.createElement("div", {
+        className: "flex gap-3 mt-4"
+      }, tutorialPage > 0 && /*#__PURE__*/React.createElement("button", {
+        className: "flex-1 bg-white border-2 border-[#c9a227] text-[#3b1d12] font-black text-lg py-3 rounded-2xl",
+        onClick: () => setTutorialPage(tutorialPage - 1)
+      }, "السابق"), /*#__PURE__*/React.createElement("button", {
+        className: "flex-1 bg-[#1d7a3a] text-white font-black text-lg py-3 rounded-2xl",
+        onClick: () => {
+          if (isLast) {
+            localStorage.setItem('catch_tutorial_seen', '1');
+            setShowTutorial(false);
+          } else setTutorialPage(tutorialPage + 1);
+        }
+      }, isLast ? 'فهمت، يلا نلعب' : 'التالي'))));
+    })(), showAuthModal && /*#__PURE__*/React.createElement("div", {
       className: "fixed inset-0 z-[400] bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
     }, /*#__PURE__*/React.createElement("div", {
       className: "catch-auth-panel rounded-[28px] p-5 w-full max-w-sm text-right space-y-3 relative pt-3"
