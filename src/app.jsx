@@ -243,7 +243,7 @@ const CARTOON_AVATARS = [
   { id: 'kid', name: 'الواد الشقي', emoji: '🎭', image: './avatars/kid.png', desc: 'سرعة وجرأة', cost: 0 },
   { id: 'nubian', name: 'عم حسن النوبي', emoji: '🎭', image: './avatars/nubian.png', desc: 'ضحكته بتخوف الخصم', cost: 20 },
   { id: 'fisherman', name: 'ريّس بحري', emoji: '🎭', image: './avatars/fisherman.png', desc: 'صياد كروت من إسكندرية', cost: 20 },
-  { id: 'girl', name: 'النجمة لولو', emoji: '🎭', image: './avatars/girl.png', desc: 'حماس ودلع', cost: 20 },
+  { id: 'girl', name: 'البنوتة لولو', emoji: '🎭', image: './avatars/girl.png', desc: 'كيوت بس بتكسب', cost: 20 },
   { id: 'chameleon', name: 'الحرباية', emoji: '🎭', image: './avatars/chameleon.png', desc: 'بيتلون على حسب اللعب', cost: 50 },
 ];
 
