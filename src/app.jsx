@@ -2,6 +2,7 @@
 const { useState, useEffect, useRef, useMemo } = React;
 
 const AVATARS = ['😎','👑','🦁','🐺','🦅','🐉','🎩','🦊','🐯','💀','🔥','⚡','🎭','💎','🥷','🧞','🪙','🥊'];
+const renderAvatar = (av, cls='w-full h-full object-cover rounded-full') => (typeof av === 'string' && (av.endsWith('.png') || av.includes('/avatars/'))) ? <img src={av} alt='' className={cls} /> : av;
 const MEME_STICKERS = [
   { emoji: '😂', text: 'ههههه' },
   { emoji: '🔥', text: 'نااار' },
@@ -234,16 +235,16 @@ function getCardDetailedInfo(card) {
 
 // Cartoon Avatars inspired by Plan Image 4
 const CARTOON_AVATARS = [
-  { id: 'saeedi', name: 'الحاج فزاع', emoji: '👳‍♂️', desc: 'خبير استراتيجي ذو حضور قوي', cost: 0 },
-  { id: 'batman', name: 'فارس الظلام', emoji: '🦇', desc: 'خبير التخفي والمباغتة السريعة', cost: 20 },
-  { id: 'muallem', name: 'القائد المحنك', emoji: '👨🏻', desc: 'أسطورة قراءة طاولة اللعب', cost: 20 },
-  { id: 'captain', name: 'الكابتن', emoji: '🧢', desc: 'محترف قراءة أوراق الخصوم', cost: 20 },
-  { id: 'grandma', name: 'الحكيمة', emoji: '👵', desc: 'هدوء وتركيز يحسم أصعب الجولات', cost: 20 },
-  { id: 'goth', name: 'الشخصية الغامضة', emoji: '🖤', desc: 'غموض وذكاء غير متوقع', cost: 20 },
-  { id: 'cute_girl', name: 'النجمة الصاعدة', emoji: '🎧', desc: 'حماس متقد وروح مرحة', cost: 20 },
-  { id: 'chubby', name: 'المنافس القوي', emoji: '🥊', desc: 'جرأة وتحديات حاسمة', cost: 20 },
-  { id: 'pharaoh', name: 'الملك رمسيس', emoji: '👑', desc: 'أسطورة الفراعنة القدماء', cost: 50 },
-  { id: 'wizard', name: 'الساحر', emoji: '🧙‍♂️', desc: 'خفة يد ودقة فائقة', cost: 50 },
+  { id: 'saeedi', name: 'الحاج فزّاع', emoji: '🎭', image: './avatars/saeedi.png', desc: 'صعيدي ما بيخسرش', cost: 0 },
+  { id: 'qahwagy', name: 'عم عبده القهوجي', emoji: '🎭', image: './avatars/qahwagy.png', desc: 'شايه مظبوط ولعبه أظبط', cost: 20 },
+  { id: 'fan', name: 'كابتن حمادة', emoji: '🎭', image: './avatars/fan.png', desc: 'مشجع ما بيهداش', cost: 20 },
+  { id: 'grandma', name: 'الحاجة أم حسن', emoji: '🎭', image: './avatars/grandma.png', desc: 'هدوء يقفل لمّات', cost: 20 },
+  { id: 'pharaoh', name: 'الملك رمسيس', emoji: '🎭', image: './avatars/pharaoh.png', desc: 'فرعون الطاولة', cost: 50 },
+  { id: 'kid', name: 'الواد الشقي', emoji: '🎭', image: './avatars/kid.png', desc: 'سرعة وجرأة', cost: 0 },
+  { id: 'nubian', name: 'عم حسن النوبي', emoji: '🎭', image: './avatars/nubian.png', desc: 'ضحكته بتخوف الخصم', cost: 20 },
+  { id: 'fisherman', name: 'ريّس بحري', emoji: '🎭', image: './avatars/fisherman.png', desc: 'صياد كروت من إسكندرية', cost: 20 },
+  { id: 'girl', name: 'النجمة لولو', emoji: '🎭', image: './avatars/girl.png', desc: 'حماس ودلع', cost: 20 },
+  { id: 'chameleon', name: 'الحرباية', emoji: '🎭', image: './avatars/chameleon.png', desc: 'بيتلون على حسب اللعب', cost: 50 },
 ];
 
 // Card Back Skins inspired by Plan Image 5
@@ -2103,7 +2104,7 @@ function App() {
         const nextAvatars = [...unlockedAvatars, av.id];
         setUnlockedAvatars(nextAvatars);
         localStorage.setItem('catch_unlocked_avatars', JSON.stringify(nextAvatars));
-        setAvatar(av.emoji);
+        setAvatar(av.image);
         localStorage.setItem('catch_avatar', av.emoji);
         soundFx.play('celebration');
         syncCustomization(av.emoji, selectedCardBack, nextAvatars, unlockedCardBacks, nextGems);
@@ -2112,7 +2113,7 @@ function App() {
         setTimeout(() => setErrorMsg(''), 2500);
       }
     } else {
-      setAvatar(av.emoji);
+      setAvatar(av.image);
       localStorage.setItem('catch_avatar', av.emoji);
       soundFx.play('snap');
       syncCustomization(av.emoji, selectedCardBack);
@@ -3816,7 +3817,7 @@ function App() {
             <div onClick={() => setIsEditingProfile(true)}
                  className="flex items-center gap-1.5 px-2 py-1 rounded-xl border border-purple-400/30 bg-slate-800/90 cursor-pointer transition hover:bg-slate-700/90 shadow-sm shrink-0">
               <div className="w-6 h-6 rounded-full flex items-center justify-center text-sm border-2 border-purple-400 bg-purple-950/60 shrink-0">
-                {avatar}
+                {renderAvatar(avatar)}
               </div>
               <span className="text-[11px] font-black max-w-[55px] sm:max-w-[70px] truncate text-purple-200">
                 {playerName || (lang === 'en' ? 'Player' : 'لاعب')}
@@ -4158,14 +4159,14 @@ function App() {
                   <div className="grid grid-cols-2 gap-2">
                     {CARTOON_AVATARS.map(av => {
                       const isUnlocked = unlockedAvatars.includes(av.id);
-                      const isSelected = avatar === av.emoji;
+                      const isSelected = avatar === av.image;
                       return (
                         <div key={av.id} onClick={() => handleSelectAvatar(av)}
                           className={`cursor-pointer rounded-2xl p-2.5 border text-center flex flex-col items-center justify-between transition ${
                             isSelected ? 'bg-yellow-500/25 border-yellow-400 scale-[1.02] shadow-lg' : 'bg-black/50 border-white/10 hover:border-white/30'
                           }`}>
                           <div className="w-14 h-14 rounded-2xl bg-gradient-to-b from-amber-500/30 to-black/60 border border-amber-400/40 flex items-center justify-center text-3xl mb-1 shadow">
-                            {av.emoji}
+                            <img src={av.image} alt={av.name} className="w-full h-full object-cover rounded-2xl" />
                           </div>
                           <p className="text-xs font-black text-white leading-tight">{av.name}</p>
                           <p className="text-[10px] text-amber-200/70 truncate w-full mt-0.5">{av.desc}</p>
@@ -4296,7 +4297,7 @@ function App() {
                               {player.rank === 1 ? '🥇' : player.rank === 2 ? '🥈' : player.rank === 3 ? '🥉' : `#${player.rank}`}
                             </span>
                             <div className="w-9 h-9 rounded-full bg-slate-800 border border-white/20 flex items-center justify-center text-lg">
-                              {player.avatar}
+                              {renderAvatar(player.avatar)}
                             </div>
                             <div>
                               <p className="text-xs font-black text-white flex items-center gap-1">
@@ -4333,7 +4334,7 @@ function App() {
               <div className="bg-gradient-to-r from-indigo-950/70 via-purple-950/70 to-indigo-950/70 border border-purple-400/50 rounded-2xl p-2.5 my-2 flex items-center justify-between shadow">
                 <div className="flex items-center gap-2">
                   <div className="w-10 h-10 rounded-full bg-purple-900 border border-purple-300 flex items-center justify-center text-xl">
-                    {avatar}
+                    {renderAvatar(avatar)}
                   </div>
                   <div>
                     <span className="text-[10px] text-purple-200 block font-bold">كود حسابك للمشاركة مع الأصدقاء:</span>
@@ -4383,7 +4384,7 @@ function App() {
                     {friendRequests.map(req => (
                       <div key={req.id} className="flex items-center justify-between bg-black/60 p-2 rounded-xl border border-white/10">
                         <div className="flex items-center gap-2">
-                          <span className="text-xl">{req.avatar}</span>
+                          <span className="text-xl">{renderAvatar(req.avatar)}</span>
                           <div>
                             <p className="text-xs font-black text-white">{req.username}</p>
                             <span className="text-[9px] text-amber-200/70">{req.vip_rank}</span>
@@ -4420,7 +4421,7 @@ function App() {
                       <div className="flex items-center gap-2">
                         <div className="relative">
                           <div className="w-10 h-10 rounded-full bg-slate-800 border border-white/20 flex items-center justify-center text-xl">
-                            {friend.avatar}
+                            {renderAvatar(friend.avatar)}
                           </div>
                           <span className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-black ${friend.isOnline ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-slate-500'}`} 
                                 title={friend.isOnline ? 'متصل الآن' : 'غير متصل'} />
@@ -4853,7 +4854,7 @@ function App() {
                   <div className="bg-gradient-to-r from-purple-950/70 to-black/70 p-3 rounded-2xl border border-purple-500/40 space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="text-2xl">{avatar}</span>
+                        <span className="text-2xl">{renderAvatar(avatar)}</span>
                         <div>
                           <p className="text-xs font-black text-yellow-300">{currentUser.username} 👑</p>
                           <p className="text-[10px] text-amber-200/70 font-mono font-bold">كود اللاعب: #{currentUser.id}</p>
@@ -5230,7 +5231,7 @@ function App() {
             {roomState.players.map((p) => (
               <div key={p.id} className={`flex flex-col items-center p-2.5 rounded-2xl border-2 transition ${p.id === socketRef.current?.id ? 'bg-yellow-500/15 border-yellow-400' : 'bg-black/50 border-purple-500/30'} ${speakingPlayers[p.id] ? 'speaking-pulse ring-4 ring-emerald-400' : ''}`}>
                 <div className="relative">
-                  <span className="text-3xl mb-0.5 block">{p.avatar}</span>
+                  <span className="text-3xl mb-0.5 block">{renderAvatar(p.avatar)}</span>
                   {speakingPlayers[p.id] && (
                     <span className="absolute -top-1 -right-2 bg-emerald-500 text-white text-[8px] font-black px-1 rounded-full border border-white">🎙️</span>
                   )}
@@ -5452,7 +5453,7 @@ function App() {
               }
             }}
             className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-xl sm:text-2xl neon-avatar-ring transition cursor-pointer ${isTurn ? 'is-turn' : ''} ${speakingPlayers[p.id] ? 'speaking-pulse ring-4 ring-emerald-400' : ''}`}>
-            {p.avatar}
+            {renderAvatar(p.avatar)}
             {speakingPlayers[p.id] && (
               <span className="absolute -top-1.5 text-[8px] font-black px-1 rounded-full bg-emerald-500 text-white shadow-sm z-30">🎙️</span>
             )}
@@ -5978,7 +5979,7 @@ function App() {
                             ? 'bg-amber-500/30 border-amber-300 ring-2 ring-yellow-400 scale-105'
                             : 'bg-black/50 border-white/10 hover:border-amber-400/50'
                         }`}>
-                        <span className="text-2xl">{targetP.avatar}</span>
+                        <span className="text-2xl">{renderAvatar(targetP.avatar)}</span>
                         <span className="text-xs font-black text-white truncate max-w-full">{targetP.name}</span>
                         <span className="text-[10px] text-yellow-300">⭐ {targetP.setsCount} لِمّات</span>
                       </button>
@@ -6059,7 +6060,7 @@ function App() {
                 );
               })()}
               <span className={`text-3xl block leading-none p-1 rounded-xl border border-sky-400/30 bg-slate-800/80 shadow-sm ${speakingPlayers[socketRef.current?.id] ? 'speaking-pulse ring-2 ring-emerald-400' : ''}`}>
-                {me.avatar}
+                {renderAvatar(me.avatar)}
               </span>
               {speakingPlayers[socketRef.current?.id] && (
                 <span className="absolute -top-2 -right-1 text-[8px] font-black px-1 rounded-full bg-emerald-500 text-white shadow-sm">🎙️</span>
@@ -6632,7 +6633,7 @@ function App() {
                 </p>
                 {first && (
                   <div className="text-sm font-black text-emerald-700 mt-2 bg-emerald-50 py-1.5 px-2 rounded-xl border border-emerald-200 shadow-sm">
-                    🏆 البطل المتوج: {first.name} {first.avatar}
+                    🏆 البطل المتوج: {first.name} {renderAvatar(first.avatar)}
                   </div>
                 )}
                 {roomState.winnerPrize && (
@@ -7170,7 +7171,7 @@ function App() {
                           return (
                             <button key={p.id} onClick={() => executeChameleon(chameleonSelectedAction, idx)}
                               className="bg-black/60 hover:bg-purple-800/50 border border-purple-500/40 hover:border-purple-300 p-2.5 rounded-2xl flex flex-col items-center gap-1 transition shadow hover:scale-105 active:scale-95">
-                              <span className="text-3xl">{p.avatar}</span>
+                              <span className="text-3xl">{renderAvatar(p.avatar)}</span>
                               <span className="text-xs font-black text-white truncate max-w-full">{p.name}</span>
                               <span className="text-[10px] text-purple-300">🃏 {p.cardCount} كروت</span>
                             </button>
@@ -7206,7 +7207,7 @@ function App() {
                             return (
                               <button key={p.id} onClick={() => executeChameleon('special', idx, chameleonValue)}
                                 className="bg-black/60 hover:bg-cyan-800/50 border border-cyan-500/40 hover:border-cyan-300 p-2.5 rounded-2xl flex flex-col items-center gap-1 transition shadow hover:scale-105 active:scale-95">
-                                <span className="text-3xl">{p.avatar}</span>
+                                <span className="text-3xl">{renderAvatar(p.avatar)}</span>
                                 <span className="text-xs font-black text-white truncate max-w-full">{p.name}</span>
                                 <span className="text-[10px] text-cyan-300">🃏 {p.cardCount} كروت</span>
                               </button>
@@ -7289,7 +7290,7 @@ function App() {
                             ? 'bg-amber-500/30 border-amber-300 ring-2 ring-yellow-400 scale-105' 
                             : 'bg-black/50 border-white/10 hover:border-amber-400/50'
                         }`}>
-                        <span className="text-2xl">{p.avatar}</span>
+                        <span className="text-2xl">{renderAvatar(p.avatar)}</span>
                         <span className="text-xs font-black text-white truncate max-w-full">{p.name}</span>
                         <span className="text-[10px] text-amber-300">🃏 {p.cardCount} كروت</span>
                       </button>
@@ -7355,7 +7356,7 @@ function App() {
                         }`}>
                         {isT1 && <span className="absolute -top-1.5 -right-1.5 bg-yellow-400 text-black text-[9px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow">1</span>}
                         {isT2 && <span className="absolute -top-1.5 -right-1.5 bg-yellow-400 text-black text-[9px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow">2</span>}
-                        <span className="text-2xl">{p.avatar}</span>
+                        <span className="text-2xl">{renderAvatar(p.avatar)}</span>
                         <span className="text-xs font-black text-white truncate max-w-full">{p.name}</span>
                         <span className="text-[10px] text-amber-300">🃏 {p.cardCount} كروت</span>
                       </button>
