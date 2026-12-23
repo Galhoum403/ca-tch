@@ -565,6 +565,18 @@
 
   .portrait-game-bg [class*="text-amber"],.portrait-game-bg [class*="text-yellow"]{color:#7a4a12!important}
   .portrait-game-bg [class*="bg-black"],.portrait-game-bg [class*="bg-slate"],.portrait-game-bg [class*="bg-gray"]{background:#fff3d6!important;color:#302326!important;border-color:#d3912b!important}
+
+  /* gameplay animation polish */
+  @keyframes catchDeal{0%{opacity:0;translate:0 34px;rotate:-4deg}60%{opacity:1}100%{opacity:1;translate:0 0;rotate:0deg}}
+  @keyframes catchSlap{0%{transform:translateY(-46px) scale(1.22) rotate(7deg);opacity:.4}55%{transform:translateY(3px) scale(.96) rotate(1deg);opacity:1}78%{transform:translateY(-3px) scale(1.03) rotate(2.5deg)}100%{transform:translateY(0) scale(1) rotate(2deg)}}
+  .animate-card-slap{animation:catchSlap .52s cubic-bezier(.22,1,.36,1)}
+  @keyframes deckPulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .portrait-game-bg main img[src="/cards/card_back.png"].animate-bounce{animation:deckPulse 1.15s ease-in-out infinite!important}
+  .catch-stamp-anim{animation:stampSlam .55s cubic-bezier(.22,1,.36,1) forwards}
+  .screen-shake-anim{animation:screenShake .38s cubic-bezier(.36,.07,.19,.97)}
+  .seat-node{will-change:transform}
+  .hand-fan-card{will-change:transform}
+  @media (prefers-reduced-motion:reduce){.card-deal-anim,.animate-card-slap,.catch-stamp-anim,.screen-shake-anim{animation-duration:.01s!important}}
 </style>
 </head>
 <body class="poker-room-bg">
