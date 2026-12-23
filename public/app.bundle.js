@@ -5381,7 +5381,7 @@ function App() {
       className: "w-40 mx-auto"
     }), /*#__PURE__*/React.createElement("div", {
       className: "text-right space-y-3 mt-3 text-[#3b1d12] font-bold"
-    }, /*#__PURE__*/React.createElement("p", null, "🎯 ", /*#__PURE__*/React.createElement("b", null, "اطلب:"), " اختار رقم معاك واطلبه من لاعب، لو معاه تاخده وتكمل دورك."), /*#__PURE__*/React.createElement("p", null, "🚫 ", /*#__PURE__*/React.createElement("b", null, "CATCH:"), " لو طلبت رقم مش معاه، تسحب كارت والدور يعدي."), /*#__PURE__*/React.createElement("p", null, "⭐ ", /*#__PURE__*/React.createElement("b", null, "اللمّة:"), " اجمع 4 كروت زي بعض عشان تقفل لمّة وتقرب من الفوز.")), /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement("p", null, "🎯 في دورك بتطلب رقم موجود في إيدك من لاعب انت بتختاره، لو معاه الرقم بيدهولك وتكمل طلب تاني."), /*#__PURE__*/React.createElement("p", null, "🚫 لو مش معاه هيقولك كاتش، وساعتها دورك بيخلص وتسحب كارت. لو سحبت نفس الرقم اللي طلبته تكمل لعب."), /*#__PURE__*/React.createElement("p", null, "⭐ اللمّة يعني أربع كروت من نفس الرقم، وهدف اللعبة إنك تجمع أكبر عدد من اللمّات."), /*#__PURE__*/React.createElement("p", null, "🤥 الأكشن كاردز بتساعدك أو تعطّل بيها غيرك، زي إنك تكدب بكارت كداب. بس خلي بالك: ما فيش كدب في اللعبة من غير الكارت!")), /*#__PURE__*/React.createElement("button", {
       className: "mt-4 w-full bg-[#1d7a3a] text-white font-black text-lg py-3 rounded-2xl",
       onClick: () => {
         localStorage.setItem('catch_tutorial_seen', '1');
