@@ -780,6 +780,10 @@ function startTurnTimer(room) {
       return;
     }
 
+    const curBot = room.players[room.currentIdx];
+    if (curBot && curBot.isBot && !room.botTimer && !room.actionTimeout && !room.hatEntaTimer) {
+      scheduleBotTurn(room, 800);
+    }
     const remaining = Math.max(0, Math.ceil((room.turnDeadline - Date.now()) / 1000));
     emitToRoom(room.code, 'timer_tick', { remaining, total: seconds });
 
@@ -1486,6 +1490,7 @@ function handleAsk(room, askerIdx, targetIdx, requestedNumber) {
       broadcastRoomState(room);
       if (room.hatEntaTimer) clearTimeout(room.hatEntaTimer);
       room.hatEntaTimer = setTimeout(() => {
+        room.hatEntaTimer = null;
         if (target.pendingHatEntaPrompt && room.status === 'playing') {
           target.pendingHatEntaPrompt = null;
           continueNormalAskAfterHatEnta(room, askerIdx, targetIdx, requestedNumber);
@@ -1526,6 +1531,12 @@ function continueNormalAskAfterHatEnta(room, askerIdx, targetIdx, requestedNumbe
         const lbl = requestedNumber === 11 ? 'كا' : requestedNumber === 12 ? 'تش' : `${requestedNumber}`;
         room.logs.push(`🤔 ${asker.name} طلب [${lbl}] من ${target.name}... معاه كارت كداب وبيقرر يكدب ولا يقول الحقيقة!`);
         broadcastRoomState(room);
+        setTimeout(() => {
+          if (target.pendingLiarPrompt && room.status === 'playing') {
+            target.pendingLiarPrompt = null;
+            executeTruthfulTransfer(room, askerIdx, targetIdx, requestedNumber);
+          }
+        }, 10000);
         return;
       }
     }
