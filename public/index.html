@@ -504,6 +504,55 @@
   .catch-auth-panel button[class*="bg-emerald"]{background:#199152!important;color:#fff!important;border-color:#0d693a!important}
   .catch-auth-panel button[class*="bg-emerald"] *{color:#fff!important}
   .home-screen-bg header [class*="text-purple-200"]{color:#302326!important}
+
+  /* ===== TABLE: original Catch identity ===== */
+  .portrait-game-bg{background-color:#fff8e7!important;background-image:radial-gradient(circle,rgba(211,145,43,.20) 2px,transparent 2.5px),linear-gradient(45deg,transparent 48%,rgba(190,39,45,.07) 49%,rgba(190,39,45,.07) 51%,transparent 52%),linear-gradient(-45deg,transparent 48%,rgba(0,128,145,.07) 49%,rgba(0,128,145,.07) 51%,transparent 52%)!important;background-size:54px 54px,54px 54px,54px 54px!important;color:#302326!important;font-family:'Noto Kufi Arabic','Cairo',sans-serif}
+  .portrait-game-bg header>div{background:#fffcf2!important;border:2px solid #e0c49b!important;color:#302326!important;box-shadow:0 6px 18px rgba(90,45,20,.14)!important}
+  .portrait-game-bg header [class*="text-amber"],.portrait-game-bg header [class*="text-yellow"]{color:#302326!important}
+  .portrait-game-bg header button{background:#fff8e7!important;border-color:#e0c49b!important;color:#302326!important}
+  .portrait-game-bg main>div{background:#fffcf2!important;border:3px solid #be272d!important;box-shadow:inset 0 0 0 3px #fff8e7,inset 0 0 0 6px #d3912b,0 14px 34px rgba(90,45,20,.20)!important}
+  .portrait-game-bg main [class*="text-amber"],.portrait-game-bg main [class*="text-yellow"]{color:#302326!important}
+  .portrait-game-bg main [class*="bg-[#"],.portrait-game-bg main [class*="bg-black"]{background:#fff3d6!important;color:#302326!important;border-color:#d3912b!important}
+  .portrait-game-bg main [class*="from-amber"]{background:#fff3d6!important;color:#302326!important}
+  .portrait-game-bg [class*="text-white"]{color:#302326!important}
+  .portrait-game-bg .btn-neon-green,.portrait-game-bg .btn-neon-purple,.portrait-game-bg .btn-neon-blue,.portrait-game-bg .btn-neon-red,.portrait-game-bg .btn-ruby,.portrait-game-bg .btn-emerald{color:#fff!important}
+
+  .portrait-game-bg footer{background:#fffcf2!important;border-top:2px solid #e0c49b!important;box-shadow:0 -8px 24px rgba(90,45,20,.16)!important;color:#302326!important}
+  .portrait-game-bg footer [class*="text-amber"],.portrait-game-bg footer [class*="text-purple"],.portrait-game-bg footer [class*="text-sky"]{color:#302326!important}
+  .portrait-game-bg footer [class*="bg-purple"],.portrait-game-bg footer [class*="bg-amber"],.portrait-game-bg footer [class*="bg-black"],.portrait-game-bg footer [class*="bg-slate"]{background:#fff3d6!important;border-color:#d3912b!important;color:#302326!important}
+
+  .portrait-game-bg main img[src="/cards/card_back.png"]{width:64px!important;height:96px!important;object-fit:cover}
+
+  .portrait-game-bg .seat-node>p{background:#fff8e7;border:2px solid #e0c49b;border-radius:999px;padding:2px 10px;color:#302326!important;max-width:92px}
+  .portrait-game-bg .neon-avatar-ring{background:#fff3d6!important;border:3px solid #d3912b!important;box-shadow:0 6px 14px rgba(90,45,20,.18)!important}
+  .portrait-game-bg .neon-avatar-ring.is-turn{border-color:#199152!important;box-shadow:0 0 0 4px rgba(25,145,82,.25)!important}
+  .portrait-game-bg main img[src="/cards/card_back.png"]{width:84px!important;height:126px!important}
+  .portrait-game-bg .seat-node img[src="/cards/card_back.png"]{width:100%!important;height:100%!important}
+
+  .portrait-game-bg [data-center-drop-zone]>div{width:84px!important;height:126px!important}
+  .portrait-game-bg [data-center-drop-zone] img{width:84px!important;height:126px!important;object-fit:cover}
+
+  nav{background:#fffcf2!important;border-top:2px solid #e0c49b!important;color:#302326!important}
+  nav [class*="text-amber"],nav [class*="text-yellow"],nav [class*="text-white"]{color:#302326!important}
+  .portrait-game-bg main>div{justify-content:space-between!important}
+
+  /* smooth table animations + proposals 2-8 */
+  .seat-node{transition:transform .35s cubic-bezier(.22,1,.36,1),filter .35s}
+  .seat-node:has(.is-turn){transform:scale(1.06);filter:drop-shadow(0 0 12px rgba(25,145,82,.55))}
+  .seat-node:has(.is-turn)>p{background:#dff5e6!important;border-color:#199152!important}
+  .portrait-game-bg main img[src="/cards/card_back.png"]{transition:transform .3s cubic-bezier(.22,1,.36,1),box-shadow .3s}
+  .portrait-game-bg main img[src="/cards/card_back.png"]:hover{transform:translateY(-4px) rotate(-1deg)}
+  .hand-fan-card{transition:transform .38s cubic-bezier(.22,1,.36,1),filter .3s,opacity .3s!important}
+  .hand-fan-card:not(.disabled) img{outline:3px solid rgba(25,145,82,.75);outline-offset:2px}
+  .hand-fan-card.disabled{opacity:.55!important;filter:grayscale(.25)}
+  @keyframes catchDeal{from{opacity:0;translate:0 26px}to{opacity:1;translate:0 0}}
+  .card-deal-anim{animation:catchDeal .55s cubic-bezier(.22,1,.36,1) both}
+  @keyframes catchSlap{0%{transform:scale(1.18) rotate(5deg)}60%{transform:scale(.97) rotate(1deg)}100%{transform:scale(1) rotate(2deg)}}
+  .animate-card-slap{animation:catchSlap .45s cubic-bezier(.22,1,.36,1)}
+  .portrait-game-bg footer button{transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s}
+  .portrait-game-bg footer button:active{transform:scale(.96)}
+
+  .seat-node [class*="w-3.5"]{width:22px!important;height:32px!important}
 </style>
 </head>
 <body class="poker-room-bg">

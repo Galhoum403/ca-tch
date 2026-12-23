@@ -5792,8 +5792,8 @@ function App() {
         },
         className: "w-3.5 h-5 sm:w-4 sm:h-6 rounded-[2px] bg-[#1e0407] border border-amber-400/60 shadow-[0_2px_4px_rgba(0,0,0,0.8)] overflow-hidden shrink-0 transition-transform"
       }, /*#__PURE__*/React.createElement("img", {
-        src: "/cards/card_TCH.png",
-        className: "w-full h-full object-cover opacity-90",
+        src: "/cards/card_back.png",
+        className: "w-full h-full object-cover",
         alt: ""
       }));
     })), /*#__PURE__*/React.createElement("span", {
@@ -5821,6 +5821,7 @@ function App() {
   let leftOpp = null;
   let rightOpp = null;
   let extraOpps = [];
+  let lowerOpps = [];
   if (opponents.length === 1) {
     topOpp = opponents[0];
   } else if (opponents.length === 2) {
@@ -5831,10 +5832,12 @@ function App() {
     topOpp = opponents[1];
     rightOpp = opponents[2];
   } else if (opponents.length > 3) {
-    leftOpp = opponents[0];
-    topOpp = opponents[1];
-    rightOpp = opponents[2];
-    extraOpps = opponents.slice(3);
+    // Mockup seating: up to 3 across the top, one on each side, remaining two lower sides (8 players total)
+    topOpp = opponents[0];
+    extraOpps = opponents.slice(1, 3);
+    leftOpp = opponents[3] || null;
+    rightOpp = opponents[4] || null;
+    lowerOpps = opponents.slice(5, 7);
   }
   const getAskerFlyTransform = askerId => {
     if (!askerId) return 'scale(0.3) opacity(0)';
@@ -5922,7 +5925,7 @@ function App() {
       '--endY': `${ft.targetIdx === 0 ? 78 : 32}vh`
     }
   }, ft.itemType === 'tea' ? '☕' : ft.itemType === 'tomato' ? '🍅' : ft.itemType === 'slipper' ? '🩴' : ft.itemType === 'rocket' ? '🚀' : '🌹')), /*#__PURE__*/React.createElement("div", {
-    className: "relative w-full max-w-[420px] h-[98%] max-h-[390px] sm:max-h-[430px] rounded-[48px] sm:rounded-[56px] border-2 border-sky-400/30 shadow-[0_12px_40px_rgba(0,0,0,0.7),inset_0_0_60px_rgba(0,0,0,0.65)] flex flex-col justify-between items-center p-2.5 overflow-hidden",
+    className: "relative w-full max-w-[420px] h-[98%] max-h-[560px] sm:max-h-[600px] rounded-[48px] sm:rounded-[56px] border-2 border-sky-400/30 shadow-[0_12px_40px_rgba(0,0,0,0.7),inset_0_0_60px_rgba(0,0,0,0.65)] flex flex-col justify-between items-center p-2.5 overflow-hidden",
     style: {
       background: 'radial-gradient(ellipse at 50% 45%, #1e293b 0%, #0f172a 60%, #070b14 100%)'
     }
@@ -5966,7 +5969,7 @@ function App() {
     style: {
       animationDuration: '6s'
     }
-  }, roomState.direction === 1 ? '↻' : '↺'), /*#__PURE__*/React.createElement("span", {
+  }, roomState.direction === 1 ? '⟳' : '⟲'), /*#__PURE__*/React.createElement("span", {
     className: "text-[8px] text-amber-200/60 font-bold"
   }, roomState.direction === 1 ? 'مع الساعة' : 'عكس')), /*#__PURE__*/React.createElement("div", {
     className: `flex flex-col items-center relative transition-transform duration-200 cursor-pointer ${draggingCard ? 'scale-110 drop-target-active rounded-2xl p-0.5' : ''}`,
@@ -5992,7 +5995,9 @@ function App() {
     className: "text-[9px] font-bold text-amber-200/90 mt-0.5"
   }, draggingCard ? '🎯 ارمي هنا' : 'المكشوف')))), /*#__PURE__*/React.createElement("div", {
     className: "w-16 flex justify-center"
-  }, renderOpponentSeat(rightOpp))), /*#__PURE__*/React.createElement("div", {
+  }, renderOpponentSeat(rightOpp))), lowerOpps.length > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "w-full flex items-center justify-between px-8 z-20 shrink-0"
+  }, lowerOpps.map(op => renderOpponentSeat(op))), /*#__PURE__*/React.createElement("div", {
     className: "w-full max-w-sm z-30 px-1 mb-0.5 transition-all"
   }, actionNotice ? /*#__PURE__*/React.createElement("div", {
     className: "bg-[#1f0407]/95 border border-yellow-400/80 rounded-xl p-1.5 shadow-[0_0_20px_rgba(250,204,21,0.5)] backdrop-blur-md"
@@ -6288,7 +6293,7 @@ function App() {
     className: "w-full max-w-[420px] mx-auto px-3 pt-1 flex items-center justify-between z-30"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-1.5 text-[11px] font-black text-amber-200/90"
-  }, /*#__PURE__*/React.createElement("span", null, "🎴 كروتك في إيدك (", me.hand.length, ")")), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement("span", null)), /*#__PURE__*/React.createElement("button", {
     type: "button",
     onClick: () => {
       soundFx.init();
