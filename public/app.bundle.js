@@ -756,7 +756,6 @@ const TRANSLATIONS = {
 };
 function getCardImage(card) {
   if (!card) return '/cards/card_TCH.png';
-  if (card.type === 'catch') return '/cards/card_TCH.png';
   if (card.type === 'number') {
     if (card.value === 11) return '/cards/card_CA.png';
     if (card.value === 12) return '/cards/card_TCH.png';
@@ -1546,22 +1545,11 @@ function ExitConfirmModal({
   }, /*#__PURE__*/React.createElement("div", {
     className: "w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-400/30 flex items-center justify-center text-2xl shadow-inner"
   }, isPlaying ? '⚠️' : '🚪')), /*#__PURE__*/React.createElement("h3", {
-    className: "text-lg font-black mb-2",
-    style: {
-      color: '#991b1b'
-    }
+    className: "text-lg font-bold text-slate-100 mb-2"
   }, isPlaying ? lang === 'en' ? 'Confirm Leaving Match' : 'تأكيد مغادرة الجولة' : lang === 'en' ? 'Leave Table' : 'مغادرة الطاولة'), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs font-bold leading-relaxed mb-4 px-2",
-    style: {
-      color: '#302326'
-    }
+    className: "text-xs text-slate-300 font-medium leading-relaxed mb-4 px-2"
   }, isPlaying ? lang === 'en' ? 'Are you sure you want to exit? Leaving now will count as a surrender. A smart bot will automatically take over your hand to ensure the game continues seamlessly for remaining players.' : 'هل أنت متأكد من رغبتك في الخروج؟ مغادرتك الآن ستُعتبر انسحاباً، وسيتولى البوت الذكي إكمال اللعب بدلاً منك للحفاظ على سير المباراة لأصدقائك.' : lang === 'en' ? 'Are you sure you want to leave this table and return to the main menu?' : 'هل تريد مغادرة هذه الطاولة والعودة إلى القائمة الرئيسية؟'), isPlaying && /*#__PURE__*/React.createElement("div", {
-    className: "border rounded-xl p-2.5 mb-4 text-[11px] font-bold flex items-center gap-2 text-right",
-    style: {
-      background: '#fff3d6',
-      borderColor: '#d3912b',
-      color: '#4b352a'
-    }
+    className: "bg-slate-800/80 border border-slate-700 rounded-xl p-2.5 mb-4 text-[11px] text-slate-300 flex items-center gap-2 text-right"
   }, /*#__PURE__*/React.createElement("span", {
     className: "text-base shrink-0"
   }, "💡"), /*#__PURE__*/React.createElement("span", {
@@ -1831,9 +1819,6 @@ function App() {
   const [reactionTab, setReactionTab] = useState('memes');
   const [customValue, setCustomValue] = useState(null); // for Special / Kdab
   const [speechBubbles, setSpeechBubbles] = useState({});
-  const [activeTableMeme, setActiveTableMeme] = useState(null);
-  const [showSplash, setShowSplash] = useState(true);
-  const [preloadPct, setPreloadPct] = useState(12);
   const [liarPrompt, setLiarPrompt] = useState(null); // { askerName, requestedNumber, count }
   const [swapAnim, setSwapAnim] = useState(null); // { p1Idx, p2Idx, p1Name, p2Name }
   const [magnetModal, setMagnetModal] = useState(false);
@@ -2017,102 +2002,6 @@ function App() {
       } catch (e) {}
     }
     setTimeout(() => setScreenShake(false), 500);
-  };
-
-  // Preload all cards, stickers, and avatars right on startup so they appear instantly
-  useEffect(() => {
-    let cancelled = false;
-    const urls = ['./catch_logo.png', '/cards/card_back.png', '/cards/card_CA.png', '/cards/card_TCH.png', ...Array.from({
-      length: 11
-    }, (_, i) => `/cards/number_${i}.png`), ...Object.keys(ACTION_INFO).map(k => `/cards/${k}.png`), ...COMIC_MEME_STICKERS.map(s => s.image), ...['chameleon', 'fan', 'fisherman', 'girl', 'grandma', 'kid', 'nubian', 'pharaoh', 'qahwagy', 'saeedi'].map(a => `/avatars/${a}.png`)];
-    let done = 0;
-    const startAt = Date.now();
-    const finish = () => {
-      if (cancelled) return;
-      const elapsed = Date.now() - startAt;
-      const wait = Math.max(0, 1800 - elapsed);
-      setPreloadPct(100);
-      setTimeout(() => {
-        if (!cancelled) setShowSplash(false);
-      }, wait);
-    };
-    urls.forEach(u => {
-      const img = new Image();
-      img.onload = img.onerror = () => {
-        done++;
-        if (!cancelled) {
-          setPreloadPct(Math.min(99, Math.round(done / urls.length * 100)));
-          if (done >= urls.length) finish();
-        }
-      };
-      img.src = u;
-    });
-    const maxTimer = setTimeout(() => {
-      if (!cancelled) {
-        setPreloadPct(100);
-        setShowSplash(false);
-      }
-    }, 3000);
-    return () => {
-      cancelled = true;
-      clearTimeout(maxTimer);
-    };
-  }, []);
-  const triggerLocalMemeDisplay = payload => {
-    soundFx.init();
-    soundFx.play(payload.sound || 'banter');
-    const myId = socketRef.current?.id || 'me';
-    const memeEvent = {
-      id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-      playerId: myId,
-      playerName: me?.name || 'أنت',
-      stickerUrl: payload.stickerUrl,
-      stickerText: payload.stickerText,
-      sound: payload.sound,
-      actor: payload.actor
-    };
-    setActiveTableMeme(memeEvent);
-    setSpeechBubbles(prev => ({
-      ...prev,
-      [myId]: {
-        text: payload.stickerText,
-        emoji: payload.stickerUrl,
-        actor: payload.actor
-      }
-    }));
-    setTimeout(() => {
-      setActiveTableMeme(curr => curr?.id === memeEvent.id ? null : curr);
-      setSpeechBubbles(prev => {
-        const n = {
-          ...prev
-        };
-        delete n[myId];
-        return n;
-      });
-    }, 3500);
-  };
-  const handleSendMemeSticker = meme => {
-    triggerHaptic('light');
-    setShowEmojiWheel(false);
-    const payload = {
-      stickerUrl: meme.image,
-      stickerText: meme.quote,
-      sound: meme.sound || 'banter',
-      actor: meme.actor
-    };
-    socketRef.current?.emit('send_meme_sticker', payload);
-    triggerLocalMemeDisplay(payload);
-  };
-  const handleSendEmojiReaction = item => {
-    triggerHaptic('light');
-    setShowEmojiWheel(false);
-    const payload = {
-      stickerUrl: item.emoji,
-      stickerText: item.text,
-      sound: 'banter'
-    };
-    socketRef.current?.emit('send_meme_sticker', payload);
-    triggerLocalMemeDisplay(payload);
   };
 
   // Smart 1-Click Matchmaking Queue State
@@ -2943,24 +2832,11 @@ function App() {
     }, /*#__PURE__*/React.createElement("div", {
       className: "w-16 h-16 mx-auto rounded-full bg-red-500/20 border-2 border-red-500 flex items-center justify-center text-3xl animate-bounce shadow-lg shadow-red-500/30"
     }, "⚠️"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
-      className: "text-lg font-black",
-      style: {
-        color: '#991b1b'
-      }
+      className: "text-lg font-black text-white"
     }, lang === 'en' ? 'Logged in from another device!' : 'تم فتح الحساب من جهاز آخر!'), /*#__PURE__*/React.createElement("p", {
-      className: "text-xs font-bold mt-2 leading-relaxed p-3 rounded-2xl border-2 text-right",
-      style: {
-        background: '#fee2e2',
-        borderColor: '#dc2626',
-        color: '#7f1d1d'
-      }
+      className: "text-xs text-slate-300 font-medium mt-2 leading-relaxed bg-black/50 p-3 rounded-2xl border border-red-500/30 text-right"
     }, sessionTerminatedReason || (lang === 'en' ? 'Your account was accessed from another device. For your security, this session was closed automatically and you are now in Guest mode.' : 'تم تسجيل الدخول بحسابك على جهاز أو متصفح آخر الآن. للحفاظ على أمان حسابك تم إنهاء هذه الجلسة تلقائياً وتحويلك للوضع كزائر.'))), /*#__PURE__*/React.createElement("div", {
-      className: "border rounded-xl px-3 py-2 text-[11px] font-black flex items-center justify-center gap-2",
-      style: {
-        background: '#fff3d6',
-        borderColor: '#d3912b',
-        color: '#7a4a12'
-      }
+      className: "bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 text-[11px] text-amber-200 font-bold flex items-center justify-center gap-2"
     }, /*#__PURE__*/React.createElement("span", null, "👤"), /*#__PURE__*/React.createElement("span", null, lang === 'en' ? 'You are now playing as Guest' : 'أنت الآن تتصفح كزائر مؤقت')), /*#__PURE__*/React.createElement("div", {
       className: "space-y-2 pt-1"
     }, /*#__PURE__*/React.createElement("button", {
@@ -2975,12 +2851,7 @@ function App() {
         handleGuestPlay();
         socketRef.current?.connect();
       },
-      className: "w-full py-2.5 font-black text-xs rounded-xl border-2 transition active:scale-95",
-      style: {
-        background: '#f3e5c8',
-        borderColor: '#c9a227',
-        color: '#302326'
-      }
+      className: "w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl border border-slate-700 transition active:scale-95"
     }, lang === 'en' ? 'Continue as Guest 🎮' : 'فهمت، الاستمرار كزائر 🎮'))));
   };
   const handleTestPing = () => {
@@ -3168,24 +3039,12 @@ function App() {
   const renderErrorToast = (customClass = 'bottom-14 left-4 right-4') => {
     if (!errorMsg) return null;
     return /*#__PURE__*/React.createElement("div", {
-      className: `fixed ${customClass} px-4 py-2.5 rounded-2xl font-black shadow-2xl z-[500] text-xs flex items-center justify-between gap-2 border-2`,
-      style: {
-        background: '#b91c1c',
-        color: '#ffffff',
-        borderColor: '#fca5a5'
-      }
+      className: `fixed ${customClass} bg-red-600/95 backdrop-blur-md text-white px-4 py-2.5 rounded-2xl font-bold shadow-2xl z-[500] text-xs flex items-center justify-between gap-2 border border-red-400/40 animate-in fade-in slide-in-from-bottom-2`
     }, /*#__PURE__*/React.createElement("span", {
-      className: "flex-1 text-center font-cairo leading-relaxed",
-      style: {
-        color: '#ffffff'
-      }
+      className: "flex-1 text-center font-cairo leading-relaxed"
     }, errorMsg), /*#__PURE__*/React.createElement("button", {
       onClick: () => setErrorMsg(''),
-      className: "w-6 h-6 rounded-full flex items-center justify-center text-sm font-black transition shrink-0 active:scale-90",
-      style: {
-        background: 'rgba(0,0,0,0.35)',
-        color: '#ffffff'
-      },
+      className: "w-6 h-6 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center text-sm font-black transition shrink-0 active:scale-90",
       title: lang === 'en' ? 'Close' : 'إغلاق'
     }, "✕"));
   };
@@ -3528,17 +3387,6 @@ function App() {
         soundFx.init();
         soundFx.play('deal');
       }
-      if (state && state.status !== 'playing') {
-        setLiarPrompt(null);
-        setHatEntaPrompt(null);
-        setSelectedCard(null);
-        setCustomValue(null);
-      } else if (state && state.players) {
-        const myP = state.players.find(pl => pl.id === socket.id);
-        if (myP && Array.isArray(myP.hand)) {
-          setSelectedCard(prev => prev && myP.hand.some(c => c.id === prev.id) ? prev : null);
-        }
-      }
       if (state && state.status === 'gameover' && roomStateRef.current?.status !== 'gameover') {
         triggerScreenShake();
       }
@@ -3708,43 +3556,27 @@ function App() {
       setErrorMsg(msg);
       setTimeout(() => setErrorMsg(''), 3200);
     });
-    socket.on('meme_sticker_broadcast', data => {
-      if (!data) return;
-      if (data.playerId && data.playerId === socketRef.current?.id) return;
-      soundFx.init();
-      soundFx.play(data.sound || 'banter');
-      const memeEvent = {
-        id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        playerId: data.playerId,
-        playerName: data.playerName || 'لاعب',
-        stickerUrl: data.stickerUrl,
-        stickerText: data.stickerText,
-        sound: data.sound,
-        actor: data.actor
-      };
-      setActiveTableMeme(memeEvent);
-      if (data.playerId) {
-        setSpeechBubbles(prev => ({
-          ...prev,
-          [data.playerId]: {
-            text: data.stickerText,
-            emoji: data.stickerUrl,
-            actor: data.actor
-          }
-        }));
-      }
-      setTimeout(() => {
-        setActiveTableMeme(curr => curr?.id === memeEvent.id ? null : curr);
-        if (data.playerId) {
-          setSpeechBubbles(prev => {
-            const n = {
-              ...prev
-            };
-            delete n[data.playerId];
-            return n;
-          });
+    socket.on('meme_sticker_broadcast', ({
+      playerId,
+      stickerUrl,
+      stickerText
+    }) => {
+      setSpeechBubbles(prev => ({
+        ...prev,
+        [playerId]: {
+          text: stickerText,
+          emoji: stickerUrl
         }
-      }, 3500);
+      }));
+      setTimeout(() => {
+        setSpeechBubbles(prev => {
+          const n = {
+            ...prev
+          };
+          delete n[playerId];
+          return n;
+        });
+      }, 3000);
     });
     socket.on('webrtc_signal', ({
       senderId,
@@ -4505,50 +4337,6 @@ function App() {
     setCustomValue(null);
   };
 
-  // --- INITIAL CATCH SPLASH LOADING SCREEN (Muse identity + asset preloader) ---
-  if (showSplash) {
-    return /*#__PURE__*/React.createElement("div", {
-      className: "catch-splash-screen w-full h-[100dvh] flex flex-col items-center justify-center font-cairo px-6 select-none",
-      style: {
-        gap: '18px'
-      }
-    }, /*#__PURE__*/React.createElement("img", {
-      src: "./catch_logo.png",
-      alt: "كاتش",
-      loading: "eager",
-      decoding: "sync",
-      style: {
-        width: 'min(78%, 310px)',
-        maxHeight: '250px',
-        objectFit: 'contain',
-        filter: 'drop-shadow(0 12px 18px rgba(90,45,20,0.22))'
-      }
-    }), /*#__PURE__*/React.createElement("div", {
-      style: {
-        width: 'min(74%, 250px)',
-        height: '12px',
-        borderRadius: '999px',
-        background: '#e8d6b3',
-        border: '2px solid #d3912b',
-        overflow: 'hidden',
-        boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.08)'
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        height: '100%',
-        width: `${preloadPct}%`,
-        borderRadius: '999px',
-        background: 'linear-gradient(90deg,#be272d,#d3912b,#be272d)',
-        transition: 'width 0.25s ease-out'
-      }
-    })), /*#__PURE__*/React.createElement("p", {
-      className: "text-sm font-black",
-      style: {
-        color: '#7a4a12'
-      }
-    }, "جاري تحميل الكروت والاستيكرات... ", preloadPct, "%"));
-  }
-
   // --- HOME SCREEN & 5-TAB HUB (Plan Images 2, 4, 5, 6) ---
   if (!roomState) {
     return /*#__PURE__*/React.createElement("div", {
@@ -4592,26 +4380,15 @@ function App() {
       className: "w-8 h-8 rounded-xl flex items-center justify-center text-sm transition border border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700/80 shrink-0 active:scale-95 shadow-sm",
       title: lang === 'en' ? 'Settings' : 'الإعدادات'
     }, "⚙️"))), sessionTerminatedReason && /*#__PURE__*/React.createElement("div", {
-      className: "mx-3 mt-2 border-2 rounded-2xl p-2.5 flex items-center justify-between shadow-lg z-30",
-      style: {
-        background: '#fee2e2',
-        borderColor: '#dc2626',
-        color: '#7f1d1d'
-      }
+      className: "mx-3 mt-2 bg-gradient-to-r from-red-950 via-slate-900 to-red-950 border border-red-500/80 rounded-2xl p-2.5 flex items-center justify-between shadow-lg z-30 animate-pulse"
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-2 text-right"
     }, /*#__PURE__*/React.createElement("span", {
       className: "text-xl"
     }, "⚠️"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
-      className: "text-[11px] font-black",
-      style: {
-        color: '#991b1b'
-      }
+      className: "text-[11px] font-black text-red-300"
     }, "تم تسجيل الخروج (جهاز آخر)"), /*#__PURE__*/React.createElement("p", {
-      className: "text-[9px] font-bold leading-tight",
-      style: {
-        color: '#7f1d1d'
-      }
+      className: "text-[9px] text-slate-300 font-bold leading-tight"
     }, "أنت الآن في وضع الزائر لحماية حسابك"))), /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-1.5"
     }, /*#__PURE__*/React.createElement("button", {
@@ -4622,10 +4399,7 @@ function App() {
       className: "btn-gold px-2.5 py-1 rounded-xl text-[10px] font-black shadow"
     }, "دخول 🔑"), /*#__PURE__*/React.createElement("button", {
       onClick: dismissSessionTerminatedModal,
-      className: "text-xs px-1 font-black",
-      style: {
-        color: '#991b1b'
-      }
+      className: "text-white/60 hover:text-white text-xs px-1 font-bold"
     }, "✕"))), /*#__PURE__*/React.createElement("main", {
       className: "flex-1 w-full overflow-y-auto px-3.5 py-2 flex flex-col justify-between"
     }, activeTab === 'home' && /*#__PURE__*/React.createElement("div", {
@@ -4813,8 +4587,6 @@ function App() {
     }, /*#__PURE__*/React.createElement("img", {
       src: s.image,
       alt: s.actor,
-      loading: "eager",
-      decoding: "sync",
       className: "w-20 h-20 object-contain mb-1"
     }), /*#__PURE__*/React.createElement("p", {
       className: "text-xs font-black text-white"
@@ -5538,9 +5310,9 @@ function App() {
     }, t('orEnterCode')), /*#__PURE__*/React.createElement("div", {
       className: "flex-1 h-px bg-amber-500/30"
     })), /*#__PURE__*/React.createElement("div", {
-      className: "flex gap-2 w-full"
+      className: "flex gap-2"
     }, /*#__PURE__*/React.createElement("input", {
-      className: "flex-1 min-w-0 bg-black/70 border-2 border-amber-500/40 rounded-2xl px-2 py-2 text-white text-center text-lg font-black tracking-[0.15em] uppercase placeholder-amber-200/40 focus:border-emerald-400 focus:outline-none",
+      className: "flex-1 bg-black/70 border-2 border-amber-500/40 rounded-2xl px-3 py-2 text-white text-center text-lg font-black tracking-[0.2em] uppercase placeholder-amber-200/40 focus:border-emerald-400 focus:outline-none",
       placeholder: "CODE",
       maxLength: 4,
       value: joinCode,
@@ -5550,14 +5322,11 @@ function App() {
         setShowPrivateRoomModal(false);
         handleJoinRoom();
       },
-      className: "btn-emerald px-4 rounded-2xl text-sm font-black shadow-lg shrink-0 whitespace-nowrap",
-      style: {
-        color: '#fff'
-      }
+      className: "btn-emerald px-5 rounded-2xl text-sm font-black shadow-lg"
     }, t('join')))))), showSettingsModal && /*#__PURE__*/React.createElement("div", {
-      className: "fixed inset-0 z-[350] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto"
+      className: "fixed inset-0 z-[350] bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "bg-gradient-to-b from-[#1b0a2a] to-[#0d0315] border-2 border-amber-400 rounded-3xl p-4 w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl text-right space-y-3 my-auto"
+      className: "bg-gradient-to-b from-[#1b0a2a] to-[#0d0315] border-2 border-amber-400 rounded-3xl p-5 w-full max-w-sm shadow-2xl text-right space-y-3.5"
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex items-center justify-between pb-2 border-b border-amber-500/30"
     }, /*#__PURE__*/React.createElement("h3", {
@@ -5754,43 +5523,14 @@ function App() {
     }, /*#__PURE__*/React.createElement("p", {
       className: "font-black text-yellow-300 text-sm mb-1"
     }, "🔥 ميزة كا (11) + تش (12):"), /*#__PURE__*/React.createElement("p", null, "إذا جمعت لِمة من كارت [كا 11] + لِمة من كارت [تش 12]، تُحسب لك 3 لِمات بدلاً من 2!")), /*#__PURE__*/React.createElement("div", {
-      className: "bg-purple-100 p-2.5 rounded-xl border border-purple-400/50 text-[#302326]"
+      className: "bg-purple-500/10 p-2.5 rounded-xl border border-purple-500/20"
     }, /*#__PURE__*/React.createElement("p", {
-      className: "font-black text-purple-900 text-sm mb-1",
-      style: {
-        color: '#4c1d95'
-      }
+      className: "font-black text-purple-300 text-sm mb-1"
     }, "🃏 كارت الجوكر الذهبي:"), /*#__PURE__*/React.createElement("p", null, "الجوكر اختياري في يدك! يمكنك في أي وقت استخدام الجوكر مع 3 كروت من نفس الرقم لإتمام لِمة كاملة فوراً.")), /*#__PURE__*/React.createElement("div", {
-      className: "bg-emerald-50 p-2.5 rounded-xl border border-emerald-400/50",
-      style: {
-        color: '#302326'
-      }
+      className: "bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20"
     }, /*#__PURE__*/React.createElement("p", {
-      className: "font-black text-sm mb-1",
-      style: {
-        color: '#065f46'
-      }
-    }, "🧲 كروت الأكشن التكتيكية:"), /*#__PURE__*/React.createElement("p", {
-      style: {
-        color: '#302326'
-      }
-    }, "• ", /*#__PURE__*/React.createElement("b", {
-      style: {
-        color: '#065f46'
-      }
-    }, "المغناطيس:"), " اسحب الرقم المختار من كل اللاعبين فوراً.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", {
-      style: {
-        color: '#065f46'
-      }
-    }, "الحرباية:"), " اختر أي كارت نزل على الأرض في الديسكارد ونفذ قوته.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", {
-      style: {
-        color: '#065f46'
-      }
-    }, "العب تاني:"), " يمنحك دوراً إضافياً فوراً دون تمرير الدور.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", {
-      style: {
-        color: '#065f46'
-      }
-    }, "الكداب:"), " يتيح لك الكذب بقول \"معيش\" عند سؤالك عن رقم."))), /*#__PURE__*/React.createElement("button", {
+      className: "font-black text-emerald-300 text-sm mb-1"
+    }, "🧲 كروت الأكشن التكتيكية:"), /*#__PURE__*/React.createElement("p", null, "• ", /*#__PURE__*/React.createElement("b", null, "المغناطيس:"), " اسحب الرقم المختار من كل اللاعبين فوراً.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", null, "الحرباية:"), " اختر أي كارت نزل على الأرض في الديسكارد ونفذ قوته.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", null, "العب تاني:"), " يمنحك دوراً إضافياً فوراً دون تمرير الدور.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", null, "الكداب:"), " يتيح لك الكذب بقول \"معيش\" عند سؤالك عن رقم."))), /*#__PURE__*/React.createElement("button", {
       onClick: () => setShowRulesModal(false),
       className: "btn-gold w-full py-2.5 rounded-xl text-xs font-black mt-2"
     }, "فهمت القواعد.. لنبدأ اللعب! 🚀"))), connectionStatus === 'disconnected' && /*#__PURE__*/React.createElement("div", {
@@ -5824,11 +5564,7 @@ function App() {
         className: "flex-1 bg-white border-2 border-[#c9a227] text-[#3b1d12] font-black text-lg py-3 rounded-2xl",
         onClick: () => setTutorialPage(tutorialPage - 1)
       }, "السابق"), /*#__PURE__*/React.createElement("button", {
-        className: "flex-1 bg-[#1d7a3a] text-white font-black text-lg py-3 rounded-2xl shadow-md",
-        style: {
-          color: '#ffffff',
-          background: '#1d7a3a'
-        },
+        className: "flex-1 bg-[#1d7a3a] text-white font-black text-lg py-3 rounded-2xl",
         onClick: () => {
           if (isLast) {
             localStorage.setItem('catch_tutorial_seen', '1');
@@ -5837,9 +5573,9 @@ function App() {
         }
       }, isLast ? 'فهمت، يلا نلعب' : 'التالي'))));
     })(), showAuthModal && /*#__PURE__*/React.createElement("div", {
-      className: "fixed inset-0 z-[400] bg-black/90 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto"
+      className: "fixed inset-0 z-[400] bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "catch-auth-panel rounded-[28px] p-4 w-full max-w-sm max-h-[94vh] overflow-y-auto text-right space-y-2.5 relative pt-2 my-auto"
+      className: "catch-auth-panel rounded-[28px] p-5 w-full max-w-sm text-right space-y-3 relative pt-3"
     }, /*#__PURE__*/React.createElement("div", {
       className: "relative flex justify-center pointer-events-none z-10"
     }, /*#__PURE__*/React.createElement("img", {
@@ -5875,13 +5611,8 @@ function App() {
       onSubmit: handleAuthSubmit,
       className: "space-y-2.5"
     }, authError && /*#__PURE__*/React.createElement("div", {
-      className: "text-xs px-3 py-2.5 rounded-xl font-black text-center border-2 shadow-sm",
-      style: {
-        background: '#fee2e2',
-        borderColor: '#dc2626',
-        color: '#991b1b'
-      }
-    }, "⚠️ ", authError), authTab === 'register' && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+      className: "bg-red-500/20 border border-red-500/60 text-red-200 text-xs px-3 py-2 rounded-xl font-bold text-center"
+    }, authError), authTab === 'register' && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
       className: "text-[11px] font-black text-amber-200 block mb-1"
     }, "🎭 اختر شخصيتك في اللعبة"), /*#__PURE__*/React.createElement("div", {
       className: "flex justify-between items-center bg-black/50 px-2 py-1.5 rounded-xl border border-white/10"
@@ -6156,23 +5887,16 @@ function App() {
     }, bubble && (() => {
       const isImg = bubble.emoji && (bubble.emoji.startsWith('./') || bubble.emoji.startsWith('/') || bubble.emoji.includes('.jpg') || bubble.emoji.includes('.png'));
       return /*#__PURE__*/React.createElement("div", {
-        className: "absolute -top-20 left-1/2 -translate-x-1/2 z-[100] pointer-events-none"
-      }, /*#__PURE__*/React.createElement("div", {
-        className: "comic-meme-bubble p-1.5 rounded-2xl text-xs font-black whitespace-nowrap flex flex-col items-center"
+        className: "comic-meme-bubble absolute -top-20 left-1/2 -translate-x-1/2 bg-white text-black p-1.5 rounded-2xl text-xs font-black whitespace-nowrap z-50 border-2 border-slate-900 shadow-2xl animate-bounce flex flex-col items-center"
       }, isImg ? /*#__PURE__*/React.createElement("img", {
         src: bubble.emoji,
-        loading: "eager",
-        decoding: "sync",
-        className: "w-12 h-12 rounded-xl object-contain mb-1 border border-[#d3912b] bg-[#fff3d6]",
+        className: "w-14 h-14 rounded-xl object-contain drop-shadow mb-1",
         alt: ""
       }) : bubble.emoji ? /*#__PURE__*/React.createElement("span", {
         className: "text-xl mb-0.5"
       }, bubble.emoji) : null, /*#__PURE__*/React.createElement("span", {
-        className: "text-[10px] font-black px-1",
-        style: {
-          color: '#302326'
-        }
-      }, bubble.text)));
+        className: "text-[11px] font-black text-slate-900 px-1"
+      }, bubble.text));
     })(), /*#__PURE__*/React.createElement("div", {
       className: "relative w-13 h-13 sm:w-15 sm:h-15 flex items-center justify-center"
     }, /*#__PURE__*/React.createElement("svg", {
@@ -6420,62 +6144,7 @@ function App() {
     className: "absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.05] select-none"
   }, /*#__PURE__*/React.createElement("span", {
     className: "text-8xl transform scale-110"
-  }, "🦎")), activeTableMeme && /*#__PURE__*/React.createElement("div", {
-    className: "absolute inset-x-2 top-1/2 -translate-y-1/2 z-[60] flex items-center justify-center pointer-events-none animate-comic-pop px-2"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "rounded-3xl p-3 shadow-2xl flex items-center gap-3 max-w-[340px] w-full border-2",
-    style: {
-      background: '#fffcf2',
-      borderColor: '#be272d',
-      boxShadow: '0 16px 40px rgba(90,45,20,0.4), 0 0 0 3px #d3912b'
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "relative shrink-0"
-  }, activeTableMeme.stickerUrl && (activeTableMeme.stickerUrl.includes('.jpg') || activeTableMeme.stickerUrl.includes('.png')) ? /*#__PURE__*/React.createElement("img", {
-    src: activeTableMeme.stickerUrl,
-    loading: "eager",
-    decoding: "sync",
-    alt: "",
-    className: "w-16 h-16 rounded-2xl object-contain bg-[#fff3d6] border-2 border-[#d3912b] shadow-md"
-  }) : /*#__PURE__*/React.createElement("div", {
-    className: "w-14 h-14 rounded-2xl flex items-center justify-center text-3xl border-2 border-[#d3912b]",
-    style: {
-      background: '#fff3d6'
-    }
-  }, activeTableMeme.stickerUrl || '😂'), /*#__PURE__*/React.createElement("span", {
-    className: "absolute -bottom-1.5 -left-1.5 text-[9px] font-black px-1.5 py-0.5 rounded-full shadow",
-    style: {
-      background: '#be272d',
-      color: '#fff'
-    }
-  }, "إفيه 🔥")), /*#__PURE__*/React.createElement("div", {
-    className: "flex-1 min-w-0 text-right font-cairo"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between gap-1 pb-1 mb-1 border-b",
-    style: {
-      borderColor: '#e0c49b'
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "text-[10px] font-bold truncate",
-    style: {
-      color: '#6b4b3e'
-    }
-  }, activeTableMeme.playerName), /*#__PURE__*/React.createElement("span", {
-    className: "text-[9px] font-black",
-    style: {
-      color: '#be272d'
-    }
-  }, "🎭 استيكر")), /*#__PURE__*/React.createElement("p", {
-    className: "text-sm font-black leading-snug",
-    style: {
-      color: '#991b1b'
-    }
-  }, "« ", activeTableMeme.stickerText, " »"), activeTableMeme.actor && /*#__PURE__*/React.createElement("p", {
-    className: "text-[10px] font-bold mt-0.5",
-    style: {
-      color: '#302326'
-    }
-  }, activeTableMeme.actor)))), /*#__PURE__*/React.createElement("div", {
+  }, "🦎")), /*#__PURE__*/React.createElement("div", {
     className: "w-full flex items-center justify-center gap-4 z-20 shrink-0 pt-0.5"
   }, renderOpponentSeat(topOpp), extraOpps.map(op => renderOpponentSeat(op))), /*#__PURE__*/React.createElement("div", {
     className: "w-full flex-1 flex items-center justify-between px-1.5 z-20 my-auto"
@@ -6540,37 +6209,19 @@ function App() {
   }, lowerOpps.map(op => renderOpponentSeat(op))), /*#__PURE__*/React.createElement("div", {
     className: "w-full max-w-sm z-30 px-1 mb-0.5 transition-all"
   }, actionNotice ? /*#__PURE__*/React.createElement("div", {
-    className: "catch-action-notice border-2 rounded-xl p-1.5 shadow-lg",
-    style: {
-      background: '#fff3d6',
-      borderColor: '#be272d',
-      color: '#302326'
-    }
+    className: "bg-[#1f0407]/95 border border-yellow-400/80 rounded-xl p-1.5 shadow-[0_0_20px_rgba(250,204,21,0.5)] backdrop-blur-md"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between pb-0.5 mb-0.5 border-b",
-    style: {
-      borderColor: '#e0c49b'
-    }
+    className: "flex items-center justify-between pb-0.5 mb-0.5 border-b border-amber-400/30"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-1"
   }, /*#__PURE__*/React.createElement("span", {
-    className: "text-[10px] font-black",
-    style: {
-      color: '#991b1b'
-    }
+    className: "text-[10px] font-black text-yellow-300"
   }, "⚡ أكشن مباشر!")), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1 px-1.5 py-0.5 rounded-full border",
-    style: {
-      background: '#fffcf2',
-      borderColor: '#d3912b'
-    }
+    className: "flex items-center gap-1 bg-black/50 px-1.5 py-0.2 rounded-full border border-yellow-400/30"
   }, /*#__PURE__*/React.createElement("span", {
     className: "text-xs"
   }, actionNotice.actorAvatar || '👤'), /*#__PURE__*/React.createElement("span", {
-    className: "text-[9px] font-black",
-    style: {
-      color: '#302326'
-    }
+    className: "text-[9px] font-black text-amber-200"
   }, actionNotice.actorName))), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2"
   }, /*#__PURE__*/React.createElement("img", {
@@ -6578,20 +6229,14 @@ function App() {
       type: actionNotice.cardType,
       value: actionNotice.cardValue
     } : null),
-    className: "w-8 h-12 rounded-lg border border-[#d3912b] shadow shrink-0 transform rotate-1",
+    className: "w-8 h-12 rounded-lg border border-yellow-300 shadow shrink-0 transform rotate-1",
     alt: ""
   }), /*#__PURE__*/React.createElement("div", {
     className: "flex-1 min-w-0 text-right"
   }, /*#__PURE__*/React.createElement("h4", {
-    className: "text-xs font-black leading-tight",
-    style: {
-      color: '#991b1b'
-    }
+    className: "text-xs font-black text-yellow-300 leading-tight"
   }, actionNotice.title), /*#__PURE__*/React.createElement("p", {
-    className: "text-[10px] font-bold mt-0.5 leading-tight truncate",
-    style: {
-      color: '#302326'
-    }
+    className: "text-[10px] text-white/95 font-bold mt-0.5 leading-tight truncate"
   }, actionNotice.desc)))) :
   /*#__PURE__*/
   /* NORMAL LIVE EVENT / STATUS CONSOLE */
@@ -6622,24 +6267,13 @@ function App() {
   }, "🔥"), /*#__PURE__*/React.createElement("span", {
     className: "truncate flex-1 text-right"
   }, log)))))))), liarPrompt && /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-x-4 top-20 sm:top-24 sm:max-w-md sm:mx-auto z-[260] border-2 shadow-2xl rounded-3xl p-4 text-center font-cairo",
-    style: {
-      background: '#fff8e7',
-      borderColor: '#be272d',
-      color: '#302326'
-    }
+    className: "fixed inset-x-4 top-20 sm:top-24 sm:max-w-md sm:mx-auto z-[200] bg-gradient-to-r from-red-950 via-purple-950 to-red-950 border-3 border-yellow-400 shadow-[0_10px_40px_rgba(0,0,0,0.9)] rounded-3xl p-4 text-center backdrop-blur-md animate-bounce"
   }, /*#__PURE__*/React.createElement("span", {
     className: "text-4xl block mb-1"
   }, "🤥"), /*#__PURE__*/React.createElement("p", {
-    className: "text-base font-black",
-    style: {
-      color: '#991b1b'
-    }
+    className: "text-base font-black text-yellow-300"
   }, liarPrompt.askerName, " يطلب منك رقم [", liarPrompt.requestedNumber === 11 ? 'كا' : liarPrompt.requestedNumber === 12 ? 'تش' : liarPrompt.requestedNumber, "] وهو متوفر في يدك!"), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs font-bold mb-3 mt-1",
-    style: {
-      color: '#4b352a'
-    }
+    className: "text-xs text-amber-200/90 font-bold mb-3 mt-1"
   }, "لديك كارت « كداب »! يمكنك الإنكار لتوقعه في CATCH، أو تسليمه كارت واحد بأمان."), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-2 justify-center"
   }, /*#__PURE__*/React.createElement("button", {
@@ -6649,11 +6283,7 @@ function App() {
       });
       setLiarPrompt(null);
     },
-    className: "px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black flex-1 shadow-lg",
-    style: {
-      background: '#be272d',
-      color: '#ffffff'
-    }
+    className: "btn-ruby px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black flex-1 shadow-lg"
   }, "🤥 الإنكار واستخدام كداب"), /*#__PURE__*/React.createElement("button", {
     onClick: () => {
       socketRef.current.emit('liar_decision', {
@@ -6661,30 +6291,15 @@ function App() {
       });
       setLiarPrompt(null);
     },
-    className: "px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black flex-1 shadow-lg",
-    style: {
-      background: '#199152',
-      color: '#ffffff'
-    }
+    className: "btn-emerald px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black flex-1 shadow-lg"
   }, "🤝 تسليم كارت واحد بأمان"))), hatEntaPrompt && /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-x-4 top-20 sm:top-24 sm:max-w-md sm:mx-auto z-[260] border-2 shadow-2xl rounded-3xl p-4 text-center font-cairo",
-    style: {
-      background: '#fff8e7',
-      borderColor: '#be272d',
-      color: '#302326'
-    }
+    className: "fixed inset-x-4 top-20 sm:top-24 sm:max-w-md sm:mx-auto z-[200] bg-gradient-to-r from-red-950 via-purple-950 to-amber-950 border-3 border-red-500 shadow-[0_10px_40px_rgba(255,0,0,0.8)] rounded-3xl p-4 text-center backdrop-blur-md animate-bounce font-cairo"
   }, /*#__PURE__*/React.createElement("span", {
     className: "text-4xl block mb-1"
   }, "🛑"), /*#__PURE__*/React.createElement("p", {
-    className: "text-base font-black",
-    style: {
-      color: '#991b1b'
-    }
+    className: "text-base font-black text-yellow-300"
   }, hatEntaPrompt.askerName, " يطلب منك رقم [", hatEntaPrompt.requestedNumber === 11 ? 'كا' : hatEntaPrompt.requestedNumber === 12 ? 'تش' : hatEntaPrompt.requestedNumber, "]!"), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs font-bold mb-3 mt-1",
-    style: {
-      color: '#4b352a'
-    }
+    className: "text-xs text-amber-200/90 font-bold mb-3 mt-1"
   }, "لديك كارت « هات انت »! يمكنك عكس الطلب والحصول على أوراقه ونقل الدور إليك!"), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-2 justify-center"
   }, /*#__PURE__*/React.createElement("button", {
@@ -6721,15 +6336,9 @@ function App() {
   }, /*#__PURE__*/React.createElement("span", {
     className: "text-5xl block mb-2"
   }, jokerShowdownAnim.success ? '🎯' : jokerShowdownAnim.skipped ? '🏳️' : '❌'), /*#__PURE__*/React.createElement("p", {
-    className: "text-xl font-black",
-    style: {
-      color: jokerShowdownAnim.success ? '#065f46' : jokerShowdownAnim.skipped ? '#7a4a12' : '#991b1b'
-    }
+    className: `text-xl font-black ${jokerShowdownAnim.success ? 'text-emerald-300' : jokerShowdownAnim.skipped ? 'text-amber-200' : 'text-red-400'}`
   }, jokerShowdownAnim.success ? 'كشف الجوكر بنجاح!' : jokerShowdownAnim.skipped ? 'تم تخطي التخمين' : 'تخمين غير صحيح! عقوبة!'), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs font-bold mt-2 leading-relaxed",
-    style: {
-      color: '#302326'
-    }
+    className: "text-xs text-white/90 font-bold mt-2 leading-relaxed"
   }, jokerShowdownAnim.success ? `${jokerShowdownAnim.challengerName} كشف بطاقة ${jokerShowdownAnim.accusedName}! لِمّة الجوكر رقم [${jokerShowdownAnim.valLabel}] نُقلت للمخمن! 🔥` : jokerShowdownAnim.skipped ? `${jokerShowdownAnim.challengerName} فضّل عدم المخاطرة بلِمّة.` : `${jokerShowdownAnim.challengerName} اتهم ${jokerShowdownAnim.accusedName} بالخطأ! صاحب الجوكر الحقيقي هو ${jokerShowdownAnim.actualName || 'صاحب الجوكر'}! ${jokerShowdownAnim.penaltyGiven ? `خسر لِمّة كعقوبة ونُقلت لصاحب الجوكر ${jokerShowdownAnim.actualName || ''} مكافأة له على نجاح خدعته!` : ''}`))), roomState.jokerChallenge && (roomState.jokerChallenge.isChallengerMe ? /*#__PURE__*/React.createElement("div", {
     className: "fixed inset-0 z-[250] bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
   }, /*#__PURE__*/React.createElement("div", {
@@ -6737,37 +6346,17 @@ function App() {
   }, /*#__PURE__*/React.createElement("span", {
     className: "text-4xl block mb-1"
   }, "🕵️ 🃏"), /*#__PURE__*/React.createElement("h3", {
-    className: "text-lg font-black",
-    style: {
-      color: '#4c1d95'
-    }
-  }, "تحدي كشف الجوكر الأخير!"), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs font-bold mt-1",
-    style: {
-      color: '#302326'
-    }
+    className: "text-lg font-black text-yellow-300"
+  }, "تحدي كشف الجوكر الأخير! (Joker Showdown)"), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-amber-200/90 font-bold mt-1"
   }, "لديك البطاقة المتبقية رقم ", /*#__PURE__*/React.createElement("span", {
-    className: "px-2 py-0.5 rounded-md font-black",
-    style: {
-      background: '#facc15',
-      color: '#1e1b4b'
-    }
+    className: "bg-yellow-400 text-black px-2 py-0.5 rounded-md font-black"
   }, "[", roomState.jokerChallenge.orphanValue === 11 ? 'كا' : roomState.jokerChallenge.orphanValue === 12 ? 'تش' : roomState.jokerChallenge.orphanValue, "]"), "! تم إكمال اللِمّة سراً باستخدام الجوكر (3 كروت + جوكر)!"), /*#__PURE__*/React.createElement("div", {
-    className: "border rounded-2xl p-2.5 my-3 text-right text-xs space-y-1",
-    style: {
-      background: '#fff3d6',
-      borderColor: '#d3912b'
-    }
+    className: "bg-black/50 border border-yellow-500/30 rounded-2xl p-2.5 my-3 text-right text-xs space-y-1"
   }, /*#__PURE__*/React.createElement("p", {
-    className: "font-bold flex items-center gap-1",
-    style: {
-      color: '#065f46'
-    }
+    className: "text-emerald-300 font-bold flex items-center gap-1"
   }, /*#__PURE__*/React.createElement("span", null, "🎯"), /*#__PURE__*/React.createElement("span", null, "إذا كان تخمينك صحيحاً: ستكشف الجوكر وتحصل على لِمّة الجوكر فوراً لحسابك!")), /*#__PURE__*/React.createElement("p", {
-    className: "font-bold flex items-center gap-1",
-    style: {
-      color: '#991b1b'
-    }
+    className: "text-red-300 font-bold flex items-center gap-1"
   }, /*#__PURE__*/React.createElement("span", null, "⚠️"), /*#__PURE__*/React.createElement("span", null, "إذا كان تخمينك خاطئاً: ستخسر لِمّة من رصيدك كعقوبة وتنتقل لصاحب الجوكر الحقيقي مكافأة له على نجاح خدعته!"))), /*#__PURE__*/React.createElement("p", {
     className: "text-xs font-black text-amber-200 mb-2 text-right"
   }, "👇 اختر اللاعب الذي تشك في استخدامه الجوكر:"), /*#__PURE__*/React.createElement("div", {
@@ -6804,12 +6393,7 @@ function App() {
       socketRef.current.emit('skip_joker_guess');
       setSelectedJokerTarget(null);
     },
-    className: "w-full py-2 rounded-2xl text-xs font-black border-2 transition",
-    style: {
-      background: '#f3e5c8',
-      borderColor: '#c9a227',
-      color: '#302326'
-    }
+    className: "w-full py-2 rounded-2xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white/80 border border-white/10 transition"
   }, "🏳️ تخطي التخمين (تجنب المخاطرة بلِمّة)")))) : /*#__PURE__*/React.createElement("div", {
     className: "fixed inset-x-4 top-20 sm:top-24 sm:max-w-md sm:mx-auto z-[200] bg-gradient-to-r from-purple-950 via-indigo-950 to-purple-950 border-3 border-yellow-400 shadow-[0_10px_40px_rgba(0,0,0,0.9)] rounded-3xl p-4 text-center backdrop-blur-md animate-pulse font-cairo"
   }, /*#__PURE__*/React.createElement("span", {
@@ -6836,27 +6420,20 @@ function App() {
     className: "flex items-center gap-3"
   }, /*#__PURE__*/React.createElement("div", {
     className: "relative"
-  }, (speechBubbles[socketRef.current?.id] || speechBubbles['me']) && (() => {
-    const myBubble = speechBubbles[socketRef.current?.id] || speechBubbles['me'];
+  }, speechBubbles[socketRef.current?.id] && (() => {
+    const myBubble = speechBubbles[socketRef.current?.id];
     const isImg = myBubble.emoji && (myBubble.emoji.startsWith('./') || myBubble.emoji.startsWith('/') || myBubble.emoji.includes('.jpg') || myBubble.emoji.includes('.png'));
     return /*#__PURE__*/React.createElement("div", {
-      className: "absolute -top-24 right-0 z-[120] pointer-events-none"
-    }, /*#__PURE__*/React.createElement("div", {
-      className: "comic-meme-bubble p-1.5 rounded-2xl text-xs font-black whitespace-nowrap flex flex-col items-center"
+      className: "comic-meme-bubble absolute -top-24 right-0 z-50 bg-white text-black p-1.5 rounded-2xl text-xs font-black whitespace-nowrap border-2 border-slate-900 shadow-2xl animate-bounce flex flex-col items-center"
     }, isImg ? /*#__PURE__*/React.createElement("img", {
       src: myBubble.emoji,
-      loading: "eager",
-      decoding: "sync",
-      className: "w-12 h-12 rounded-xl object-contain mb-1 border border-[#d3912b] bg-[#fff3d6]",
+      className: "w-14 h-14 rounded-xl object-contain drop-shadow mb-1",
       alt: ""
     }) : myBubble.emoji ? /*#__PURE__*/React.createElement("span", {
       className: "text-xl mb-0.5"
     }, myBubble.emoji) : null, /*#__PURE__*/React.createElement("span", {
-      className: "text-[10px] font-black px-1",
-      style: {
-        color: '#302326'
-      }
-    }, myBubble.text)));
+      className: "text-[11px] font-black text-slate-900 px-1"
+    }, myBubble.text));
   })(), /*#__PURE__*/React.createElement("span", {
     className: `text-3xl block leading-none p-1 rounded-xl border border-sky-400/30 bg-slate-800/80 shadow-sm ${speakingPlayers[socketRef.current?.id] ? 'speaking-pulse ring-2 ring-emerald-400' : ''}`
   }, renderAvatar(me.avatar)), speakingPlayers[socketRef.current?.id] && /*#__PURE__*/React.createElement("span", {
@@ -7124,46 +6701,26 @@ function App() {
       transition: 'transform 0.75s cubic-bezier(0.2, 0.85, 0.25, 1), opacity 0.75s ease'
     } : {}
   }, /*#__PURE__*/React.createElement("div", {
-    className: `mb-3 flex items-center gap-2 border-2 ${askShowdown.stage === 'verdict' && askShowdown.success ? 'border-emerald-500 shadow-[0_0_25px_rgba(16,185,129,0.55)]' : askShowdown.stage === 'verdict' && !askShowdown.success ? 'border-red-600 shadow-[0_0_25px_rgba(220,38,38,0.55)]' : 'border-[#d3912b] shadow-[0_8px_24px_rgba(90,45,20,0.35)]'} rounded-2xl px-3.5 py-1.5`,
-    style: {
-      background: '#fffcf2',
-      color: '#302326'
-    }
+    className: `mb-3 flex items-center gap-2 bg-[#1b0409]/95 border-2 ${askShowdown.stage === 'verdict' && askShowdown.success ? 'border-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.8)]' : askShowdown.stage === 'verdict' && !askShowdown.success ? 'border-red-500 shadow-[0_0_30px_rgba(239,68,68,0.8)]' : 'border-yellow-400 shadow-[0_0_25px_rgba(250,204,21,0.6)]'} rounded-2xl px-3.5 py-1.5 backdrop-blur-md`
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-1.5"
   }, /*#__PURE__*/React.createElement("span", {
-    className: "shrink-0"
-  }, renderAvatar(askShowdown.askerAvatar || '👤')), /*#__PURE__*/React.createElement("span", {
-    className: "text-xs sm:text-sm font-black max-w-[85px] truncate",
-    style: {
-      color: '#991b1b'
-    }
+    className: "text-xl sm:text-2xl"
+  }, askShowdown.askerAvatar || '👤'), /*#__PURE__*/React.createElement("span", {
+    className: "text-xs sm:text-sm font-black text-yellow-300 max-w-[85px] truncate"
   }, askShowdown.askerName)), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1 px-2 rounded-full py-0.5 border",
-    style: {
-      background: '#fff3d6',
-      borderColor: '#d3912b'
-    }
+    className: "flex items-center gap-1 px-1.5 bg-black/40 rounded-full py-0.5 border border-white/10"
   }, /*#__PURE__*/React.createElement("span", {
-    className: "text-[10px] font-black",
-    style: {
-      color: '#7a4a12'
-    }
+    className: "text-[10px] text-amber-200 font-bold"
   }, "طلب كارت"), /*#__PURE__*/React.createElement("span", {
-    className: "font-black animate-pulse",
-    style: {
-      color: '#be272d'
-    }
+    className: "text-yellow-400 font-black animate-pulse"
   }, "👈")), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-1.5"
   }, /*#__PURE__*/React.createElement("span", {
-    className: "text-xs sm:text-sm font-black max-w-[85px] truncate",
-    style: {
-      color: '#302326'
-    }
+    className: "text-xs sm:text-sm font-black text-white/95 max-w-[85px] truncate"
   }, askShowdown.targetName), /*#__PURE__*/React.createElement("span", {
-    className: "shrink-0"
-  }, renderAvatar(askShowdown.targetAvatar || '👤')))), /*#__PURE__*/React.createElement("div", {
+    className: "text-xl sm:text-2xl"
+  }, askShowdown.targetAvatar || '👤'))), /*#__PURE__*/React.createElement("div", {
     className: "relative"
   }, /*#__PURE__*/React.createElement("div", {
     className: `relative transition-all duration-300 ${askShowdown.stage === 'suspense' ? 'scale-105 animate-pulse' : ''}`
@@ -7305,142 +6862,78 @@ function App() {
   })), roomState.status === 'gameover' && (() => {
     const sortedWinners = [...roomState.players].sort((a, b) => (b.score || b.sets.length) - (a.score || a.sets.length));
     const first = sortedWinners[0];
-    const maxScore = Math.max(...roomState.players.map(p => p.score || p.sets?.length || 0));
-    const topWinners = roomState.players.filter(p => (p.score || p.sets?.length || 0) === maxScore);
-    const isTie = topWinners.length > 1;
-    const winnerDisplay = isTie ? topWinners.map(w => w.name).join(' و ') : first?.name || '';
     return /*#__PURE__*/React.createElement("div", {
-      className: "fixed inset-0 z-[400] bg-black/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
+      className: "fixed inset-0 z-[400] bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "receipt-paper w-full max-w-sm max-h-[94vh] overflow-y-auto rounded-3xl p-4 shadow-2xl relative my-auto border-t-8 border-b-8 border-yellow-400 text-center font-cairo"
+      className: "receipt-paper w-full max-w-sm rounded-3xl p-5 shadow-2xl relative my-auto border-t-8 border-b-8 border-yellow-400 text-center font-cairo"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "border-b-2 border-dashed border-gray-300 pb-2.5 mb-2.5"
+      className: "border-b-2 border-dashed border-gray-300 pb-3 mb-3"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "font-mono text-[10px] tracking-widest text-gray-400 select-none mb-0.5"
+      className: "font-mono text-xs tracking-widest text-gray-400 select-none mb-1"
     }, "||| | |||| || ||| || |||| | ||"), /*#__PURE__*/React.createElement("span", {
-      className: "text-2xl block mb-0.5"
+      className: "text-3xl block mb-0.5"
     }, "🧾"), /*#__PURE__*/React.createElement("h2", {
-      className: "text-lg font-black text-gray-900 tracking-wide"
+      className: "text-xl font-black text-gray-900 tracking-wide"
     }, "فاتورة الحساب - انتهت الجولة"), /*#__PURE__*/React.createElement("p", {
-      className: "text-[11px] text-gray-500 font-bold mt-0.5"
+      className: "text-xs text-gray-500 font-bold mt-0.5"
     }, "لعبة كاتش الرسمية • طاولة #", roomState.code), first && /*#__PURE__*/React.createElement("div", {
-      className: "text-sm font-black mt-2 py-1.5 px-2.5 rounded-xl border shadow-sm flex items-center justify-center gap-1.5 flex-wrap",
-      style: {
-        background: '#ecfdf5',
-        borderColor: '#6ee7b7',
-        color: '#065f46'
-      }
-    }, /*#__PURE__*/React.createElement("span", null, isTie ? `🤝 تعادل في الصدارة: ${winnerDisplay}` : `🏆 البطل المتوج: ${winnerDisplay}`), !isTie && renderAvatar(first.avatar)), roomState.winnerPrize && /*#__PURE__*/React.createElement("div", {
+      className: "text-sm font-black text-emerald-700 mt-2 bg-emerald-50 py-1.5 px-2 rounded-xl border border-emerald-200 shadow-sm"
+    }, "🏆 البطل المتوج: ", first.name, " ", renderAvatar(first.avatar)), roomState.winnerPrize && /*#__PURE__*/React.createElement("div", {
       className: "text-xs font-black text-amber-900 mt-2 bg-gradient-to-r from-yellow-200 via-amber-100 to-yellow-200 py-1.5 px-3 rounded-xl border border-yellow-400 shadow-sm flex items-center justify-between"
     }, /*#__PURE__*/React.createElement("span", {
       className: "flex items-center gap-1"
     }, /*#__PURE__*/React.createElement("span", null, "🏆"), /*#__PURE__*/React.createElement("span", null, "جائزة ", roomState.winnerPrize.tier === 'legend' ? 'روم VIP' : roomState.winnerPrize.tier === 'pro' ? 'روم المحترفين' : 'روم البرونز', ":")), /*#__PURE__*/React.createElement("span", {
       className: "text-emerald-700 font-black"
     }, "+", roomState.winnerPrize.coins, " ⭐ ", roomState.winnerPrize.gems > 0 ? `+${roomState.winnerPrize.gems} 💎` : ''))), /*#__PURE__*/React.createElement("div", {
-      className: "space-y-1.5 mb-3"
+      className: "space-y-1.5 mb-3.5"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "grid grid-cols-[1.6fr_0.6fr_0.7fr_0.8fr] text-[11px] font-black text-gray-500 border-b pb-1 px-1"
+      className: "grid grid-cols-4 text-[11px] font-black text-gray-400 border-b pb-1 px-1"
     }, /*#__PURE__*/React.createElement("span", {
       className: "text-right"
     }, "اللاعب"), /*#__PURE__*/React.createElement("span", null, "اللِمّات"), /*#__PURE__*/React.createElement("span", null, "المضاعف"), /*#__PURE__*/React.createElement("span", null, "المجموع")), sortedWinners.map((p, idx) => {
       const hasKaTch = p.sets?.includes(11) && p.sets?.includes(12);
-      const isTop = (p.score || p.sets?.length || 0) === maxScore;
+      const isTop = idx === 0;
       return /*#__PURE__*/React.createElement("div", {
         key: p.id,
-        className: `grid grid-cols-[1.6fr_0.6fr_0.7fr_0.8fr] items-center p-2 rounded-xl text-xs font-bold transition ${isTop ? 'bg-amber-100 border border-amber-300 text-gray-900 shadow-sm' : 'bg-gray-50 text-gray-700'}`
+        className: `grid grid-cols-4 items-center p-2 rounded-xl text-xs font-bold transition ${isTop ? 'bg-amber-100 border border-amber-300 text-gray-900 shadow-sm' : 'bg-gray-50 text-gray-700'}`
       }, /*#__PURE__*/React.createElement("div", {
-        className: "flex items-center gap-1 text-right min-w-0"
-      }, /*#__PURE__*/React.createElement("span", {
-        className: "shrink-0"
-      }, isTop ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '👤'), /*#__PURE__*/React.createElement("span", {
-        className: "truncate font-black",
-        style: {
-          color: '#302326'
-        }
+        className: "flex items-center gap-1 text-right truncate"
+      }, /*#__PURE__*/React.createElement("span", null, idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '👤'), /*#__PURE__*/React.createElement("span", {
+        className: "truncate font-black"
       }, p.name)), /*#__PURE__*/React.createElement("span", {
-        className: "font-bold text-gray-700"
+        className: "font-bold text-gray-600"
       }, p.sets?.length || 0), /*#__PURE__*/React.createElement("span", {
-        className: `text-[10px] font-black px-1.5 py-0.5 rounded-md mx-auto ${hasKaTch ? 'bg-red-600 text-white animate-pulse' : 'bg-gray-200 text-gray-700'}`,
-        style: hasKaTch ? {
-          background: '#dc2626',
-          color: '#fff'
-        } : undefined
+        className: `text-[10px] font-black px-1.5 py-0.2 rounded-md ${hasKaTch ? 'bg-red-500 text-white animate-pulse' : 'bg-gray-200 text-gray-600'}`
       }, hasKaTch ? '2X 🔥' : '1X'), /*#__PURE__*/React.createElement("span", {
-        className: "font-black text-sm",
-        style: {
-          color: '#b45309'
-        }
+        className: "font-black text-amber-600 text-sm"
       }, "⭐ ", p.score || p.sets?.length || 0));
     })), roomState.jokerUsers && roomState.jokerUsers.length > 0 && /*#__PURE__*/React.createElement("div", {
-      className: "catch-dark-box border-2 border-yellow-400 rounded-2xl p-2.5 mb-3 text-right text-xs shadow-md",
-      style: {
-        background: 'linear-gradient(135deg,#2e1065,#1e1b4b,#3b0764)',
-        color: '#ffffff'
-      }
+      className: "bg-gradient-to-r from-purple-950 via-indigo-950 to-purple-950 border-2 border-yellow-400 rounded-2xl p-2.5 mb-3 text-right text-xs shadow-md"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "flex items-center justify-between font-black text-xs mb-1.5 pb-1 border-b border-purple-400/40",
-      style: {
-        color: '#fef08a'
-      }
+      className: "flex items-center justify-between text-yellow-300 font-black text-xs mb-1.5 pb-1 border-b border-purple-500/40"
     }, /*#__PURE__*/React.createElement("span", {
-      className: "flex items-center gap-1",
-      style: {
-        color: '#fef08a'
-      }
+      className: "flex items-center gap-1"
     }, /*#__PURE__*/React.createElement("span", null, "🃏"), /*#__PURE__*/React.createElement("span", null, "كشف أسرار الجوكر المخفية!")), /*#__PURE__*/React.createElement("span", {
-      className: "catch-pill-gold text-[10px] px-2 py-0.5 rounded-full font-black",
-      style: {
-        background: '#facc15',
-        color: '#1e1b4b'
-      }
+      className: "text-[10px] bg-yellow-400 text-black px-1.5 py-0.5 rounded-full font-black"
     }, "خدع ومفاجآت")), /*#__PURE__*/React.createElement("div", {
       className: "space-y-1.5"
     }, roomState.jokerUsers.map((j, idx) => {
       const valLabel = j.value === 11 ? 'كا' : j.value === 12 ? 'تش' : `${j.value}`;
       return /*#__PURE__*/React.createElement("div", {
         key: idx,
-        className: "flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl text-[11px] border border-white/15",
-        style: {
-          background: 'rgba(0,0,0,0.45)',
-          color: '#ffffff'
-        }
+        className: "flex items-center justify-between bg-black/50 px-2 py-1 rounded-xl text-[11px] text-white border border-white/5"
       }, /*#__PURE__*/React.createElement("span", {
-        className: "font-black flex items-center gap-1 min-w-0 truncate",
-        style: {
-          color: '#fde68a'
-        }
+        className: "font-bold text-amber-200 flex items-center gap-1"
+      }, /*#__PURE__*/React.createElement("span", null, j.playerAvatar || '👤'), /*#__PURE__*/React.createElement("span", null, j.playerName)), /*#__PURE__*/React.createElement("div", {
+        className: "flex items-center gap-1.5"
       }, /*#__PURE__*/React.createElement("span", {
-        className: "shrink-0"
-      }, renderAvatar(j.playerAvatar || '👤')), /*#__PURE__*/React.createElement("span", {
-        className: "truncate"
-      }, j.playerName)), /*#__PURE__*/React.createElement("div", {
-        className: "flex items-center gap-1.5 shrink-0"
-      }, /*#__PURE__*/React.createElement("span", {
-        className: "font-bold",
-        style: {
-          color: '#f3e8ff'
-        }
+        className: "text-purple-200 font-bold"
       }, "لِمّة ", /*#__PURE__*/React.createElement("span", {
-        className: "catch-pill-val px-1.5 py-0.5 rounded font-black border",
-        style: {
-          background: '#4c1d95',
-          color: '#fef08a',
-          borderColor: 'rgba(250,204,21,0.6)'
-        }
+        className: "text-yellow-300 bg-purple-900 px-1 py-0.2 rounded font-black border border-yellow-400/40"
       }, "[", valLabel, "]")), j.busted ? /*#__PURE__*/React.createElement("span", {
-        className: "catch-pill-red font-black text-[9px] px-2 py-0.5 rounded-full shadow border flex items-center gap-0.5",
-        style: {
-          background: '#dc2626',
-          color: '#ffffff',
-          borderColor: '#fca5a5'
-        }
-      }, /*#__PURE__*/React.createElement("span", null, "🎯"), /*#__PURE__*/React.createElement("span", null, "كشفه ", j.bustedBy, "!")) : /*#__PURE__*/React.createElement("span", {
-        className: "catch-pill-green font-black text-[9px] px-2 py-0.5 rounded-full shadow border",
-        style: {
-          background: '#059669',
-          color: '#ffffff',
-          borderColor: '#6ee7b7'
-        }
+        className: "bg-red-600/90 text-white font-black text-[9px] px-1.5 py-0.5 rounded-full shadow border border-red-300 flex items-center gap-0.5 animate-pulse"
+      }, /*#__PURE__*/React.createElement("span", null, "🎯"), /*#__PURE__*/React.createElement("span", null, "تم كشفه بواسطة ", j.bustedBy, "!")) : /*#__PURE__*/React.createElement("span", {
+        className: "bg-emerald-600/90 text-white font-black text-[9px] px-1.5 py-0.5 rounded-full shadow border border-emerald-300"
       }, "نجح بالخداع! 🎯")));
     }))), /*#__PURE__*/React.createElement("div", {
       className: "bg-amber-50 border border-amber-300 rounded-2xl p-2.5 mb-3 text-right text-xs"
@@ -8054,42 +7547,53 @@ function App() {
   }, "✕")), reactionTab === 'memes' && /*#__PURE__*/React.createElement("div", {
     className: "space-y-2"
   }, /*#__PURE__*/React.createElement("p", {
-    className: "text-[11px] font-bold",
-    style: {
-      color: '#6b4b3e'
-    }
-  }, "اختر الميم لإرسال الكوميك مباشرة على الطاولة:"), /*#__PURE__*/React.createElement("div", {
+    className: "text-[11px] font-bold text-slate-400"
+  }, "اختر الميم لإرسال الكوميك مباشرة فوق صورتك على الطاولة:"), /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-1 gap-2.5 max-h-72 overflow-y-auto p-1"
   }, COMIC_MEME_STICKERS.map(meme => /*#__PURE__*/React.createElement("div", {
     key: meme.id,
-    onClick: () => handleSendMemeSticker(meme),
-    className: "catch-sticker-card flex items-center gap-3 p-2.5 rounded-2xl cursor-pointer transition active:scale-95 shadow-md"
+    onClick: () => {
+      socketRef.current?.emit('send_meme_sticker', {
+        stickerUrl: meme.image,
+        stickerText: meme.quote
+      });
+      soundFx.init();
+      soundFx.play(meme.sound || 'impact');
+      triggerHaptic('light');
+      setShowEmojiWheel(false);
+    },
+    className: "flex items-center gap-3 p-2.5 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 border-2 border-slate-700 hover:border-amber-400 cursor-pointer transition active:scale-95 shadow-md"
   }, /*#__PURE__*/React.createElement("img", {
     src: meme.image,
     alt: meme.actor,
-    loading: "eager",
-    decoding: "sync",
-    className: "w-16 h-16 min-w-[64px] min-h-[64px] rounded-xl object-contain bg-[#fffcf2] border-2 border-[#d3912b] shrink-0 shadow"
+    className: "w-16 h-16 rounded-xl object-contain bg-slate-950/60 border border-slate-600 shrink-0 shadow"
   }), /*#__PURE__*/React.createElement("div", {
     className: "flex-1 min-w-0 text-right"
   }, /*#__PURE__*/React.createElement("p", {
-    className: "sticker-quote text-sm font-black leading-snug"
+    className: "text-sm font-black text-yellow-300 leading-snug truncate"
   }, "« ", meme.quote, " »"), /*#__PURE__*/React.createElement("p", {
-    className: "sticker-actor text-xs font-bold mt-1"
+    className: "text-xs font-bold text-slate-300 mt-1"
   }, meme.actor, " ", /*#__PURE__*/React.createElement("span", {
-    className: "sticker-movie text-[10px]"
-  }, "• ", meme.pack))), /*#__PURE__*/React.createElement("span", {
-    className: "text-xl shrink-0"
+    className: "text-[10px] text-slate-400"
+  }, "• فيلم ", meme.movie))), /*#__PURE__*/React.createElement("span", {
+    className: "text-xl shrink-0 opacity-80"
   }, "📢"))))), reactionTab === 'emojis' && /*#__PURE__*/React.createElement("div", {
     className: "grid grid-cols-5 gap-2.5 p-2 max-h-72 overflow-y-auto"
   }, RADIAL_REACTIONS.map((item, idx) => /*#__PURE__*/React.createElement("button", {
     key: idx,
-    onClick: () => handleSendEmojiReaction(item),
-    className: "catch-sticker-card flex flex-col items-center justify-center p-2 rounded-2xl transition active:scale-90 shadow"
+    onClick: () => {
+      socketRef.current?.emit('send_meme_sticker', {
+        stickerUrl: item.emoji,
+        stickerText: item.text
+      });
+      triggerHaptic('light');
+      setShowEmojiWheel(false);
+    },
+    className: "flex flex-col items-center justify-center p-2 rounded-2xl bg-slate-800 hover:bg-emerald-500/20 border border-slate-700 hover:border-emerald-400 transition active:scale-90 shadow"
   }, /*#__PURE__*/React.createElement("span", {
     className: "text-2xl mb-1"
   }, item.emoji), /*#__PURE__*/React.createElement("span", {
-    className: "sticker-actor text-[10px] font-bold truncate max-w-full"
+    className: "text-[10px] font-bold text-slate-300 truncate max-w-full"
   }, item.text)))))), /*#__PURE__*/React.createElement(ExitConfirmModal, {
     isOpen: showExitConfirmModal,
     onClose: () => setShowExitConfirmModal(false),
