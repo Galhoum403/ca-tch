@@ -187,6 +187,26 @@ app.post('/api/login', (req, res) => {
   }
 });
 
+app.post('/api/change-password', (req, res) => {
+  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  const user = db.getUserByToken(token);
+  if (!user) return res.status(401).json({ success: false, error: 'سجل دخول الأول' });
+  try {
+    db.changePassword(user.id, req.body.oldPassword, req.body.newPassword);
+    res.json({ success: true });
+  } catch (err) { res.status(400).json({ success: false, error: err.message }); }
+});
+
+app.post('/api/admin/grant-pack', checkAdminAuth, (req, res) => {
+  const { userId, coins, gems, pack } = req.body;
+  const updated = db.grantPack(userId, { coins, gems, pack });
+  if (!updated) return res.status(404).json({ success: false, error: 'اللاعب غير موجود!' });
+  for (const [sockId, sock] of io.sockets.sockets) {
+    if (sock.userId == userId) sock.emit('balance_updated', { coins: updated.coins, gems: updated.gems });
+  }
+  res.json({ success: true, user: updated });
+});
+
 app.get('/api/me', (req, res) => {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || req.query.token;
   const user = db.getUserByToken(token);

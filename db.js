@@ -478,6 +478,29 @@ function setPlayerBan(userId, isBanned) {
 /**
  * Reset player password directly from admin panel
  */
+function changePassword(userId, oldPassword, newPassword) {
+  if (!newPassword || newPassword.length < 4) throw new Error('كلمة المرور الجديدة يجب أن لا تقل عن 4 أحرف');
+  const user = dbData.users.find(u => u.id === Number(userId));
+  if (!user) throw new Error('المستخدم غير موجود');
+  if (user.password_hash !== hashPassword(oldPassword || '')) throw new Error('كلمة المرور الحالية غير صحيحة');
+  user.password_hash = hashPassword(newPassword);
+  saveDb();
+  return true;
+}
+
+function grantPack(userId, { coins = 0, gems = 0, pack = null } = {}) {
+  const user = dbData.users.find(u => u.id === Number(userId));
+  if (!user) return null;
+  user.coins = (user.coins || 0) + Number(coins || 0);
+  user.gems = (user.gems || 0) + Number(gems || 0);
+  let packs = [];
+  try { packs = JSON.parse(user.unlocked_packs || '[]'); } catch (e) { packs = []; }
+  if (pack && !packs.includes(pack)) packs.push(pack);
+  user.unlocked_packs = JSON.stringify(packs);
+  saveDb();
+  return getUserById(userId);
+}
+
 function adminResetPassword(userId, newPassword) {
   if (!newPassword || newPassword.length < 4) {
     throw new Error('كلمة المرور يجب أن لا تقل عن 4 أحرف');
@@ -826,6 +849,8 @@ module.exports = {
   getAllPlayersForAdmin,
   setPlayerBan,
   adminResetPassword,
+  changePassword,
+  grantPack,
   getServerStats,
   WHEEL_SLICES,
   STREAK_REWARDS,
