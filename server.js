@@ -502,7 +502,8 @@ app.post('/api/admin/reset-password', checkAdminAuth, (req, res) => {
   }
 });
 
-app.get('/admin', (req, res) => {
+const ADMIN_PATH = process.env.ADMIN_PATH || '/catch-control-7x9k';
+app.get(ADMIN_PATH, (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
