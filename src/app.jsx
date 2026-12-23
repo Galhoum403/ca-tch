@@ -240,7 +240,7 @@ const CARTOON_AVATARS = [
   { id: 'fan', name: 'كابتن حمادة', emoji: '🎭', image: './avatars/fan.png', desc: 'مشجع ما بيهداش', cost: 20 },
   { id: 'grandma', name: 'الحاجة أم حسن', emoji: '🎭', image: './avatars/grandma.png', desc: 'هدوء يقفل لمّات', cost: 20 },
   { id: 'pharaoh', name: 'الملك رمسيس', emoji: '🎭', image: './avatars/pharaoh.png', desc: 'فرعون الطاولة', cost: 50 },
-  { id: 'kid', name: 'الواد الشقي', emoji: '🎭', image: './avatars/kid.png', desc: 'سرعة وجرأة', cost: 0 },
+  { id: 'kid', name: 'سيد فرخة', emoji: '🎭', image: './avatars/kid.png', desc: 'سرعة وجرأة', cost: 0 },
   { id: 'nubian', name: 'عم حسن النوبي', emoji: '🎭', image: './avatars/nubian.png', desc: 'ضحكته بتخوف الخصم', cost: 20 },
   { id: 'fisherman', name: 'ريّس بحري', emoji: '🎭', image: './avatars/fisherman.png', desc: 'صياد كروت من إسكندرية', cost: 20 },
   { id: 'girl', name: 'البنوتة لولو', emoji: '🎭', image: './avatars/girl.png', desc: 'كيوت بس بتكسب', cost: 20 },
