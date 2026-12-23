@@ -509,10 +509,10 @@ const CARTOON_AVATARS = [{
   cost: 20
 }, {
   id: 'girl',
-  name: 'النجمة لولو',
+  name: 'البنوتة لولو',
   emoji: '🎭',
   image: './avatars/girl.png',
-  desc: 'حماس ودلع',
+  desc: 'كيوت بس بتكسب',
   cost: 20
 }, {
   id: 'chameleon',
