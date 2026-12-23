@@ -1482,6 +1482,7 @@ function App() {
   const [setExplosion, setSetExplosion] = useState(null);
   const [flyingCards, setFlyingCards] = useState([]);
   const [askShowdown, setAskShowdown] = useState(null);
+  const [showTutorial, setShowTutorial] = useState(() => !localStorage.getItem('catch_tutorial_seen'));
 
   // Audio & Banter States (Phase 3)
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
@@ -5015,6 +5016,25 @@ function App() {
         )}
 
         {/* MODAL 6: AUTHENTICATION (AUTHENTIC EGYPTIAN CATCH CARD THEME) */}
+        {connectionStatus === 'disconnected' && (
+          <div className="fixed top-3 inset-x-3 z-[500] bg-[#7a1f1f] text-white rounded-2xl px-4 py-3 flex items-center justify-between shadow-2xl">
+            <span className="font-black text-sm">النت قطع.. بنحاول نرجعك لنفس الماتش</span>
+            <button className="bg-white text-[#7a1f1f] font-black px-3 py-1.5 rounded-xl" onClick={() => window.location.reload()}>إعادة اتصال</button>
+          </div>
+        )}
+        {showTutorial && (
+          <div className="fixed inset-0 z-[490] bg-black/70 flex items-center justify-center p-4">
+            <div className="bg-[#fff8e7] rounded-3xl border-4 border-[#c9a227] max-w-sm w-full p-5 text-center shadow-2xl">
+              <img src="/catch_logo.png" alt="كاتش" className="w-40 mx-auto" />
+              <div className="text-right space-y-3 mt-3 text-[#3b1d12] font-bold">
+                <p>🎯 <b>اطلب:</b> اختار رقم معاك واطلبه من لاعب، لو معاه تاخده وتكمل دورك.</p>
+                <p>🚫 <b>CATCH:</b> لو طلبت رقم مش معاه، تسحب كارت والدور يعدي.</p>
+                <p>⭐ <b>اللمّة:</b> اجمع 4 كروت زي بعض عشان تقفل لمّة وتقرب من الفوز.</p>
+              </div>
+              <button className="mt-4 w-full bg-[#1d7a3a] text-white font-black text-lg py-3 rounded-2xl" onClick={() => { localStorage.setItem('catch_tutorial_seen','1'); setShowTutorial(false); }}>فهمت، يلا نلعب</button>
+            </div>
+          </div>
+        )}
         {showAuthModal && (
           <div className="fixed inset-0 z-[400] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
             <div className="catch-auth-panel rounded-[28px] p-5 w-full max-w-sm text-right space-y-3 relative pt-3">
