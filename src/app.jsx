@@ -1526,6 +1526,8 @@ function App() {
   // Mode Selection Dialog / Modal State
   const [showPlayModal, setShowPlayModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [showPrivateRoomModal, setShowPrivateRoomModal] = useState(false);
   const autoStartBotsRef = useRef(false);
 
@@ -4872,6 +4874,18 @@ function App() {
                     <div className="flex items-center justify-between text-[11px] bg-black/40 px-2 py-1 rounded-xl border border-white/5 font-bold">
                       <span className="text-amber-300">⭐ {coins} عملة</span>
                       <span className="text-cyan-300">💎 {gems} جوهرة</span>
+                    </div>
+                    <div className="space-y-1.5 bg-black/40 p-2 rounded-xl border border-white/10">
+                      <p className="text-[11px] font-black text-yellow-300">🔑 تغيير كلمة السر</p>
+                      <input type="password" value={oldPassword} onChange={e => setOldPassword(e.target.value)} placeholder="كلمة السر الحالية" className="w-full bg-black/60 border border-white/20 rounded-lg px-2 py-1.5 text-xs text-white" />
+                      <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="كلمة السر الجديدة" className="w-full bg-black/60 border border-white/20 rounded-lg px-2 py-1.5 text-xs text-white" />
+                      <button onClick={async () => {
+                        const r = await fetch('/api/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('catch_token') || sessionToken}` }, body: JSON.stringify({ oldPassword, newPassword }) });
+                        const d = await r.json();
+                        setErrorMsg(d.success ? 'تم تغيير كلمة السر ✓' : (d.error || 'حصلت مشكلة'));
+                        if (d.success) { setOldPassword(''); setNewPassword(''); }
+                        setTimeout(() => setErrorMsg(''), 3000);
+                      }} className="btn-gold w-full py-1.5 rounded-lg text-xs font-black">تغيير كلمة السر</button>
                     </div>
                     <div className="pt-1">
                       <button onClick={handleLogout} className="w-full bg-red-900/40 hover:bg-red-900/60 text-red-200 border border-red-500/40 py-2 rounded-xl text-xs font-black transition">
