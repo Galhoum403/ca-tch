@@ -1106,14 +1106,14 @@ function ExitConfirmModal({ isOpen, onClose, onConfirm, isPlaying, lang }) {
         </div>
 
         {/* Title */}
-        <h3 className="text-lg font-bold text-slate-100 mb-2">
+        <h3 className="text-lg font-black mb-2" style={{color:'#991b1b'}}>
           {isPlaying
             ? (lang === 'en' ? 'Confirm Leaving Match' : 'تأكيد مغادرة الجولة')
             : (lang === 'en' ? 'Leave Table' : 'مغادرة الطاولة')}
         </h3>
 
         {/* Description in Clean Professional Arabic */}
-        <p className="text-xs text-slate-300 font-medium leading-relaxed mb-4 px-2">
+        <p className="text-xs font-bold leading-relaxed mb-4 px-2" style={{color:'#302326'}}>
           {isPlaying
             ? (lang === 'en'
                 ? 'Are you sure you want to exit? Leaving now will count as a surrender. A smart bot will automatically take over your hand to ensure the game continues seamlessly for remaining players.'
@@ -1124,7 +1124,8 @@ function ExitConfirmModal({ isOpen, onClose, onConfirm, isPlaying, lang }) {
         </p>
 
         {isPlaying && (
-          <div className="bg-slate-800/80 border border-slate-700 rounded-xl p-2.5 mb-4 text-[11px] text-slate-300 flex items-center gap-2 text-right">
+          <div className="border rounded-xl p-2.5 mb-4 text-[11px] font-bold flex items-center gap-2 text-right"
+               style={{background:'#fff3d6', borderColor:'#d3912b', color:'#4b352a'}}>
             <span className="text-base shrink-0">💡</span>
             <span className="leading-tight">
               {lang === 'en'
@@ -5123,9 +5124,9 @@ function App() {
                   <p className="font-black text-purple-900 text-sm mb-1" style={{color:'#4c1d95'}}>🃏 كارت الجوكر الذهبي:</p>
                   <p>الجوكر اختياري في يدك! يمكنك في أي وقت استخدام الجوكر مع 3 كروت من نفس الرقم لإتمام لِمة كاملة فوراً.</p>
                 </div>
-                <div className="bg-emerald-50 p-2.5 rounded-xl border border-emerald-400/50 text-[#302326]">
-                  <p className="font-black text-emerald-900 text-sm mb-1" style={{color:'#065f46'}}>🧲 كروت الأكشن التكتيكية:</p>
-                  <p>• <b>المغناطيس:</b> اسحب الرقم المختار من كل اللاعبين فوراً.<br/>• <b>الحرباية:</b> اختر أي كارت نزل على الأرض في الديسكارد ونفذ قوته.<br/>• <b>العب تاني:</b> يمنحك دوراً إضافياً فوراً دون تمرير الدور.<br/>• <b>الكداب:</b> يتيح لك الكذب بقول "معيش" عند سؤالك عن رقم.</p>
+                <div className="bg-emerald-50 p-2.5 rounded-xl border border-emerald-400/50" style={{color:'#302326'}}>
+                  <p className="font-black text-sm mb-1" style={{color:'#065f46'}}>🧲 كروت الأكشن التكتيكية:</p>
+                  <p style={{color:'#302326'}}>• <b style={{color:'#065f46'}}>المغناطيس:</b> اسحب الرقم المختار من كل اللاعبين فوراً.<br/>• <b style={{color:'#065f46'}}>الحرباية:</b> اختر أي كارت نزل على الأرض في الديسكارد ونفذ قوته.<br/>• <b style={{color:'#065f46'}}>العب تاني:</b> يمنحك دوراً إضافياً فوراً دون تمرير الدور.<br/>• <b style={{color:'#065f46'}}>الكداب:</b> يتيح لك الكذب بقول "معيش" عند سؤالك عن رقم.</p>
                 </div>
               </div>
               <button onClick={() => setShowRulesModal(false)} className="btn-gold w-full py-2.5 rounded-xl text-xs font-black mt-2">
@@ -6614,26 +6615,26 @@ function App() {
             }>
             
             {/* 1. Header Matchup Duel Pill */}
-            <div className={`mb-3 flex items-center gap-2 bg-[#1b0409]/95 border-2 ${
+            <div className={`mb-3 flex items-center gap-2 border-2 ${
               askShowdown.stage === 'verdict' && askShowdown.success 
-                ? 'border-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.8)]' 
+                ? 'border-emerald-500 shadow-[0_0_25px_rgba(16,185,129,0.55)]' 
                 : askShowdown.stage === 'verdict' && !askShowdown.success 
-                  ? 'border-red-500 shadow-[0_0_30px_rgba(239,68,68,0.8)]' 
-                  : 'border-yellow-400 shadow-[0_0_25px_rgba(250,204,21,0.6)]'
-            } rounded-2xl px-3.5 py-1.5 backdrop-blur-md`}>
+                  ? 'border-red-600 shadow-[0_0_25px_rgba(220,38,38,0.55)]' 
+                  : 'border-[#d3912b] shadow-[0_8px_24px_rgba(90,45,20,0.35)]'
+            } rounded-2xl px-3.5 py-1.5`} style={{background:'#fffcf2', color:'#302326'}}>
               <div className="flex items-center gap-1.5">
-                <span className="text-xl sm:text-2xl">{askShowdown.askerAvatar || '👤'}</span>
-                <span className="text-xs sm:text-sm font-black text-yellow-300 max-w-[85px] truncate">{askShowdown.askerName}</span>
+                <span className="shrink-0">{renderAvatar(askShowdown.askerAvatar || '👤')}</span>
+                <span className="text-xs sm:text-sm font-black max-w-[85px] truncate" style={{color:'#991b1b'}}>{askShowdown.askerName}</span>
               </div>
               
-              <div className="flex items-center gap-1 px-1.5 bg-black/40 rounded-full py-0.5 border border-white/10">
-                <span className="text-[10px] text-amber-200 font-bold">طلب كارت</span>
-                <span className="text-yellow-400 font-black animate-pulse">👈</span>
+              <div className="flex items-center gap-1 px-2 rounded-full py-0.5 border" style={{background:'#fff3d6', borderColor:'#d3912b'}}>
+                <span className="text-[10px] font-black" style={{color:'#7a4a12'}}>طلب كارت</span>
+                <span className="font-black animate-pulse" style={{color:'#be272d'}}>👈</span>
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-xs sm:text-sm font-black text-white/95 max-w-[85px] truncate">{askShowdown.targetName}</span>
-                <span className="text-xl sm:text-2xl">{askShowdown.targetAvatar || '👤'}</span>
+                <span className="text-xs sm:text-sm font-black max-w-[85px] truncate" style={{color:'#302326'}}>{askShowdown.targetName}</span>
+                <span className="shrink-0">{renderAvatar(askShowdown.targetAvatar || '👤')}</span>
               </div>
             </div>
 

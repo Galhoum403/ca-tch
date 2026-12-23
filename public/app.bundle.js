@@ -1546,11 +1546,22 @@ function ExitConfirmModal({
   }, /*#__PURE__*/React.createElement("div", {
     className: "w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-400/30 flex items-center justify-center text-2xl shadow-inner"
   }, isPlaying ? '⚠️' : '🚪')), /*#__PURE__*/React.createElement("h3", {
-    className: "text-lg font-bold text-slate-100 mb-2"
+    className: "text-lg font-black mb-2",
+    style: {
+      color: '#991b1b'
+    }
   }, isPlaying ? lang === 'en' ? 'Confirm Leaving Match' : 'تأكيد مغادرة الجولة' : lang === 'en' ? 'Leave Table' : 'مغادرة الطاولة'), /*#__PURE__*/React.createElement("p", {
-    className: "text-xs text-slate-300 font-medium leading-relaxed mb-4 px-2"
+    className: "text-xs font-bold leading-relaxed mb-4 px-2",
+    style: {
+      color: '#302326'
+    }
   }, isPlaying ? lang === 'en' ? 'Are you sure you want to exit? Leaving now will count as a surrender. A smart bot will automatically take over your hand to ensure the game continues seamlessly for remaining players.' : 'هل أنت متأكد من رغبتك في الخروج؟ مغادرتك الآن ستُعتبر انسحاباً، وسيتولى البوت الذكي إكمال اللعب بدلاً منك للحفاظ على سير المباراة لأصدقائك.' : lang === 'en' ? 'Are you sure you want to leave this table and return to the main menu?' : 'هل تريد مغادرة هذه الطاولة والعودة إلى القائمة الرئيسية؟'), isPlaying && /*#__PURE__*/React.createElement("div", {
-    className: "bg-slate-800/80 border border-slate-700 rounded-xl p-2.5 mb-4 text-[11px] text-slate-300 flex items-center gap-2 text-right"
+    className: "border rounded-xl p-2.5 mb-4 text-[11px] font-bold flex items-center gap-2 text-right",
+    style: {
+      background: '#fff3d6',
+      borderColor: '#d3912b',
+      color: '#4b352a'
+    }
   }, /*#__PURE__*/React.createElement("span", {
     className: "text-base shrink-0"
   }, "💡"), /*#__PURE__*/React.createElement("span", {
@@ -5706,13 +5717,36 @@ function App() {
         color: '#4c1d95'
       }
     }, "🃏 كارت الجوكر الذهبي:"), /*#__PURE__*/React.createElement("p", null, "الجوكر اختياري في يدك! يمكنك في أي وقت استخدام الجوكر مع 3 كروت من نفس الرقم لإتمام لِمة كاملة فوراً.")), /*#__PURE__*/React.createElement("div", {
-      className: "bg-emerald-50 p-2.5 rounded-xl border border-emerald-400/50 text-[#302326]"
+      className: "bg-emerald-50 p-2.5 rounded-xl border border-emerald-400/50",
+      style: {
+        color: '#302326'
+      }
     }, /*#__PURE__*/React.createElement("p", {
-      className: "font-black text-emerald-900 text-sm mb-1",
+      className: "font-black text-sm mb-1",
       style: {
         color: '#065f46'
       }
-    }, "🧲 كروت الأكشن التكتيكية:"), /*#__PURE__*/React.createElement("p", null, "• ", /*#__PURE__*/React.createElement("b", null, "المغناطيس:"), " اسحب الرقم المختار من كل اللاعبين فوراً.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", null, "الحرباية:"), " اختر أي كارت نزل على الأرض في الديسكارد ونفذ قوته.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", null, "العب تاني:"), " يمنحك دوراً إضافياً فوراً دون تمرير الدور.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", null, "الكداب:"), " يتيح لك الكذب بقول \"معيش\" عند سؤالك عن رقم."))), /*#__PURE__*/React.createElement("button", {
+    }, "🧲 كروت الأكشن التكتيكية:"), /*#__PURE__*/React.createElement("p", {
+      style: {
+        color: '#302326'
+      }
+    }, "• ", /*#__PURE__*/React.createElement("b", {
+      style: {
+        color: '#065f46'
+      }
+    }, "المغناطيس:"), " اسحب الرقم المختار من كل اللاعبين فوراً.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", {
+      style: {
+        color: '#065f46'
+      }
+    }, "الحرباية:"), " اختر أي كارت نزل على الأرض في الديسكارد ونفذ قوته.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", {
+      style: {
+        color: '#065f46'
+      }
+    }, "العب تاني:"), " يمنحك دوراً إضافياً فوراً دون تمرير الدور.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", {
+      style: {
+        color: '#065f46'
+      }
+    }, "الكداب:"), " يتيح لك الكذب بقول \"معيش\" عند سؤالك عن رقم."))), /*#__PURE__*/React.createElement("button", {
       onClick: () => setShowRulesModal(false),
       className: "btn-gold w-full py-2.5 rounded-xl text-xs font-black mt-2"
     }, "فهمت القواعد.. لنبدأ اللعب! 🚀"))), connectionStatus === 'disconnected' && /*#__PURE__*/React.createElement("div", {
@@ -7041,26 +7075,46 @@ function App() {
       transition: 'transform 0.75s cubic-bezier(0.2, 0.85, 0.25, 1), opacity 0.75s ease'
     } : {}
   }, /*#__PURE__*/React.createElement("div", {
-    className: `mb-3 flex items-center gap-2 bg-[#1b0409]/95 border-2 ${askShowdown.stage === 'verdict' && askShowdown.success ? 'border-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.8)]' : askShowdown.stage === 'verdict' && !askShowdown.success ? 'border-red-500 shadow-[0_0_30px_rgba(239,68,68,0.8)]' : 'border-yellow-400 shadow-[0_0_25px_rgba(250,204,21,0.6)]'} rounded-2xl px-3.5 py-1.5 backdrop-blur-md`
+    className: `mb-3 flex items-center gap-2 border-2 ${askShowdown.stage === 'verdict' && askShowdown.success ? 'border-emerald-500 shadow-[0_0_25px_rgba(16,185,129,0.55)]' : askShowdown.stage === 'verdict' && !askShowdown.success ? 'border-red-600 shadow-[0_0_25px_rgba(220,38,38,0.55)]' : 'border-[#d3912b] shadow-[0_8px_24px_rgba(90,45,20,0.35)]'} rounded-2xl px-3.5 py-1.5`,
+    style: {
+      background: '#fffcf2',
+      color: '#302326'
+    }
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-1.5"
   }, /*#__PURE__*/React.createElement("span", {
-    className: "text-xl sm:text-2xl"
-  }, askShowdown.askerAvatar || '👤'), /*#__PURE__*/React.createElement("span", {
-    className: "text-xs sm:text-sm font-black text-yellow-300 max-w-[85px] truncate"
+    className: "shrink-0"
+  }, renderAvatar(askShowdown.askerAvatar || '👤')), /*#__PURE__*/React.createElement("span", {
+    className: "text-xs sm:text-sm font-black max-w-[85px] truncate",
+    style: {
+      color: '#991b1b'
+    }
   }, askShowdown.askerName)), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1 px-1.5 bg-black/40 rounded-full py-0.5 border border-white/10"
+    className: "flex items-center gap-1 px-2 rounded-full py-0.5 border",
+    style: {
+      background: '#fff3d6',
+      borderColor: '#d3912b'
+    }
   }, /*#__PURE__*/React.createElement("span", {
-    className: "text-[10px] text-amber-200 font-bold"
+    className: "text-[10px] font-black",
+    style: {
+      color: '#7a4a12'
+    }
   }, "طلب كارت"), /*#__PURE__*/React.createElement("span", {
-    className: "text-yellow-400 font-black animate-pulse"
+    className: "font-black animate-pulse",
+    style: {
+      color: '#be272d'
+    }
   }, "👈")), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-1.5"
   }, /*#__PURE__*/React.createElement("span", {
-    className: "text-xs sm:text-sm font-black text-white/95 max-w-[85px] truncate"
+    className: "text-xs sm:text-sm font-black max-w-[85px] truncate",
+    style: {
+      color: '#302326'
+    }
   }, askShowdown.targetName), /*#__PURE__*/React.createElement("span", {
-    className: "text-xl sm:text-2xl"
-  }, askShowdown.targetAvatar || '👤'))), /*#__PURE__*/React.createElement("div", {
+    className: "shrink-0"
+  }, renderAvatar(askShowdown.targetAvatar || '👤')))), /*#__PURE__*/React.createElement("div", {
     className: "relative"
   }, /*#__PURE__*/React.createElement("div", {
     className: `relative transition-all duration-300 ${askShowdown.stage === 'suspense' ? 'scale-105 animate-pulse' : ''}`
