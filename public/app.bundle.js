@@ -488,7 +488,7 @@ const CARTOON_AVATARS = [{
   cost: 50
 }, {
   id: 'kid',
-  name: 'الواد الشقي',
+  name: 'سيد فرخة',
   emoji: '🎭',
   image: './avatars/kid.png',
   desc: 'سرعة وجرأة',
