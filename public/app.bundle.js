@@ -5,6 +5,11 @@ const {
   useMemo
 } = React;
 const AVATARS = ['😎', '👑', '🦁', '🐺', '🦅', '🐉', '🎩', '🦊', '🐯', '💀', '🔥', '⚡', '🎭', '💎', '🥷', '🧞', '🪙', '🥊'];
+const renderAvatar = (av, cls = 'w-full h-full object-cover rounded-full') => typeof av === 'string' && (av.endsWith('.png') || av.includes('/avatars/')) ? /*#__PURE__*/React.createElement("img", {
+  src: av,
+  alt: "",
+  className: cls
+}) : av;
 const MEME_STICKERS = [{
   emoji: '😂',
   text: 'ههههه'
@@ -448,63 +453,73 @@ function getCardDetailedInfo(card) {
 // Cartoon Avatars inspired by Plan Image 4
 const CARTOON_AVATARS = [{
   id: 'saeedi',
-  name: 'الحاج فزاع',
-  emoji: '👳‍♂️',
-  desc: 'خبير استراتيجي ذو حضور قوي',
+  name: 'الحاج فزّاع',
+  emoji: '🎭',
+  image: './avatars/saeedi.png',
+  desc: 'صعيدي ما بيخسرش',
   cost: 0
 }, {
-  id: 'batman',
-  name: 'فارس الظلام',
-  emoji: '🦇',
-  desc: 'خبير التخفي والمباغتة السريعة',
+  id: 'qahwagy',
+  name: 'عم عبده القهوجي',
+  emoji: '🎭',
+  image: './avatars/qahwagy.png',
+  desc: 'شايه مظبوط ولعبه أظبط',
   cost: 20
 }, {
-  id: 'muallem',
-  name: 'القائد المحنك',
-  emoji: '👨🏻',
-  desc: 'أسطورة قراءة طاولة اللعب',
-  cost: 20
-}, {
-  id: 'captain',
-  name: 'الكابتن',
-  emoji: '🧢',
-  desc: 'محترف قراءة أوراق الخصوم',
+  id: 'fan',
+  name: 'كابتن حمادة',
+  emoji: '🎭',
+  image: './avatars/fan.png',
+  desc: 'مشجع ما بيهداش',
   cost: 20
 }, {
   id: 'grandma',
-  name: 'الحكيمة',
-  emoji: '👵',
-  desc: 'هدوء وتركيز يحسم أصعب الجولات',
-  cost: 20
-}, {
-  id: 'goth',
-  name: 'الشخصية الغامضة',
-  emoji: '🖤',
-  desc: 'غموض وذكاء غير متوقع',
-  cost: 20
-}, {
-  id: 'cute_girl',
-  name: 'النجمة الصاعدة',
-  emoji: '🎧',
-  desc: 'حماس متقد وروح مرحة',
-  cost: 20
-}, {
-  id: 'chubby',
-  name: 'المنافس القوي',
-  emoji: '🥊',
-  desc: 'جرأة وتحديات حاسمة',
+  name: 'الحاجة أم حسن',
+  emoji: '🎭',
+  image: './avatars/grandma.png',
+  desc: 'هدوء يقفل لمّات',
   cost: 20
 }, {
   id: 'pharaoh',
   name: 'الملك رمسيس',
-  emoji: '👑',
-  desc: 'أسطورة الفراعنة القدماء',
+  emoji: '🎭',
+  image: './avatars/pharaoh.png',
+  desc: 'فرعون الطاولة',
   cost: 50
 }, {
-  id: 'wizard',
-  name: 'الساحر',
-  emoji: '🧙‍♂️',
-  desc: 'خفة يد ودقة فائقة',
+  id: 'kid',
+  name: 'الواد الشقي',
+  emoji: '🎭',
+  image: './avatars/kid.png',
+  desc: 'سرعة وجرأة',
+  cost: 0
+}, {
+  id: 'nubian',
+  name: 'عم حسن النوبي',
+  emoji: '🎭',
+  image: './avatars/nubian.png',
+  desc: 'ضحكته بتخوف الخصم',
+  cost: 20
+}, {
+  id: 'fisherman',
+  name: 'ريّس بحري',
+  emoji: '🎭',
+  image: './avatars/fisherman.png',
+  desc: 'صياد كروت من إسكندرية',
+  cost: 20
+}, {
+  id: 'girl',
+  name: 'النجمة لولو',
+  emoji: '🎭',
+  image: './avatars/girl.png',
+  desc: 'حماس ودلع',
+  cost: 20
+}, {
+  id: 'chameleon',
+  name: 'الحرباية',
+  emoji: '🎭',
+  image: './avatars/chameleon.png',
+  desc: 'بيتلون على حسب اللعب',
   cost: 50
 }];
 
@@ -2563,7 +2578,7 @@ function App() {
         const nextAvatars = [...unlockedAvatars, av.id];
         setUnlockedAvatars(nextAvatars);
         localStorage.setItem('catch_unlocked_avatars', JSON.stringify(nextAvatars));
-        setAvatar(av.emoji);
+        setAvatar(av.image);
         localStorage.setItem('catch_avatar', av.emoji);
         soundFx.play('celebration');
         syncCustomization(av.emoji, selectedCardBack, nextAvatars, unlockedCardBacks, nextGems);
@@ -2572,7 +2587,7 @@ function App() {
         setTimeout(() => setErrorMsg(''), 2500);
       }
     } else {
-      setAvatar(av.emoji);
+      setAvatar(av.image);
       localStorage.setItem('catch_avatar', av.emoji);
       soundFx.play('snap');
       syncCustomization(av.emoji, selectedCardBack);
@@ -4356,7 +4371,7 @@ function App() {
       className: "flex items-center gap-1.5 px-2 py-1 rounded-xl border border-purple-400/30 bg-slate-800/90 cursor-pointer transition hover:bg-slate-700/90 shadow-sm shrink-0"
     }, /*#__PURE__*/React.createElement("div", {
       className: "w-6 h-6 rounded-full flex items-center justify-center text-sm border-2 border-purple-400 bg-purple-950/60 shrink-0"
-    }, avatar), /*#__PURE__*/React.createElement("span", {
+    }, renderAvatar(avatar)), /*#__PURE__*/React.createElement("span", {
       className: "text-[11px] font-black max-w-[55px] sm:max-w-[70px] truncate text-purple-200"
     }, playerName || (lang === 'en' ? 'Player' : 'لاعب'))), /*#__PURE__*/React.createElement("button", {
       onClick: () => setShowSettingsModal(true),
@@ -4662,14 +4677,18 @@ function App() {
       className: "grid grid-cols-2 gap-2"
     }, CARTOON_AVATARS.map(av => {
       const isUnlocked = unlockedAvatars.includes(av.id);
-      const isSelected = avatar === av.emoji;
+      const isSelected = avatar === av.image;
       return /*#__PURE__*/React.createElement("div", {
         key: av.id,
         onClick: () => handleSelectAvatar(av),
         className: `cursor-pointer rounded-2xl p-2.5 border text-center flex flex-col items-center justify-between transition ${isSelected ? 'bg-yellow-500/25 border-yellow-400 scale-[1.02] shadow-lg' : 'bg-black/50 border-white/10 hover:border-white/30'}`
       }, /*#__PURE__*/React.createElement("div", {
         className: "w-14 h-14 rounded-2xl bg-gradient-to-b from-amber-500/30 to-black/60 border border-amber-400/40 flex items-center justify-center text-3xl mb-1 shadow"
-      }, av.emoji), /*#__PURE__*/React.createElement("p", {
+      }, /*#__PURE__*/React.createElement("img", {
+        src: av.image,
+        alt: av.name,
+        className: "w-full h-full object-cover rounded-2xl"
+      })), /*#__PURE__*/React.createElement("p", {
         className: "text-xs font-black text-white leading-tight"
       }, av.name), /*#__PURE__*/React.createElement("p", {
         className: "text-[10px] text-amber-200/70 truncate w-full mt-0.5"
@@ -4802,7 +4821,7 @@ function App() {
         className: "w-6 text-center text-sm font-black"
       }, player.rank === 1 ? '🥇' : player.rank === 2 ? '🥈' : player.rank === 3 ? '🥉' : `#${player.rank}`), /*#__PURE__*/React.createElement("div", {
         className: "w-9 h-9 rounded-full bg-slate-800 border border-white/20 flex items-center justify-center text-lg"
-      }, player.avatar), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+      }, renderAvatar(player.avatar)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
         className: "text-xs font-black text-white flex items-center gap-1"
       }, /*#__PURE__*/React.createElement("span", null, player.username), isMe && /*#__PURE__*/React.createElement("span", {
         className: "text-[9px] bg-yellow-400 text-black px-1.5 py-0.2 rounded-full font-black"
@@ -4829,7 +4848,7 @@ function App() {
       className: "flex items-center gap-2"
     }, /*#__PURE__*/React.createElement("div", {
       className: "w-10 h-10 rounded-full bg-purple-900 border border-purple-300 flex items-center justify-center text-xl"
-    }, avatar), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", {
+    }, renderAvatar(avatar)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", {
       className: "text-[10px] text-purple-200 block font-bold"
     }, "كود حسابك للمشاركة مع الأصدقاء:"), /*#__PURE__*/React.createElement("span", {
       className: "text-xs font-black text-yellow-300 tracking-wider"
@@ -4873,7 +4892,7 @@ function App() {
       className: "flex items-center gap-2"
     }, /*#__PURE__*/React.createElement("span", {
       className: "text-xl"
-    }, req.avatar), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+    }, renderAvatar(req.avatar)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
       className: "text-xs font-black text-white"
     }, req.username), /*#__PURE__*/React.createElement("span", {
       className: "text-[9px] text-amber-200/70"
@@ -4908,7 +4927,7 @@ function App() {
       className: "relative"
     }, /*#__PURE__*/React.createElement("div", {
       className: "w-10 h-10 rounded-full bg-slate-800 border border-white/20 flex items-center justify-center text-xl"
-    }, friend.avatar), /*#__PURE__*/React.createElement("span", {
+    }, renderAvatar(friend.avatar)), /*#__PURE__*/React.createElement("span", {
       className: `absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-black ${friend.isOnline ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-slate-500'}`,
       title: friend.isOnline ? 'متصل الآن' : 'غير متصل'
     })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
@@ -5348,7 +5367,7 @@ function App() {
       className: "flex items-center gap-2"
     }, /*#__PURE__*/React.createElement("span", {
       className: "text-2xl"
-    }, avatar), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+    }, renderAvatar(avatar)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
       className: "text-xs font-black text-yellow-300"
     }, currentUser.username, " 👑"), /*#__PURE__*/React.createElement("p", {
       className: "text-[10px] text-amber-200/70 font-mono font-bold"
@@ -5655,7 +5674,7 @@ function App() {
       className: "relative"
     }, /*#__PURE__*/React.createElement("span", {
       className: "text-3xl mb-0.5 block"
-    }, p.avatar), speakingPlayers[p.id] && /*#__PURE__*/React.createElement("span", {
+    }, renderAvatar(p.avatar)), speakingPlayers[p.id] && /*#__PURE__*/React.createElement("span", {
       className: "absolute -top-1 -right-2 bg-emerald-500 text-white text-[8px] font-black px-1 rounded-full border border-white"
     }, "🎙️")), /*#__PURE__*/React.createElement("p", {
       className: "text-xs font-bold text-white truncate max-w-full text-center"
@@ -5851,7 +5870,7 @@ function App() {
         }
       },
       className: `w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-xl sm:text-2xl neon-avatar-ring transition cursor-pointer ${isTurn ? 'is-turn' : ''} ${speakingPlayers[p.id] ? 'speaking-pulse ring-4 ring-emerald-400' : ''}`
-    }, p.avatar, speakingPlayers[p.id] && /*#__PURE__*/React.createElement("span", {
+    }, renderAvatar(p.avatar), speakingPlayers[p.id] && /*#__PURE__*/React.createElement("span", {
       className: "absolute -top-1.5 text-[8px] font-black px-1 rounded-full bg-emerald-500 text-white shadow-sm z-30"
     }, "🎙️"), !p.connected && /*#__PURE__*/React.createElement("span", {
       className: "absolute -bottom-1 text-[8px] font-black px-1 rounded-full bg-amber-600 text-white shadow-sm z-30"
@@ -6290,7 +6309,7 @@ function App() {
       className: `p-2 rounded-2xl flex flex-col items-center gap-1 transition shadow border relative ${isSelected ? 'bg-amber-500/30 border-amber-300 ring-2 ring-yellow-400 scale-105' : 'bg-black/50 border-white/10 hover:border-amber-400/50'}`
     }, /*#__PURE__*/React.createElement("span", {
       className: "text-2xl"
-    }, targetP.avatar), /*#__PURE__*/React.createElement("span", {
+    }, renderAvatar(targetP.avatar)), /*#__PURE__*/React.createElement("span", {
       className: "text-xs font-black text-white truncate max-w-full"
     }, targetP.name), /*#__PURE__*/React.createElement("span", {
       className: "text-[10px] text-yellow-300"
@@ -6357,7 +6376,7 @@ function App() {
     }, myBubble.text));
   })(), /*#__PURE__*/React.createElement("span", {
     className: `text-3xl block leading-none p-1 rounded-xl border border-sky-400/30 bg-slate-800/80 shadow-sm ${speakingPlayers[socketRef.current?.id] ? 'speaking-pulse ring-2 ring-emerald-400' : ''}`
-  }, me.avatar), speakingPlayers[socketRef.current?.id] && /*#__PURE__*/React.createElement("span", {
+  }, renderAvatar(me.avatar)), speakingPlayers[socketRef.current?.id] && /*#__PURE__*/React.createElement("span", {
     className: "absolute -top-2 -right-1 text-[8px] font-black px-1 rounded-full bg-emerald-500 text-white shadow-sm"
   }, "🎙️")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
     className: "text-sm font-black leading-tight text-white"
@@ -6799,7 +6818,7 @@ function App() {
       className: "text-xs text-gray-500 font-bold mt-0.5"
     }, "لعبة كاتش الرسمية • طاولة #", roomState.code), first && /*#__PURE__*/React.createElement("div", {
       className: "text-sm font-black text-emerald-700 mt-2 bg-emerald-50 py-1.5 px-2 rounded-xl border border-emerald-200 shadow-sm"
-    }, "🏆 البطل المتوج: ", first.name, " ", first.avatar), roomState.winnerPrize && /*#__PURE__*/React.createElement("div", {
+    }, "🏆 البطل المتوج: ", first.name, " ", renderAvatar(first.avatar)), roomState.winnerPrize && /*#__PURE__*/React.createElement("div", {
       className: "text-xs font-black text-amber-900 mt-2 bg-gradient-to-r from-yellow-200 via-amber-100 to-yellow-200 py-1.5 px-3 rounded-xl border border-yellow-400 shadow-sm flex items-center justify-between"
     }, /*#__PURE__*/React.createElement("span", {
       className: "flex items-center gap-1"
@@ -7236,7 +7255,7 @@ function App() {
       className: "bg-black/60 hover:bg-purple-800/50 border border-purple-500/40 hover:border-purple-300 p-2.5 rounded-2xl flex flex-col items-center gap-1 transition shadow hover:scale-105 active:scale-95"
     }, /*#__PURE__*/React.createElement("span", {
       className: "text-3xl"
-    }, p.avatar), /*#__PURE__*/React.createElement("span", {
+    }, renderAvatar(p.avatar)), /*#__PURE__*/React.createElement("span", {
       className: "text-xs font-black text-white truncate max-w-full"
     }, p.name), /*#__PURE__*/React.createElement("span", {
       className: "text-[10px] text-purple-300"
@@ -7266,7 +7285,7 @@ function App() {
       className: "bg-black/60 hover:bg-cyan-800/50 border border-cyan-500/40 hover:border-cyan-300 p-2.5 rounded-2xl flex flex-col items-center gap-1 transition shadow hover:scale-105 active:scale-95"
     }, /*#__PURE__*/React.createElement("span", {
       className: "text-3xl"
-    }, p.avatar), /*#__PURE__*/React.createElement("span", {
+    }, renderAvatar(p.avatar)), /*#__PURE__*/React.createElement("span", {
       className: "text-xs font-black text-white truncate max-w-full"
     }, p.name), /*#__PURE__*/React.createElement("span", {
       className: "text-[10px] text-cyan-300"
@@ -7331,7 +7350,7 @@ function App() {
       className: `p-2.5 rounded-2xl flex flex-col items-center gap-1 transition shadow border ${isSelected ? 'bg-amber-500/30 border-amber-300 ring-2 ring-yellow-400 scale-105' : 'bg-black/50 border-white/10 hover:border-amber-400/50'}`
     }, /*#__PURE__*/React.createElement("span", {
       className: "text-2xl"
-    }, p.avatar), /*#__PURE__*/React.createElement("span", {
+    }, renderAvatar(p.avatar)), /*#__PURE__*/React.createElement("span", {
       className: "text-xs font-black text-white truncate max-w-full"
     }, p.name), /*#__PURE__*/React.createElement("span", {
       className: "text-[10px] text-amber-300"
@@ -7385,7 +7404,7 @@ function App() {
       className: "absolute -top-1.5 -right-1.5 bg-yellow-400 text-black text-[9px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow"
     }, "2"), /*#__PURE__*/React.createElement("span", {
       className: "text-2xl"
-    }, p.avatar), /*#__PURE__*/React.createElement("span", {
+    }, renderAvatar(p.avatar)), /*#__PURE__*/React.createElement("span", {
       className: "text-xs font-black text-white truncate max-w-full"
     }, p.name), /*#__PURE__*/React.createElement("span", {
       className: "text-[10px] text-amber-300"
