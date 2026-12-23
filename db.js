@@ -154,8 +154,8 @@ function registerUser(username, password, avatar = '😎') {
   if (cleanUsername.length < 3 || cleanUsername.length > 20) {
     throw new Error('اسم المستخدم يجب أن يكون بين 3 و 20 حرفاً');
   }
-  if (!password || password.length < 4) {
-    throw new Error('كلمة المرور يجب أن لا تقل عن 4 أحرف');
+  if (!password || password.length < 6) {
+    throw new Error('كلمة المرور يجب أن لا تقل عن 6 أحرف');
   }
 
   const existing = dbData.users.find(
@@ -479,7 +479,7 @@ function setPlayerBan(userId, isBanned) {
  * Reset player password directly from admin panel
  */
 function changePassword(userId, oldPassword, newPassword) {
-  if (!newPassword || newPassword.length < 4) throw new Error('كلمة المرور الجديدة يجب أن لا تقل عن 4 أحرف');
+  if (!newPassword || newPassword.length < 6) throw new Error('كلمة المرور الجديدة يجب أن لا تقل عن 6 أحرف');
   const user = dbData.users.find(u => u.id === Number(userId));
   if (!user) throw new Error('المستخدم غير موجود');
   if (!verifyPassword(oldPassword || '', user.password_hash)) throw new Error('كلمة المرور الحالية غير صحيحة');
@@ -502,8 +502,8 @@ function grantPack(userId, { coins = 0, gems = 0, pack = null } = {}) {
 }
 
 function adminResetPassword(userId, newPassword) {
-  if (!newPassword || newPassword.length < 4) {
-    throw new Error('كلمة المرور يجب أن لا تقل عن 4 أحرف');
+  if (!newPassword || newPassword.length < 6) {
+    throw new Error('كلمة المرور يجب أن لا تقل عن 6 أحرف');
   }
 
   const user = dbData.users.find(u => u.id === Number(userId));

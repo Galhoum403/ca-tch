@@ -144,7 +144,18 @@ console.log('📦 Requiring db.js...');
 const db = require('./db.js');
 console.log('📦 db.js loaded successfully!');
 
-const ADMIN_SECRET_KEY = process.env.ADMIN_KEY || 'admin2026';
+const crypto = require('crypto');
+const ADMIN_SECRET_KEY = process.env.ADMIN_KEY || '';
+const HAS_ADMIN_KEY = Boolean(ADMIN_SECRET_KEY && ADMIN_SECRET_KEY.length >= 6);
+if (!HAS_ADMIN_KEY) {
+  console.warn('⚠️ ADMIN_KEY env var is missing or too short (< 6 chars). Admin panel API logins are disabled until ADMIN_KEY is set in Railway Variables.');
+}
+function isValidAdminKey(provided) {
+  if (!HAS_ADMIN_KEY || typeof provided !== 'string') return false;
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(ADMIN_SECRET_KEY, 'utf8');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 
 app.disable('x-powered-by');
 app.use((req, res, next) => {
@@ -190,6 +201,13 @@ app.use((req, res, next) => {
     STATIC_IMG_RE.test(req.path)
   ) {
     res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+  }
+  next();
+});
+// Block direct access to /admin.html (must be accessed via obscured ADMIN_PATH only)
+app.use((req, res, next) => {
+  if (req.path.toLowerCase() === '/admin.html') {
+    return res.status(404).send('Not Found');
   }
   next();
 });
@@ -427,15 +445,18 @@ app.get('/api/leaderboard', (req, res) => {
 
 function checkAdminAuth(req, res, next) {
   const key = req.headers['x-admin-key'] || req.query.adminKey || req.body?.adminKey;
-  if (key === ADMIN_SECRET_KEY) {
+  if (isValidAdminKey(key)) {
     return next();
   }
   res.status(403).json({ success: false, error: 'كلمة مرور الإدارة غير صحيحة!' });
 }
 
 app.post('/api/admin/login', (req, res) => {
+  if (!HAS_ADMIN_KEY) {
+    return res.status(503).json({ success: false, error: 'لوحة التحكم معطّلة حتى يتم ضبط ADMIN_KEY في متغيرات السيرفر.' });
+  }
   const { password } = req.body;
-  if (password === ADMIN_SECRET_KEY) {
+  if (isValidAdminKey(password)) {
     res.json({ success: true, adminKey: ADMIN_SECRET_KEY });
   } else {
     res.status(401).json({ success: false, error: 'كلمة مرور الإدارة غير صحيحة!' });
@@ -512,10 +533,16 @@ app.post('/api/admin/reset-password', checkAdminAuth, (req, res) => {
   }
 });
 
-const ADMIN_PATH = process.env.ADMIN_PATH || '/catch-control-7x9k';
-app.get(ADMIN_PATH, (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
-});
+const rawAdminPath = (process.env.ADMIN_PATH || '').trim();
+if (rawAdminPath) {
+  const normalizedAdminPath = rawAdminPath.startsWith('/') ? rawAdminPath : `/${rawAdminPath}`;
+  app.get(normalizedAdminPath, (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+  });
+} else {
+  console.warn('⚠️ ADMIN_PATH env var is not set. Admin panel route is disabled until ADMIN_PATH is set in Railway Variables.');
+}
 
 // ====== CARD DEFINITIONS & DECK (85 CARDS TOTAL) ======
 const ACTION_CARDS_META = {
