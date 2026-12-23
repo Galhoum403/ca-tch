@@ -5526,7 +5526,7 @@ function App() {
                   <div key={cIdx}
                        style={{ transform: `rotate(${rot}deg)`, zIndex: cIdx }}
                        className="w-3.5 h-5 sm:w-4 sm:h-6 rounded-[2px] bg-[#1e0407] border border-amber-400/60 shadow-[0_2px_4px_rgba(0,0,0,0.8)] overflow-hidden shrink-0 transition-transform">
-                    <img src="/cards/card_TCH.png" className="w-full h-full object-cover opacity-90" alt="" />
+                    <img src="/cards/card_back.png" className="w-full h-full object-cover" alt="" />
                   </div>
                 );
               })}
@@ -5565,6 +5565,7 @@ function App() {
   let leftOpp = null;
   let rightOpp = null;
   let extraOpps = [];
+  let lowerOpps = [];
 
   if (opponents.length === 1) {
     topOpp = opponents[0];
@@ -5576,10 +5577,12 @@ function App() {
     topOpp = opponents[1];
     rightOpp = opponents[2];
   } else if (opponents.length > 3) {
-    leftOpp = opponents[0];
-    topOpp = opponents[1];
-    rightOpp = opponents[2];
-    extraOpps = opponents.slice(3);
+    // Mockup seating: up to 3 across the top, one on each side, remaining two lower sides (8 players total)
+    topOpp = opponents[0];
+    extraOpps = opponents.slice(1, 3);
+    leftOpp = opponents[3] || null;
+    rightOpp = opponents[4] || null;
+    lowerOpps = opponents.slice(5, 7);
   }
 
   const getAskerFlyTransform = (askerId) => {
@@ -5695,7 +5698,7 @@ function App() {
         ))}
         
         {/* Modern Clean Playmat — 100% Friendly Card Game Table */}
-        <div className="relative w-full max-w-[420px] h-[98%] max-h-[390px] sm:max-h-[430px] rounded-[48px] sm:rounded-[56px] border-2 border-sky-400/30 shadow-[0_12px_40px_rgba(0,0,0,0.7),inset_0_0_60px_rgba(0,0,0,0.65)] flex flex-col justify-between items-center p-2.5 overflow-hidden"
+        <div className="relative w-full max-w-[420px] h-[98%] max-h-[560px] sm:max-h-[600px] rounded-[48px] sm:rounded-[56px] border-2 border-sky-400/30 shadow-[0_12px_40px_rgba(0,0,0,0.7),inset_0_0_60px_rgba(0,0,0,0.65)] flex flex-col justify-between items-center p-2.5 overflow-hidden"
              style={{ background: 'radial-gradient(ellipse at 50% 45%, #1e293b 0%, #0f172a 60%, #070b14 100%)' }}>
           
           {/* Subtle Clean Inner Accent Ring */}
@@ -5741,7 +5744,7 @@ function App() {
                 {/* Turn Direction Indicator */}
                 <div className="flex flex-col items-center pointer-events-none">
                   <div className="text-lg sm:text-xl text-yellow-400 animate-spin drop-shadow" style={{ animationDuration: '6s' }}>
-                    {roomState.direction === 1 ? '↻' : '↺'}
+                    {roomState.direction === 1 ? '⟳' : '⟲'}
                   </div>
                   <span className="text-[8px] text-amber-200/60 font-bold">
                     {roomState.direction === 1 ? 'مع الساعة' : 'عكس'}
@@ -5781,6 +5784,12 @@ function App() {
               {renderOpponentSeat(rightOpp)}
             </div>
           </div>
+
+          {lowerOpps.length > 0 && (
+            <div className="w-full flex items-center justify-between px-8 z-20 shrink-0">
+              {lowerOpps.map(op => renderOpponentSeat(op))}
+            </div>
+          )}
 
           {/* Master Interactive Center Screen / شاشة التفاعلات والأحداث الحية */}
           <div className="w-full max-w-sm z-30 px-1 mb-0.5 transition-all">
@@ -6144,7 +6153,7 @@ function App() {
         {/* Hand Cards Area Header / Sort Toolbar */}
         <div className="w-full max-w-[420px] mx-auto px-3 pt-1 flex items-center justify-between z-30">
           <div className="flex items-center gap-1.5 text-[11px] font-black text-amber-200/90">
-            <span>🎴 كروتك في إيدك ({me.hand.length})</span>
+            <span></span>
           </div>
           <button
             type="button"
