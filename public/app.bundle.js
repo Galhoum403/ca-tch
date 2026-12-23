@@ -4570,7 +4570,7 @@ function App() {
       label: 'سكنات الكروت 🃏'
     }, {
       id: 'currency',
-      label: 'بنك الجواهر 💎'
+      label: 'شراء عملات وباكدجات 💎'
     }].map(tab => /*#__PURE__*/React.createElement("button", {
       key: tab.id,
       onClick: () => setShopSubtab(tab.id),
@@ -4623,25 +4623,45 @@ function App() {
     })), shopSubtab === 'currency' && /*#__PURE__*/React.createElement("div", {
       className: "space-y-2"
     }, [{
-      title: lang === 'en' ? 'Beginner Coins Pouch' : 'صرة عملات المبتدئين',
-      amount: '+1,000 ⭐',
-      price: '$0.99'
+      title: 'صرة عملات صغيرة',
+      amount: '+2,000 🪙',
+      price: '49.99 ج.م'
     }, {
-      title: lang === 'en' ? 'Golden Coin Bag' : 'كيس عملات ذهبية',
-      amount: '+5,000 ⭐',
-      price: '$2.99'
+      title: 'كيس عملات كبير',
+      amount: '+6,000 🪙',
+      price: '129.99 ج.م'
     }, {
-      title: lang === 'en' ? 'Royal Gold Vault' : 'خزانة الذهب الكبرى',
-      amount: '+25,000 ⭐',
-      price: '$9.99'
+      title: 'خزانة عملات ملكية',
+      amount: '+15,000 🪙',
+      price: '299.99 ج.م'
     }, {
-      title: lang === 'en' ? 'Royal Gem Pouch' : 'حزمة الجواهر الملكية',
+      title: 'حفنة جواهر',
       amount: '+100 💎',
-      price: '$4.99'
+      price: '49.99 ج.م'
     }, {
-      title: lang === 'en' ? 'Pharaoh Legend Chest' : 'صندوق أساطير الفراعنة',
-      amount: '+500 💎',
-      price: '$19.99'
+      title: 'كيس جواهر',
+      amount: '+220 💎',
+      price: '99.99 ج.م'
+    }, {
+      title: 'صندوق جواهر',
+      amount: '+600 💎',
+      price: '199.99 ج.م'
+    }, {
+      title: 'كنز الجواهر',
+      amount: '+1,300 💎',
+      price: '299.99 ج.م'
+    }, {
+      title: 'باكدج استيكرات النجوم',
+      amount: '5 استيكرات مشاهير',
+      price: '99.99 ج.م'
+    }, {
+      title: 'باكدج استيكرات الملوك',
+      amount: '5 استيكرات مشاهير',
+      price: '199.99 ج.م'
+    }, {
+      title: 'باكة الحرباية الأسطورية',
+      amount: 'جواهر + عملات + استيكرات',
+      price: '299.99 ج.م'
     }].map((pack, i) => /*#__PURE__*/React.createElement("div", {
       key: i,
       className: "flex items-center justify-between p-3 rounded-2xl bg-black/50 border border-amber-500/20"
