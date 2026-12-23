@@ -1932,6 +1932,8 @@ function App() {
   // Mode Selection Dialog / Modal State
   const [showPlayModal, setShowPlayModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [showPrivateRoomModal, setShowPrivateRoomModal] = useState(false);
   const autoStartBotsRef = useRef(false);
 
@@ -5400,6 +5402,44 @@ function App() {
     }, "⭐ ", coins, " عملة"), /*#__PURE__*/React.createElement("span", {
       className: "text-cyan-300"
     }, "💎 ", gems, " جوهرة")), /*#__PURE__*/React.createElement("div", {
+      className: "space-y-1.5 bg-black/40 p-2 rounded-xl border border-white/10"
+    }, /*#__PURE__*/React.createElement("p", {
+      className: "text-[11px] font-black text-yellow-300"
+    }, "🔑 تغيير كلمة السر"), /*#__PURE__*/React.createElement("input", {
+      type: "password",
+      value: oldPassword,
+      onChange: e => setOldPassword(e.target.value),
+      placeholder: "كلمة السر الحالية",
+      className: "w-full bg-black/60 border border-white/20 rounded-lg px-2 py-1.5 text-xs text-white"
+    }), /*#__PURE__*/React.createElement("input", {
+      type: "password",
+      value: newPassword,
+      onChange: e => setNewPassword(e.target.value),
+      placeholder: "كلمة السر الجديدة",
+      className: "w-full bg-black/60 border border-white/20 rounded-lg px-2 py-1.5 text-xs text-white"
+    }), /*#__PURE__*/React.createElement("button", {
+      onClick: async () => {
+        const r = await fetch('/api/change-password', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('catch_token') || sessionToken}`
+          },
+          body: JSON.stringify({
+            oldPassword,
+            newPassword
+          })
+        });
+        const d = await r.json();
+        setErrorMsg(d.success ? 'تم تغيير كلمة السر ✓' : d.error || 'حصلت مشكلة');
+        if (d.success) {
+          setOldPassword('');
+          setNewPassword('');
+        }
+        setTimeout(() => setErrorMsg(''), 3000);
+      },
+      className: "btn-gold w-full py-1.5 rounded-lg text-xs font-black"
+    }, "تغيير كلمة السر")), /*#__PURE__*/React.createElement("div", {
       className: "pt-1"
     }, /*#__PURE__*/React.createElement("button", {
       onClick: handleLogout,

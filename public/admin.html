@@ -362,6 +362,20 @@
       }
     }
 
+    async function grantPack(userId, username) {
+      const choice = prompt('للاعب ' + username + ':\n1 = باكدج النجوم\n2 = باكدج الملوك\n3 = زيادة عملات وجواهر بس', '3');
+      if (!choice) return;
+      let coins = 0, gems = 0, pack = null;
+      if (choice === '1') pack = 'stars';
+      if (choice === '2') pack = 'kings';
+      coins = Number(prompt('تزود كام عملة؟', '0') || 0);
+      gems = Number(prompt('تزود كام جوهرة؟', '0') || 0);
+      const res = await fetch('/api/admin/grant-pack', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': currentAdminKey }, body: JSON.stringify({ userId, coins, gems, pack }) });
+      const data = await res.json();
+      alert(data.success ? 'تم ✓' : (data.error || 'حصلت مشكلة'));
+      loadPlayers();
+    }
+
     function debounceSearch() {
       clearTimeout(searchTimeout);
       searchTimeout = setTimeout(() => {
