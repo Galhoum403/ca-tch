@@ -320,7 +320,7 @@ const TRANSLATIONS = {
   ar: {
     playNow: 'العب الآن',
     privateTable: 'طاولة خاصة',
-    training: 'تدريب',
+    training: 'تدريب ضد AI',
     botTraining: 'تدريب فوري مع البوتات (أوفلاين)',
     quickTable: 'طاولة سريعة (عامة)',
     privateTableModalTitle: 'طاولة خاصة برمز سري',
@@ -376,7 +376,7 @@ const TRANSLATIONS = {
   en: {
     playNow: 'Play Now',
     privateTable: 'Private Table',
-    training: 'Training',
+    training: 'Training vs AI',
     botTraining: 'Instant Bot Training',
     quickTable: 'Quick Table (Public)',
     privateTableModalTitle: 'Private Table with Code',
@@ -4029,9 +4029,7 @@ function App() {
               {/* BRANDING LOGO */}
               <div className="text-center my-auto py-1 flex flex-col items-center">
                 <div className="relative mb-2">
-                  <div className="catch-3d-logo text-[60px] sm:text-[76px] leading-none select-none" style={{letterSpacing: '5px'}}>
-                    CATCH
-                  </div>
+                  <img src="/catch_logo.png" alt="كاتش" className="catch-main-logo" />
                 </div>
 
                 {/* Subtle divider */}
@@ -5019,15 +5017,11 @@ function App() {
         {/* MODAL 6: AUTHENTICATION (AUTHENTIC EGYPTIAN CATCH CARD THEME) */}
         {showAuthModal && (
           <div className="fixed inset-0 z-[400] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
-            <div className="bg-gradient-to-b from-[#241335] via-[#150a22] to-[#0a0412] border-2 border-amber-400/90 rounded-[28px] p-5 w-full max-w-sm shadow-[0_0_50px_rgba(251,191,36,0.35)] text-right space-y-3 relative pt-3">
+            <div className="catch-auth-panel rounded-[28px] p-5 w-full max-w-sm text-right space-y-3 relative pt-3">
               
               {/* Mascot Peeking Over Top Frame */}
-              <div className="relative -mt-20 flex justify-center pointer-events-none z-10">
-                <img 
-                  src="/chameleon_peeking.jpg" 
-                  alt="حرباية كاتش" 
-                  className="w-56 h-32 object-cover object-center rounded-2xl drop-shadow-[0_12px_24px_rgba(0,0,0,0.9)] border-2 border-amber-400/70"
-                />
+              <div className="relative flex justify-center pointer-events-none z-10">
+                <img src="/catch_logo.png" alt="كاتش" className="catch-main-logo" />
               </div>
 
               {/* Close Button (if already guest or logged in) */}
