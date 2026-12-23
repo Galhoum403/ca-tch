@@ -677,8 +677,8 @@ function generateRoomCode() {
   return rooms.has(code) ? generateRoomCode() : code;
 }
 
-const BOT_NAMES = ['الداهية 🤖', 'الصياد 🤖', 'البرنس 🤖', 'الصاروخ 🤖', 'الشبح 🤖', 'القناص 🤖', 'المايسترو 🤖'];
-const BOT_AVATARS = ['🤖', '🦾', '👾', '🕹️', '🕶️', '⚡', '🔥'];
+const BOT_NAMES = ['الحاج فزّاع', 'عم عبده القهوجي', 'كابتن حمادة', 'الحاجة أم حسن', 'الواد الشقي', 'عم حسن النوبي', 'ريّس بحري'];
+const BOT_AVATARS = ['./avatars/saeedi.png', './avatars/qahwagy.png', './avatars/fan.png', './avatars/grandma.png', './avatars/kid.png', './avatars/nubian.png', './avatars/fisherman.png'];
 
 function createRoom(hostSocketId, hostName, hostAvatar, userId = null, sessionToken = null, tier = 'casual') {
   const code = generateRoomCode();
