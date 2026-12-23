@@ -6,14 +6,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#180407">
+<meta name="theme-color" content="#fff8e7">
 <title>🃏 CATCH - كاتش</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./app_icon_192.png">
 <link rel="apple-touch-icon" href="./app_icon_192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Changa:wght@500;600;700;800;900&family=Rubik:wght@600;700;800;900&family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;800;900&family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
 <script src="./vendor/tailwind.min.js"></script>
 <script src="./vendor/socket.io.min.js"></script>
 <script src="./vendor/react.production.min.js"></script>
@@ -473,6 +473,37 @@
 
   /* ===== MATCHMAKING TIP FADE ===== */
   @keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ===== CATCH ORIGINAL IDENTITY (cream/red/gold) ===== */
+  body{background:#f3e5c8}
+  .home-screen-bg{background-color:#fff8e7;background-image:radial-gradient(circle,rgba(211,145,43,.20) 2px,transparent 2.5px),linear-gradient(45deg,transparent 48%,rgba(190,39,45,.08) 49%,rgba(190,39,45,.08) 51%,transparent 52%),linear-gradient(-45deg,transparent 48%,rgba(0,128,145,.08) 49%,rgba(0,128,145,.08) 51%,transparent 52%);background-size:54px 54px,54px 54px,54px 54px;color:#302326;font-family:'Noto Kufi Arabic','Cairo',sans-serif}
+  .home-screen-bg header{background:rgba(255,252,242,.96)!important;border-bottom:2px solid #e0c49b!important;color:#302326}
+  .home-screen-bg header>div>div,.home-screen-bg header button{background:#fffcf2!important;border-color:#e0c49b!important;color:#302326!important}
+  .catch-main-logo{display:block;width:min(92%,390px);max-height:300px;object-fit:contain;margin:0 auto;filter:drop-shadow(0 10px 14px rgba(90,45,20,.18))}
+  .catch-auth-panel{background:#fff8e7!important;border:3px solid #be272d!important;box-shadow:0 24px 60px rgba(90,45,20,.28)!important;color:#302326}
+  .catch-auth-panel input{background:#fff!important;border:2px solid #e0c49b!important;color:#302326!important}
+  .catch-auth-panel input::placeholder{color:#a5968b!important}
+  .catch-auth-panel label{color:#302326!important}
+  .btn-neon-green{background:#199152;border-color:#0d693a;border-bottom-color:#0d693a}
+  .btn-neon-purple{background:#5b3474;border-color:#45265a;border-bottom-color:#45265a}
+  .btn-neon-blue{background:#008091;border-color:#006674;border-bottom-color:#006674}
+
+  .catch-auth-panel h3,.catch-auth-panel>div:nth-of-type(3)>p{display:none}
+  .catch-auth-panel [class*="bg-black"]{background:#f3e5c8!important}
+  .catch-auth-panel [class*="text-amber"]{color:#7a5237!important}
+  .home-screen-bg main [class*="bg-black"]{background:rgba(255,252,242,.94)!important;color:#302326!important;border-color:#e0c49b!important}
+  .home-screen-bg main [class*="text-amber-200"],.home-screen-bg main [class*="text-amber-300"]{color:#7a5237!important}
+  .home-screen-bg main [class*="text-white"]{color:#302326!important}
+  .home-screen-bg main button [class*="text-white"],.home-screen-bg main .btn-neon-green,.home-screen-bg main .btn-neon-purple,.home-screen-bg main .btn-neon-blue{color:#fff!important}
+
+  /* contrast pass */
+  .home-screen-bg main button[class*="from-amber"]{background:#fff3d6!important;border:2px solid #d3912b!important;color:#302326!important}
+  .home-screen-bg main button[class*="from-purple"]{background:#efe4f7!important;border:2px solid #7b4a9e!important;color:#302326!important}
+  .home-screen-bg main button[class*="from-amber"] *, .home-screen-bg main button[class*="from-purple"] *{color:#302326!important}
+  .home-screen-bg main [class*="text-yellow-300"],.home-screen-bg main [class*="text-purple-300"]{color:#302326!important}
+  .catch-auth-panel button[class*="bg-emerald"]{background:#199152!important;color:#fff!important;border-color:#0d693a!important}
+  .catch-auth-panel button[class*="bg-emerald"] *{color:#fff!important}
+  .home-screen-bg header [class*="text-purple-200"]{color:#302326!important}
 </style>
 </head>
 <body class="poker-room-bg">

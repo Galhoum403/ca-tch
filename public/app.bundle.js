@@ -542,7 +542,7 @@ const TRANSLATIONS = {
   ar: {
     playNow: 'العب الآن',
     privateTable: 'طاولة خاصة',
-    training: 'تدريب',
+    training: 'تدريب ضد AI',
     botTraining: 'تدريب فوري مع البوتات (أوفلاين)',
     quickTable: 'طاولة سريعة (عامة)',
     privateTableModalTitle: 'طاولة خاصة برمز سري',
@@ -598,7 +598,7 @@ const TRANSLATIONS = {
   en: {
     playNow: 'Play Now',
     privateTable: 'Private Table',
-    training: 'Training',
+    training: 'Training vs AI',
     botTraining: 'Instant Bot Training',
     quickTable: 'Quick Table (Public)',
     privateTableModalTitle: 'Private Table with Code',
@@ -4427,12 +4427,11 @@ function App() {
       className: "text-center my-auto py-1 flex flex-col items-center"
     }, /*#__PURE__*/React.createElement("div", {
       className: "relative mb-2"
-    }, /*#__PURE__*/React.createElement("div", {
-      className: "catch-3d-logo text-[60px] sm:text-[76px] leading-none select-none",
-      style: {
-        letterSpacing: '5px'
-      }
-    }, "CATCH")), /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement("img", {
+      src: "/catch_logo.png",
+      alt: "كاتش",
+      className: "catch-main-logo"
+    })), /*#__PURE__*/React.createElement("div", {
       className: "w-24 h-0.5 mb-3 bg-gradient-to-r from-transparent via-slate-600 to-transparent rounded-full"
     })), /*#__PURE__*/React.createElement("div", {
       className: "w-full space-y-2.5 pb-2"
@@ -5367,13 +5366,13 @@ function App() {
     }, "فهمت القواعد.. لنبدأ اللعب! 🚀"))), showAuthModal && /*#__PURE__*/React.createElement("div", {
       className: "fixed inset-0 z-[400] bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "bg-gradient-to-b from-[#241335] via-[#150a22] to-[#0a0412] border-2 border-amber-400/90 rounded-[28px] p-5 w-full max-w-sm shadow-[0_0_50px_rgba(251,191,36,0.35)] text-right space-y-3 relative pt-3"
+      className: "catch-auth-panel rounded-[28px] p-5 w-full max-w-sm text-right space-y-3 relative pt-3"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "relative -mt-20 flex justify-center pointer-events-none z-10"
+      className: "relative flex justify-center pointer-events-none z-10"
     }, /*#__PURE__*/React.createElement("img", {
-      src: "/chameleon_peeking.jpg",
-      alt: "حرباية كاتش",
-      className: "w-56 h-32 object-cover object-center rounded-2xl drop-shadow-[0_12px_24px_rgba(0,0,0,0.9)] border-2 border-amber-400/70"
+      src: "/catch_logo.png",
+      alt: "كاتش",
+      className: "catch-main-logo"
     })), (isGuest || currentUser) && /*#__PURE__*/React.createElement("button", {
       onClick: () => setShowAuthModal(false),
       className: "absolute top-3 left-4 text-white/50 hover:text-white text-xl font-black transition z-20"
