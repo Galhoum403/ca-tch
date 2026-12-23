@@ -176,17 +176,27 @@ app.use(express.json({ limit: '100kb' }));
 // Health Check Endpoint
 app.get('/health', (req, res) => res.status(200).send('OK'));
 
-// Serve static frontend files
+// Serve static frontend files (aggressive caching for immutable images/assets, no-cache for HTML/JS/CSS)
+const STATIC_IMG_RE = /\.(png|jpg|jpeg|webp|gif|svg|woff2|ico)$/i;
 app.use((req, res, next) => {
   if (req.path === '/' || req.path.endsWith('.html') || req.path.endsWith('.js') || req.path.endsWith('.css')) {
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
+  } else if (
+    req.path.startsWith('/stickers/') ||
+    req.path.startsWith('/avatars/') ||
+    req.path.startsWith('/cards/') ||
+    STATIC_IMG_RE.test(req.path)
+  ) {
+    res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
   }
   next();
 });
+app.use('/stickers', express.static(path.join(__dirname, 'public', 'stickers'), { maxAge: '30d', immutable: true }));
+app.use('/avatars', express.static(path.join(__dirname, 'public', 'avatars'), { maxAge: '30d', immutable: true }));
+app.use('/cards', express.static(path.join(__dirname, 'public', 'cards'), { maxAge: '30d', immutable: true }));
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/cards', express.static(path.join(__dirname, 'public', 'cards')));
 
 // --- AUTHENTICATION REST API ---
 
@@ -3541,8 +3551,8 @@ function registerSocketHandlers(socket) {
     }
   });
 
-  // Meme Sticker Broadcast (Speech Bubble over Avatar)
-  socket.on('send_meme_sticker', ({ stickerUrl, stickerText } = {}) => {
+  // Meme Sticker Broadcast (Speech Bubble over Avatar & Table Overlay)
+  socket.on('send_meme_sticker', ({ stickerUrl, stickerText, sound, actor } = {}) => {
     const room = getRoomForSocket(socket);
     if (!room) return;
     const sender = room.players.find(p => p.id === socket.id);
@@ -3551,7 +3561,9 @@ function registerSocketHandlers(socket) {
         playerId: socket.id,
         playerName: sender.name,
         stickerUrl,
-        stickerText
+        stickerText,
+        sound,
+        actor
       });
     }
   });
