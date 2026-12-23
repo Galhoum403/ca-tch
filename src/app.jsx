@@ -15,60 +15,21 @@ const MEME_STICKERS = [
 
 // Famous Egyptian Comic Meme Reaction Stickers
 const COMIC_MEME_STICKERS = [
-  {
-    id: 'alaa_nazer',
-    actor: 'علاء ولي الدين',
-    movie: 'الناظر',
-    character: 'صلاح الدين',
-    quote: 'اعمل نفسك ميت! 💀',
-    image: './stickers/meme_alaa_nazer.jpg',
-    sound: 'impact'
-  },
-  {
-    id: 'henedi_ismailiya',
-    actor: 'محمد هنيدي',
-    movie: 'إسماعيلية رايح جاي',
-    character: 'مصطفى',
-    quote: 'ومن سيكين! 😱',
-    image: './stickers/meme_henedi_ismailiya.jpg',
-    sound: 'banter'
-  },
-  {
-    id: 'lomby_lomby',
-    actor: 'محمد سعد',
-    movie: 'اللمبي',
-    character: 'اللمبي',
-    quote: 'صبح صبح! 😂',
-    image: './stickers/meme_lomby_lomby.jpg',
-    sound: 'banter'
-  },
-  {
-    id: 'adel_bolice',
-    actor: 'عادل إمام',
-    movie: 'المشبوه',
-    character: 'بوليسي',
-    quote: 'بشك فيك! 🕵️',
-    image: './stickers/meme_adel_bolice.jpg',
-    sound: 'catch'
-  },
-  {
-    id: 'hasan_hosny',
-    actor: 'حسن حسني',
-    movie: 'كلاسيك',
-    character: 'كوميدي',
-    quote: 'إيه ده يا بني! 😱',
-    image: './stickers/meme_hasan_hosny.jpg',
-    sound: 'whoosh'
-  },
-  {
-    id: 'samir_ghanem',
-    actor: 'سمير غانم',
-    movie: 'كلاسيك',
-    character: 'كوميدي',
-    quote: 'يا حلاوة! 😄',
-    image: './stickers/meme_samir_ghanem.jpg',
-    sound: 'banter'
-  }
+  { id: 'adel_catch', actor: 'عادل إمام', movie: 'مجاني', quote: 'كاتش! مش معايا', image: './stickers/adel_catch.png', pack: 'مجاني', cost: 0, sound: 'banter' },
+  { id: 'henedi_shock', actor: 'محمد هنيدي', movie: 'مجاني', quote: 'يا لهوي! خد الكارت', image: './stickers/henedi_shock.png', pack: 'مجاني', cost: 0, sound: 'banter' },
+  { id: 'lomby_kdab', actor: 'اللمبي', movie: 'مجاني', quote: 'كداب؟ أنا؟ أبداً', image: './stickers/lomby_kdab.png', pack: 'مجاني', cost: 0, sound: 'banter' },
+  { id: 'alaa_dead', actor: 'علاء ولي الدين', movie: 'مجاني', quote: 'اعمل نفسك ميت', image: './stickers/alaa_dead.png', pack: 'مجاني', cost: 0, sound: 'banter' },
+  { id: 'samir_lamma', actor: 'سمير غانم', movie: 'مجاني', quote: 'يا حلاوة! لمّة', image: './stickers/samir_lamma.png', pack: 'مجاني', cost: 0, sound: 'banter' },
+  { id: 'hasan_shock', actor: 'حسن حسني', movie: 'باكدج النجوم', quote: 'إيه ده يا بني!', image: './stickers/hasan_shock.png', pack: 'باكدج النجوم', cost: 50, sound: 'banter' },
+  { id: 'helmy_blind', actor: 'أحمد حلمي', movie: 'باكدج النجوم', quote: 'أنا مش شايفك', image: './stickers/helmy_blind.png', pack: 'باكدج النجوم', cost: 50, sound: 'banter' },
+  { id: 'karim_hat', actor: 'كريم عبد العزيز', movie: 'باكدج النجوم', quote: 'هات انت!', image: './stickers/karim_hat.png', pack: 'باكدج النجوم', cost: 50, sound: 'banter' },
+  { id: 'chico_spin', actor: 'شيكو', movie: 'باكدج النجوم', quote: 'لف وارجع', image: './stickers/chico_spin.png', pack: 'باكدج النجوم', cost: 50, sound: 'banter' },
+  { id: 'hesham_peek', actor: 'هشام ماجد', movie: 'باكدج النجوم', quote: 'بص بصة', image: './stickers/hesham_peek.png', pack: 'باكدج النجوم', cost: 50, sound: 'banter' },
+  { id: 'akram_measure', actor: 'صلاح عبد الله', movie: 'باكدج الملوك', quote: 'على قد لحافك', image: './stickers/akram_measure.png', pack: 'باكدج الملوك', cost: 100, sound: 'banter' },
+  { id: 'bayoumi_stop', actor: 'بيومي فؤاد', movie: 'باكدج الملوك', quote: 'كفاية عليك!', image: './stickers/bayoumi_stop.png', pack: 'باكدج الملوك', cost: 100, sound: 'banter' },
+  { id: 'ramadan_king', actor: 'محمد رمضان', movie: 'باكدج الملوك', quote: 'أنا الملك هنا', image: './stickers/ramadan_king.png', pack: 'باكدج الملوك', cost: 100, sound: 'banter' },
+  { id: 'mekky_kabir', actor: 'يحيى الفخراني', movie: 'باكدج الملوك', quote: 'كبير أوي عليك', image: './stickers/mekky_kabir.png', pack: 'باكدج الملوك', cost: 100, sound: 'banter' },
+  { id: 'ashraf_special', actor: 'أحمد السقا', movie: 'باكدج الملوك', quote: 'اسبيشيال يا وحش', image: './stickers/ashraf_special.png', pack: 'باكدج الملوك', cost: 100, sound: 'banter' },
 ];
 
 const RADIAL_REACTIONS = [
@@ -4096,18 +4057,18 @@ function App() {
               <div className="flex-1 overflow-y-auto space-y-2 py-1 pr-1">
                 {shopSubtab === 'stickers' && (
                   <div className="grid grid-cols-2 gap-2">
-                    {MEME_REACTION_STICKERS.map(s => (
+                    {COMIC_MEME_STICKERS.map(s => (
                       <div key={s.id} className="bg-black/50 border border-amber-500/20 rounded-2xl p-2.5 text-center flex flex-col items-center justify-between">
-                        <span className="text-3xl mb-1">{s.emoji}</span>
-                        <p className="text-xs font-black text-white">{s.label}</p>
-                        <p className="text-[10px] text-amber-200/70">{s.text}</p>
+                        <img src={s.image} alt={s.actor} className="w-20 h-20 object-contain mb-1" />
+                        <p className="text-xs font-black text-white">{s.actor}</p>
+                        <p className="text-[10px] text-amber-200/70">{s.quote} • {s.pack}</p>
                         <button onClick={() => {
                           soundFx.init();
                           soundFx.play('impact');
-                          setErrorMsg(`تم تجهيز ملصق [${s.label}] في طاولتك!`);
+                          setErrorMsg(s.cost ? `باكدج مدفوعة: ${s.cost} 💎 (قريباً)` : `تم تجهيز ملصق [${s.actor}] في طاولتك!`);
                           setTimeout(() => setErrorMsg(''), 2000);
                         }} className="btn-gold w-full py-1 rounded-xl text-[10px] font-black mt-2">
-                          جاهز للاستخدام ✓
+                          {s.cost ? `🔒 ${s.cost} 💎` : 'جاهز للاستخدام ✓'}
                         </button>
                       </div>
                     ))}
