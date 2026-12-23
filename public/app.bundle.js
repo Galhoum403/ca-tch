@@ -1741,6 +1741,7 @@ function App() {
   const [setExplosion, setSetExplosion] = useState(null);
   const [flyingCards, setFlyingCards] = useState([]);
   const [askShowdown, setAskShowdown] = useState(null);
+  const [showTutorial, setShowTutorial] = useState(() => !localStorage.getItem('catch_tutorial_seen'));
 
   // Audio & Banter States (Phase 3)
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
@@ -5363,7 +5364,30 @@ function App() {
     }, "🧲 كروت الأكشن التكتيكية:"), /*#__PURE__*/React.createElement("p", null, "• ", /*#__PURE__*/React.createElement("b", null, "المغناطيس:"), " اسحب الرقم المختار من كل اللاعبين فوراً.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", null, "الحرباية:"), " اختر أي كارت نزل على الأرض في الديسكارد ونفذ قوته.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", null, "العب تاني:"), " يمنحك دوراً إضافياً فوراً دون تمرير الدور.", /*#__PURE__*/React.createElement("br", null), "• ", /*#__PURE__*/React.createElement("b", null, "الكداب:"), " يتيح لك الكذب بقول \"معيش\" عند سؤالك عن رقم."))), /*#__PURE__*/React.createElement("button", {
       onClick: () => setShowRulesModal(false),
       className: "btn-gold w-full py-2.5 rounded-xl text-xs font-black mt-2"
-    }, "فهمت القواعد.. لنبدأ اللعب! 🚀"))), showAuthModal && /*#__PURE__*/React.createElement("div", {
+    }, "فهمت القواعد.. لنبدأ اللعب! 🚀"))), connectionStatus === 'disconnected' && /*#__PURE__*/React.createElement("div", {
+      className: "fixed top-3 inset-x-3 z-[500] bg-[#7a1f1f] text-white rounded-2xl px-4 py-3 flex items-center justify-between shadow-2xl"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "font-black text-sm"
+    }, "النت قطع.. بنحاول نرجعك لنفس الماتش"), /*#__PURE__*/React.createElement("button", {
+      className: "bg-white text-[#7a1f1f] font-black px-3 py-1.5 rounded-xl",
+      onClick: () => window.location.reload()
+    }, "إعادة اتصال")), showTutorial && /*#__PURE__*/React.createElement("div", {
+      className: "fixed inset-0 z-[490] bg-black/70 flex items-center justify-center p-4"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "bg-[#fff8e7] rounded-3xl border-4 border-[#c9a227] max-w-sm w-full p-5 text-center shadow-2xl"
+    }, /*#__PURE__*/React.createElement("img", {
+      src: "/catch_logo.png",
+      alt: "كاتش",
+      className: "w-40 mx-auto"
+    }), /*#__PURE__*/React.createElement("div", {
+      className: "text-right space-y-3 mt-3 text-[#3b1d12] font-bold"
+    }, /*#__PURE__*/React.createElement("p", null, "🎯 ", /*#__PURE__*/React.createElement("b", null, "اطلب:"), " اختار رقم معاك واطلبه من لاعب، لو معاه تاخده وتكمل دورك."), /*#__PURE__*/React.createElement("p", null, "🚫 ", /*#__PURE__*/React.createElement("b", null, "CATCH:"), " لو طلبت رقم مش معاه، تسحب كارت والدور يعدي."), /*#__PURE__*/React.createElement("p", null, "⭐ ", /*#__PURE__*/React.createElement("b", null, "اللمّة:"), " اجمع 4 كروت زي بعض عشان تقفل لمّة وتقرب من الفوز.")), /*#__PURE__*/React.createElement("button", {
+      className: "mt-4 w-full bg-[#1d7a3a] text-white font-black text-lg py-3 rounded-2xl",
+      onClick: () => {
+        localStorage.setItem('catch_tutorial_seen', '1');
+        setShowTutorial(false);
+      }
+    }, "فهمت، يلا نلعب"))), showAuthModal && /*#__PURE__*/React.createElement("div", {
       className: "fixed inset-0 z-[400] bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
     }, /*#__PURE__*/React.createElement("div", {
       className: "catch-auth-panel rounded-[28px] p-5 w-full max-w-sm text-right space-y-3 relative pt-3"
