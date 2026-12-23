@@ -2943,11 +2943,24 @@ function App() {
     }, /*#__PURE__*/React.createElement("div", {
       className: "w-16 h-16 mx-auto rounded-full bg-red-500/20 border-2 border-red-500 flex items-center justify-center text-3xl animate-bounce shadow-lg shadow-red-500/30"
     }, "⚠️"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
-      className: "text-lg font-black text-white"
+      className: "text-lg font-black",
+      style: {
+        color: '#991b1b'
+      }
     }, lang === 'en' ? 'Logged in from another device!' : 'تم فتح الحساب من جهاز آخر!'), /*#__PURE__*/React.createElement("p", {
-      className: "text-xs text-slate-300 font-medium mt-2 leading-relaxed bg-black/50 p-3 rounded-2xl border border-red-500/30 text-right"
+      className: "text-xs font-bold mt-2 leading-relaxed p-3 rounded-2xl border-2 text-right",
+      style: {
+        background: '#fee2e2',
+        borderColor: '#dc2626',
+        color: '#7f1d1d'
+      }
     }, sessionTerminatedReason || (lang === 'en' ? 'Your account was accessed from another device. For your security, this session was closed automatically and you are now in Guest mode.' : 'تم تسجيل الدخول بحسابك على جهاز أو متصفح آخر الآن. للحفاظ على أمان حسابك تم إنهاء هذه الجلسة تلقائياً وتحويلك للوضع كزائر.'))), /*#__PURE__*/React.createElement("div", {
-      className: "bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 text-[11px] text-amber-200 font-bold flex items-center justify-center gap-2"
+      className: "border rounded-xl px-3 py-2 text-[11px] font-black flex items-center justify-center gap-2",
+      style: {
+        background: '#fff3d6',
+        borderColor: '#d3912b',
+        color: '#7a4a12'
+      }
     }, /*#__PURE__*/React.createElement("span", null, "👤"), /*#__PURE__*/React.createElement("span", null, lang === 'en' ? 'You are now playing as Guest' : 'أنت الآن تتصفح كزائر مؤقت')), /*#__PURE__*/React.createElement("div", {
       className: "space-y-2 pt-1"
     }, /*#__PURE__*/React.createElement("button", {
@@ -2962,7 +2975,12 @@ function App() {
         handleGuestPlay();
         socketRef.current?.connect();
       },
-      className: "w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl border border-slate-700 transition active:scale-95"
+      className: "w-full py-2.5 font-black text-xs rounded-xl border-2 transition active:scale-95",
+      style: {
+        background: '#f3e5c8',
+        borderColor: '#c9a227',
+        color: '#302326'
+      }
     }, lang === 'en' ? 'Continue as Guest 🎮' : 'فهمت، الاستمرار كزائر 🎮'))));
   };
   const handleTestPing = () => {
@@ -3150,12 +3168,24 @@ function App() {
   const renderErrorToast = (customClass = 'bottom-14 left-4 right-4') => {
     if (!errorMsg) return null;
     return /*#__PURE__*/React.createElement("div", {
-      className: `fixed ${customClass} bg-red-600/95 backdrop-blur-md text-white px-4 py-2.5 rounded-2xl font-bold shadow-2xl z-[500] text-xs flex items-center justify-between gap-2 border border-red-400/40 animate-in fade-in slide-in-from-bottom-2`
+      className: `fixed ${customClass} px-4 py-2.5 rounded-2xl font-black shadow-2xl z-[500] text-xs flex items-center justify-between gap-2 border-2`,
+      style: {
+        background: '#b91c1c',
+        color: '#ffffff',
+        borderColor: '#fca5a5'
+      }
     }, /*#__PURE__*/React.createElement("span", {
-      className: "flex-1 text-center font-cairo leading-relaxed"
+      className: "flex-1 text-center font-cairo leading-relaxed",
+      style: {
+        color: '#ffffff'
+      }
     }, errorMsg), /*#__PURE__*/React.createElement("button", {
       onClick: () => setErrorMsg(''),
-      className: "w-6 h-6 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center text-sm font-black transition shrink-0 active:scale-90",
+      className: "w-6 h-6 rounded-full flex items-center justify-center text-sm font-black transition shrink-0 active:scale-90",
+      style: {
+        background: 'rgba(0,0,0,0.35)',
+        color: '#ffffff'
+      },
       title: lang === 'en' ? 'Close' : 'إغلاق'
     }, "✕"));
   };
@@ -4562,15 +4592,26 @@ function App() {
       className: "w-8 h-8 rounded-xl flex items-center justify-center text-sm transition border border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700/80 shrink-0 active:scale-95 shadow-sm",
       title: lang === 'en' ? 'Settings' : 'الإعدادات'
     }, "⚙️"))), sessionTerminatedReason && /*#__PURE__*/React.createElement("div", {
-      className: "mx-3 mt-2 bg-gradient-to-r from-red-950 via-slate-900 to-red-950 border border-red-500/80 rounded-2xl p-2.5 flex items-center justify-between shadow-lg z-30 animate-pulse"
+      className: "mx-3 mt-2 border-2 rounded-2xl p-2.5 flex items-center justify-between shadow-lg z-30",
+      style: {
+        background: '#fee2e2',
+        borderColor: '#dc2626',
+        color: '#7f1d1d'
+      }
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-2 text-right"
     }, /*#__PURE__*/React.createElement("span", {
       className: "text-xl"
     }, "⚠️"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
-      className: "text-[11px] font-black text-red-300"
+      className: "text-[11px] font-black",
+      style: {
+        color: '#991b1b'
+      }
     }, "تم تسجيل الخروج (جهاز آخر)"), /*#__PURE__*/React.createElement("p", {
-      className: "text-[9px] text-slate-300 font-bold leading-tight"
+      className: "text-[9px] font-bold leading-tight",
+      style: {
+        color: '#7f1d1d'
+      }
     }, "أنت الآن في وضع الزائر لحماية حسابك"))), /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-1.5"
     }, /*#__PURE__*/React.createElement("button", {
@@ -4581,7 +4622,10 @@ function App() {
       className: "btn-gold px-2.5 py-1 rounded-xl text-[10px] font-black shadow"
     }, "دخول 🔑"), /*#__PURE__*/React.createElement("button", {
       onClick: dismissSessionTerminatedModal,
-      className: "text-white/60 hover:text-white text-xs px-1 font-bold"
+      className: "text-xs px-1 font-black",
+      style: {
+        color: '#991b1b'
+      }
     }, "✕"))), /*#__PURE__*/React.createElement("main", {
       className: "flex-1 w-full overflow-y-auto px-3.5 py-2 flex flex-col justify-between"
     }, activeTab === 'home' && /*#__PURE__*/React.createElement("div", {
@@ -5831,8 +5875,13 @@ function App() {
       onSubmit: handleAuthSubmit,
       className: "space-y-2.5"
     }, authError && /*#__PURE__*/React.createElement("div", {
-      className: "bg-red-500/20 border border-red-500/60 text-red-200 text-xs px-3 py-2 rounded-xl font-bold text-center"
-    }, authError), authTab === 'register' && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+      className: "text-xs px-3 py-2.5 rounded-xl font-black text-center border-2 shadow-sm",
+      style: {
+        background: '#fee2e2',
+        borderColor: '#dc2626',
+        color: '#991b1b'
+      }
+    }, "⚠️ ", authError), authTab === 'register' && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
       className: "text-[11px] font-black text-amber-200 block mb-1"
     }, "🎭 اختر شخصيتك في اللعبة"), /*#__PURE__*/React.createElement("div", {
       className: "flex justify-between items-center bg-black/50 px-2 py-1.5 rounded-xl border border-white/10"
