@@ -67,7 +67,7 @@ function saveDb() {
 // --- AUTHENTICATION HELPERS ---
 
 function hashPassword(password) {
-  return bcrypt.hashSync(password, 10);
+  return bcrypt.hashSync(password, 12);
 }
 
 function verifyPassword(password, hash) {
@@ -482,7 +482,7 @@ function changePassword(userId, oldPassword, newPassword) {
   if (!newPassword || newPassword.length < 4) throw new Error('كلمة المرور الجديدة يجب أن لا تقل عن 4 أحرف');
   const user = dbData.users.find(u => u.id === Number(userId));
   if (!user) throw new Error('المستخدم غير موجود');
-  if (user.password_hash !== hashPassword(oldPassword || '')) throw new Error('كلمة المرور الحالية غير صحيحة');
+  if (!verifyPassword(oldPassword || '', user.password_hash)) throw new Error('كلمة المرور الحالية غير صحيحة');
   user.password_hash = hashPassword(newPassword);
   saveDb();
   return true;

@@ -18,7 +18,8 @@ const path = require('path');
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: '*' }
+  cors: { origin: process.env.ALLOWED_ORIGIN || '*' },
+  maxHttpBufferSize: 1e5
 });
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
@@ -145,7 +146,32 @@ console.log('📦 db.js loaded successfully!');
 
 const ADMIN_SECRET_KEY = process.env.ADMIN_KEY || 'admin2026';
 
-app.use(express.json());
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+const rateBuckets = new Map();
+function rateLimit(max, windowMs) {
+  return (req, res, next) => {
+    const key = req.ip + ':' + req.path;
+    const now = Date.now();
+    const bucket = (rateBuckets.get(key) || []).filter(t => now - t < windowMs);
+    if (bucket.length >= max) return res.status(429).json({ success: false, error: 'محاولات كتير، استنى شوية' });
+    bucket.push(now);
+    rateBuckets.set(key, bucket);
+    next();
+  };
+}
+app.use('/api/login', rateLimit(10, 15 * 60 * 1000));
+app.use('/api/register', rateLimit(10, 60 * 60 * 1000));
+app.use('/api/admin', rateLimit(30, 15 * 60 * 1000));
+app.use('/api/change-password', rateLimit(5, 15 * 60 * 1000));
+app.use(express.json({ limit: '100kb' }));
 
 // Health Check Endpoint
 app.get('/health', (req, res) => res.status(200).send('OK'));
