@@ -5196,15 +5196,18 @@ function App() {
               </div>
 
               <div>
-                <label className="text-amber-200 text-xs font-bold mb-1 block">اختر شخصية VIP</label>
-                <div className="grid grid-cols-6 gap-1.5 max-h-32 overflow-y-auto p-1">
-                  {AVATARS.map(a => (
-                    <button key={a} onClick={() => {
-                      setAvatar(a);
-                      localStorage.setItem('catch_avatar', a);
+                <label className="text-amber-200 text-xs font-bold mb-1 block">شخصيتك (تتغير بكارت تغيير الشخصية 1200 💎)</label>
+                <div className="grid grid-cols-5 gap-1.5 max-h-40 overflow-y-auto p-1">
+                  {CARTOON_AVATARS.map(a => (
+                    <button key={a.id} onClick={() => {
+                      if (localStorage.getItem('catch_char_locked') && avatar !== a.image) { setErrorMsg('الشخصية مقفولة، التغيير بكارت تغيير الشخصية 1200 💎 من المتجر'); setTimeout(()=>setErrorMsg(''),2500); return; }
+                      setAvatar(a.image);
+                      localStorage.setItem('catch_avatar', a.image);
+                      localStorage.setItem('catch_char_locked','1');
                     }}
-                      className={`text-2xl p-1.5 rounded-xl transition-all ${avatar === a ? 'bg-yellow-500/30 border-2 border-yellow-400 scale-110 shadow' : 'bg-black/40 border border-transparent'}`}>
-                      {a}
+                      className={`p-1 rounded-xl transition-all ${avatar === a.image ? 'bg-yellow-500/30 border-2 border-yellow-400 scale-105 shadow-[0_0_12px_rgba(255,210,80,.8)]' : 'bg-black/40 border border-transparent'}`}>
+                      <img src={a.image} alt={a.name} className="w-full aspect-square object-cover rounded-lg" />
+                      <span className="block text-[8px] font-black text-white mt-0.5 truncate">{a.name}</span>
                     </button>
                   ))}
                 </div>
@@ -5724,7 +5727,7 @@ function App() {
               if (!isTargetable) {
                 e.stopPropagation();
                 soundFx.init(); soundFx.play('snap');
-                setThrowableMenuTarget(throwableMenuTarget === pRealIdx ? null : pRealIdx);
+                setProfilePlayer(p);
               }
             }}
             className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-xl sm:text-2xl neon-avatar-ring transition cursor-pointer ${isTurn ? 'is-turn' : ''} ${speakingPlayers[p.id] ? 'speaking-pulse ring-4 ring-emerald-400' : ''}`}>
@@ -5747,7 +5750,7 @@ function App() {
           </div>
 
           {/* Floating Throwables Picker */}
-          {throwableMenuTarget === pRealIdx && (
+          {false && throwableMenuTarget === pRealIdx && ( /* throwables disabled temporarily */
             <div className="absolute top-full mt-1 right-0 bg-slate-900/95 max-w-[90vw] border-2 border-amber-400 rounded-full px-2 py-1 flex items-center gap-1.5 shadow-2xl z-50 animate-bounce"
                  onClick={(e) => e.stopPropagation()}>
               {[
