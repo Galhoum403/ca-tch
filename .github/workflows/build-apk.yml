@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build Native Android APK
@@ -40,9 +43,36 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
+      - name: ✅ Verify APK URL and Clean Assets
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk CATCH.apk
+          if unzip -l CATCH.apk | grep -qE 'assets/public/.*\.apk$'; then
+            echo "::error::Found embedded APK inside assets/public/!"
+            exit 1
+          fi
+          if ! unzip -p CATCH.apk assets/capacitor.config.json | grep -q 'https://ca-tch-production.up.railway.app'; then
+            echo "::error::capacitor.config.json inside APK does not point to https://ca-tch-production.up.railway.app"
+            exit 1
+          fi
+          ls -lh CATCH.apk
+
       - name: 📤 Upload Ready APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: CATCH-Android-App-Debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: CATCH.apk
           retention-days: 14
+
+      - name: 🚀 Publish Latest APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="latest"
+          TITLE="CATCH Android APK (Latest)"
+          NOTES="$(printf 'Automatic Android APK build from commit `%s` (`%s`).\n\n- Server URL: `https://ca-tch-production.up.railway.app`\n- Direct download: `/catch.apk` on the live site or `CATCH.apk` below.' "${GITHUB_SHA::7}" "${GITHUB_REF_NAME}")"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" CATCH.apk --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" CATCH.apk --title "$TITLE" --notes "$NOTES" --latest
+          fi
