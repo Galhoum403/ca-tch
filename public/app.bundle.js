@@ -5,7 +5,7 @@ const {
   useMemo
 } = React;
 const AVATARS = ['😎', '👑', '🦁', '🐺', '🦅', '🐉', '🎩', '🦊', '🐯', '💀', '🔥', '⚡', '🎭', '💎', '🥷', '🧞', '🪙', '🥊'];
-const renderAvatar = (av, cls = 'w-full h-full object-cover rounded-full') => typeof av === 'string' && (av.endsWith('.png') || av.includes('/avatars/')) ? /*#__PURE__*/React.createElement("img", {
+const renderAvatar = (av, cls = 'w-10 h-10 object-cover rounded-full shrink-0') => typeof av === 'string' && (av.endsWith('.png') || av.includes('/avatars/')) ? /*#__PURE__*/React.createElement("img", {
   src: av,
   alt: "",
   className: cls
@@ -6217,7 +6217,7 @@ function App() {
     }, "🙈"), seatSplats[pRealIdx] && /*#__PURE__*/React.createElement("div", {
       className: "splat-impact absolute inset-0 flex items-center justify-center text-2xl drop-shadow-xl pointer-events-none z-40"
     }, seatSplats[pRealIdx] === 'tomato' ? '🍅' : seatSplats[pRealIdx] === 'tea' ? '☕' : seatSplats[pRealIdx] === 'slipper' ? '🩴' : seatSplats[pRealIdx] === 'rocket' ? '🚀' : '🌹')), throwableMenuTarget === pRealIdx && /*#__PURE__*/React.createElement("div", {
-      className: "absolute -top-10 left-1/2 -translate-x-1/2 bg-slate-900/95 border-2 border-amber-400 rounded-full px-2 py-1 flex items-center gap-1.5 shadow-2xl z-50 animate-bounce",
+      className: "absolute top-full mt-1 left-1/2 -translate-x-1/2 bg-slate-900/95 border-2 border-amber-400 rounded-full px-2 py-1 flex items-center gap-1.5 shadow-2xl z-50 animate-bounce",
       onClick: e => e.stopPropagation()
     }, [{
       type: 'tea',
@@ -6410,7 +6410,7 @@ function App() {
       '--endY': `${ft.targetIdx === 0 ? 78 : 32}vh`
     }
   }, ft.itemType === 'tea' ? '☕' : ft.itemType === 'tomato' ? '🍅' : ft.itemType === 'slipper' ? '🩴' : ft.itemType === 'rocket' ? '🚀' : '🌹')), /*#__PURE__*/React.createElement("div", {
-    className: "relative w-full max-w-[420px] h-[98%] max-h-[560px] sm:max-h-[600px] rounded-[48px] sm:rounded-[56px] border-2 border-sky-400/30 shadow-[0_12px_40px_rgba(0,0,0,0.7),inset_0_0_60px_rgba(0,0,0,0.65)] flex flex-col justify-between items-center p-2.5 overflow-hidden",
+    className: "relative w-full max-w-[420px] h-[98%] max-h-[560px] sm:max-h-[600px] rounded-[48px] sm:rounded-[56px] border-2 border-sky-400/30 shadow-[0_12px_40px_rgba(0,0,0,0.7),inset_0_0_60px_rgba(0,0,0,0.65)] flex flex-col justify-between items-center px-2.5 pb-2.5 pt-10 overflow-hidden",
     style: {
       background: 'radial-gradient(ellipse at 50% 45%, #1e293b 0%, #0f172a 60%, #070b14 100%)'
     }
