@@ -38,6 +38,20 @@ const MEME_STICKERS = [{
 
 // Famous Egyptian Comic Meme Reaction Stickers
 
+const getLevelInfo = exp => {
+  const level = Math.floor(Math.sqrt((exp || 0) / 100)) + 1;
+  const curBase = Math.pow(level - 1, 2) * 100;
+  const nextBase = Math.pow(level, 2) * 100;
+  const pct = Math.min(100, Math.round(((exp || 0) - curBase) / Math.max(1, nextBase - curBase) * 100));
+  const titles = ['مبتدئ', 'لاعب', 'محترف', 'خبير', 'أسطورة', 'ملك كاتش'];
+  const title = titles[Math.min(titles.length - 1, Math.floor((level - 1) / 5))];
+  return {
+    level,
+    pct,
+    title,
+    nextBase
+  };
+};
 const AVATAR_FRAMES = [{
   id: 'gold',
   name: 'الإطار الذهبي',
@@ -5768,7 +5782,26 @@ function App() {
       className: "text-[10px] text-amber-200/70 font-mono font-bold"
     }, "كود اللاعب: #", currentUser.id))), /*#__PURE__*/React.createElement("span", {
       className: "text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full"
-    }, lang === 'en' ? 'Saved Account ✓' : 'حساب مسجل ✓')), /*#__PURE__*/React.createElement("div", {
+    }, lang === 'en' ? 'Saved Account ✓' : 'حساب مسجل ✓')), (() => {
+      const exp = parseInt(localStorage.getItem('catch_exp') || '0');
+      const li = getLevelInfo(exp);
+      return /*#__PURE__*/React.createElement("div", {
+        className: "bg-black/40 px-2 py-1.5 rounded-xl border border-white/5"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "flex items-center justify-between text-[11px] font-black"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "text-yellow-300"
+      }, "ليڤل ", li.level, " • ", li.title), /*#__PURE__*/React.createElement("span", {
+        className: "text-cyan-300"
+      }, exp, " EXP")), /*#__PURE__*/React.createElement("div", {
+        className: "h-2 bg-white/10 rounded-full mt-1 overflow-hidden"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "h-full bg-gradient-to-l from-amber-400 to-yellow-200 rounded-full",
+        style: {
+          width: li.pct + '%'
+        }
+      })));
+    })(), /*#__PURE__*/React.createElement("div", {
       className: "flex items-center justify-between text-[11px] bg-black/40 px-2 py-1 rounded-xl border border-white/5 font-bold"
     }, /*#__PURE__*/React.createElement("span", {
       className: "text-amber-300"
