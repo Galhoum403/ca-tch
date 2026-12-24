@@ -4965,7 +4965,7 @@ function App() {
                 <div>
                   <p className="text-[11px] font-black text-amber-200 mb-1">عدد اللاعبين في الروم</p>
                   <div className="flex justify-center gap-1.5">
-                    {[4,5,6,7,8].map(n => (
+                    {[2,3,4,5,6,7,8].map(n => (
                       <button key={n} onClick={() => { localStorage.setItem('catch_wanted_players', n); setMatchmakingTotal(n); }}
                         className={`w-9 h-9 rounded-xl font-black text-sm border transition ${matchmakingTotal===n ? 'bg-amber-400 text-black border-yellow-200 shadow-[0_0_12px_rgba(255,210,80,.8)]' : 'bg-black/50 text-white/80 border-white/15'}`}>{n}</button>
                     ))}
