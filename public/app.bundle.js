@@ -5606,6 +5606,25 @@ function App() {
       className: "flex items-center justify-between bg-black/40 p-2.5 rounded-xl border border-white/10"
     }, /*#__PURE__*/React.createElement("span", {
       className: "font-bold"
+    }, "فحص التحديثات"), /*#__PURE__*/React.createElement("button", {
+      onClick: async () => {
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.unregister()));
+          }
+        } catch (e) {}
+        window.location.reload(true);
+      },
+      className: "btn-gold px-3 py-1 rounded-lg text-xs font-black"
+    }, "تحديث اللعبة 🔄")), /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center justify-between bg-black/40 p-2.5 rounded-xl border border-white/10"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "font-bold"
     }, t('rules')), /*#__PURE__*/React.createElement("button", {
       onClick: () => {
         setShowSettingsModal(false);
