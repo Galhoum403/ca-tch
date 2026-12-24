@@ -5196,15 +5196,18 @@ function App() {
               </div>
 
               <div>
-                <label className="text-amber-200 text-xs font-bold mb-1 block">اختر شخصية VIP</label>
-                <div className="grid grid-cols-6 gap-1.5 max-h-32 overflow-y-auto p-1">
-                  {AVATARS.map(a => (
-                    <button key={a} onClick={() => {
-                      setAvatar(a);
-                      localStorage.setItem('catch_avatar', a);
+                <label className="text-amber-200 text-xs font-bold mb-1 block">شخصيتك (تتغير بكارت تغيير الشخصية 1200 💎)</label>
+                <div className="grid grid-cols-5 gap-1.5 max-h-40 overflow-y-auto p-1">
+                  {CARTOON_AVATARS.map(a => (
+                    <button key={a.id} onClick={() => {
+                      if (localStorage.getItem('catch_char_locked') && avatar !== a.image) { setErrorMsg('الشخصية مقفولة، التغيير بكارت تغيير الشخصية 1200 💎 من المتجر'); setTimeout(()=>setErrorMsg(''),2500); return; }
+                      setAvatar(a.image);
+                      localStorage.setItem('catch_avatar', a.image);
+                      localStorage.setItem('catch_char_locked','1');
                     }}
-                      className={`text-2xl p-1.5 rounded-xl transition-all ${avatar === a ? 'bg-yellow-500/30 border-2 border-yellow-400 scale-110 shadow' : 'bg-black/40 border border-transparent'}`}>
-                      {a}
+                      className={`p-1 rounded-xl transition-all ${avatar === a.image ? 'bg-yellow-500/30 border-2 border-yellow-400 scale-105 shadow-[0_0_12px_rgba(255,210,80,.8)]' : 'bg-black/40 border border-transparent'}`}>
+                      <img src={a.image} alt={a.name} className="w-full aspect-square object-cover rounded-lg" />
+                      <span className="block text-[8px] font-black text-white mt-0.5 truncate">{a.name}</span>
                     </button>
                   ))}
                 </div>
