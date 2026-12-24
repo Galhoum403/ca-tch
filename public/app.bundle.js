@@ -3867,6 +3867,12 @@ function App() {
         soundFx.play('tick');
       }
     });
+    socket.on('private_peek', data => {
+      const c = data.card || {};
+      const label = c.type === 'number' ? `رقم ${c.value}` : ACTION_INFO[c.type]?.name || c.type;
+      setErrorMsg(`👁️ بصيت عند ${data.targetName}: معاه ${label}`);
+      setTimeout(() => setErrorMsg(''), 6000);
+    });
     socket.on('action_announcement', ann => {
       soundFx.init();
       soundFx.play(ann.sound === 'catch' ? 'catch' : 'impact');
@@ -5950,7 +5956,7 @@ function App() {
             await Promise.all(regs.map(r => r.unregister()));
           }
         } catch (e) {}
-        window.location.reload(true);
+        window.location.href = window.location.pathname + '?v=' + Date.now();
       },
       className: "btn-gold px-3 py-1 rounded-lg text-xs font-black"
     }, "تحديث اللعبة 🔄")), /*#__PURE__*/React.createElement("div", {
