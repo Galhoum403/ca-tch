@@ -7101,12 +7101,12 @@ function App() {
   }, "✕")))), showLog && /*#__PURE__*/React.createElement("div", {
     className: "fixed inset-y-0 left-0 w-80 max-w-[85vw] z-[250] bg-[#120424]/95 backdrop-blur-md border-r-2 border-amber-500/30 flex flex-col shadow-2xl"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between px-4 py-3 border-b border-white/10"
+    className: "flex items-center justify-between px-4 pt-12 pb-3 border-b border-white/10"
   }, /*#__PURE__*/React.createElement("h3", {
     className: "text-base font-bold text-amber-200"
   }, "📜 سجل أحداث الجولة"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setShowLog(false),
-    className: "text-white/60 hover:text-white text-xl"
+    className: "w-9 h-9 rounded-full bg-red-600 text-white text-lg font-black flex items-center justify-center shrink-0"
   }, "✕")), /*#__PURE__*/React.createElement("div", {
     className: "flex-1 overflow-y-auto p-3 space-y-1.5"
   }, (roomState.logs || []).slice().reverse().map((log, i) => /*#__PURE__*/React.createElement("p", {
