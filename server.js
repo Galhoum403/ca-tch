@@ -2267,6 +2267,7 @@ function handlePlayAction(room, player, card, extraData = {}, isChameleonSub = f
           if (!player.isBot) {
             emitToPlayer(player.id, 'private_peek', {
               targetName: target.name,
+              handCount: target.hand.length,
               card: randomCard
             });
           }
