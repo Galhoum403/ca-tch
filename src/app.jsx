@@ -2,7 +2,7 @@
 const { useState, useEffect, useRef, useMemo } = React;
 
 const AVATARS = ['😎','👑','🦁','🐺','🦅','🐉','🎩','🦊','🐯','💀','🔥','⚡','🎭','💎','🥷','🧞','🪙','🥊'];
-const renderAvatar = (av, cls='w-full h-full object-cover rounded-full') => (typeof av === 'string' && (av.endsWith('.png') || av.includes('/avatars/'))) ? <img src={av} alt='' className={cls} /> : av;
+const renderAvatar = (av, cls='w-10 h-10 object-cover rounded-full shrink-0') => (typeof av === 'string' && (av.endsWith('.png') || av.includes('/avatars/'))) ? <img src={av} alt='' className={cls} /> : av;
 const MEME_STICKERS = [
   { emoji: '😂', text: 'ههههه' },
   { emoji: '🔥', text: 'نااار' },
@@ -5641,7 +5641,7 @@ function App() {
 
           {/* Floating Throwables Picker */}
           {throwableMenuTarget === pRealIdx && (
-            <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-slate-900/95 border-2 border-amber-400 rounded-full px-2 py-1 flex items-center gap-1.5 shadow-2xl z-50 animate-bounce"
+            <div className="absolute top-full mt-1 left-1/2 -translate-x-1/2 bg-slate-900/95 border-2 border-amber-400 rounded-full px-2 py-1 flex items-center gap-1.5 shadow-2xl z-50 animate-bounce"
                  onClick={(e) => e.stopPropagation()}>
               {[
                 { type: 'tea', icon: '☕', name: 'شاي' },
@@ -5859,7 +5859,7 @@ function App() {
         ))}
         
         {/* Modern Clean Playmat — 100% Friendly Card Game Table */}
-        <div className="relative w-full max-w-[420px] h-[98%] max-h-[560px] sm:max-h-[600px] rounded-[48px] sm:rounded-[56px] border-2 border-sky-400/30 shadow-[0_12px_40px_rgba(0,0,0,0.7),inset_0_0_60px_rgba(0,0,0,0.65)] flex flex-col justify-between items-center p-2.5 overflow-hidden"
+        <div className="relative w-full max-w-[420px] h-[98%] max-h-[560px] sm:max-h-[600px] rounded-[48px] sm:rounded-[56px] border-2 border-sky-400/30 shadow-[0_12px_40px_rgba(0,0,0,0.7),inset_0_0_60px_rgba(0,0,0,0.65)] flex flex-col justify-between items-center px-2.5 pb-2.5 pt-10 overflow-hidden"
              style={{ background: 'radial-gradient(ellipse at 50% 45%, #1e293b 0%, #0f172a 60%, #070b14 100%)' }}>
           
           {/* Subtle Clean Inner Accent Ring */}
