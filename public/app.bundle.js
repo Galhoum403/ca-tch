@@ -206,67 +206,67 @@ const RADIAL_REACTIONS = [{
 }];
 const ACTION_INFO = {
   magnatees: {
-    name: 'مغناطيس 🧲',
+    name: 'مغناطيس',
     color: 'teal',
     desc: 'يسحب الرقم من كل اللاعبين'
   },
   special: {
-    name: 'سبيشيال 💎',
+    name: 'سبيشيال',
     color: 'teal',
     desc: 'اطلب رقم مش في إيدك'
   },
   el3ab_tani: {
-    name: 'العب تاني 🔄',
+    name: 'العب تاني',
     color: 'teal',
     desc: 'دور إضافي فوراً'
   },
   od_le7afak: {
-    name: 'قد لحافك 📜',
+    name: 'قد لحافك',
     color: 'teal',
     desc: 'اسرق لِمّة برقم كروت إيدك'
   },
   badl_edain: {
-    name: 'بدل إيدي 🤝',
+    name: 'بدل إيدي',
     color: 'teal',
     desc: 'بدل ورقك مع خصم'
   },
   bos_bosa: {
-    name: 'بص بصة 👁️',
+    name: 'بص بصة',
     color: 'teal',
     desc: 'بص على كارت سري عند حد'
   },
   sayad: {
-    name: 'صياد 🎯',
+    name: 'صياد',
     color: 'teal',
     desc: 'اسحب كارت عشوائي من لاعب'
   },
   hat_enta: {
-    name: 'هات انت ✋',
+    name: 'هات انت',
     color: 'ruby',
     desc: 'اعكس الطلب وخد انت'
   },
   kefaya_3leik: {
-    name: 'كفاية عليك 🖐️',
+    name: 'كفاية عليك',
     color: 'ruby',
     desc: 'وقف اللاعب بعد أول طلب'
   },
   msh_shaifak: {
-    name: 'مش شايفك 🙈',
+    name: 'مش شايفك',
     color: 'ruby',
     desc: 'تخطي دور اللاعب القادم'
   },
   mana3a: {
-    name: 'مناعة 🛡️',
+    name: 'مناعة',
     color: 'ruby',
     desc: 'حماية كاملة لمدة راوند'
   },
   lef_w_erga3: {
-    name: 'لف وارجع 🔙',
+    name: 'لف وارجع',
     color: 'ruby',
     desc: 'اعكس اتجاه اللعب'
   },
   kdab: {
-    name: 'كداب 🤥',
+    name: 'كداب',
     color: 'ruby',
     desc: 'اكذب وقول معيش الكارت'
   },
@@ -276,7 +276,7 @@ const ACTION_INFO = {
     desc: '3 كروت + جوكر = لِمّة سرية'
   },
   herbaiya: {
-    name: 'الحرباية 🦎',
+    name: 'الحرباية',
     color: 'purple',
     desc: 'قلد أي كارت من الأرض'
   }
