@@ -5641,7 +5641,7 @@ function App() {
 
           {/* Floating Throwables Picker */}
           {throwableMenuTarget === pRealIdx && (
-            <div className="absolute top-full mt-1 left-1/2 -translate-x-1/2 bg-slate-900/95 border-2 border-amber-400 rounded-full px-2 py-1 flex items-center gap-1.5 shadow-2xl z-50 animate-bounce"
+            <div className="absolute top-full mt-1 right-0 bg-slate-900/95 max-w-[90vw] border-2 border-amber-400 rounded-full px-2 py-1 flex items-center gap-1.5 shadow-2xl z-50 animate-bounce"
                  onClick={(e) => e.stopPropagation()}>
               {[
                 { type: 'tea', icon: '☕', name: 'شاي' },
@@ -5991,7 +5991,7 @@ function App() {
                     <span className="text-[10px] font-black" style={{color:'#991b1b'}}>⚡ أكشن مباشر!</span>
                   </div>
                   <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-full border" style={{background:'#fffcf2', borderColor:'#d3912b'}}>
-                    <span className="text-xs">{actionNotice.actorAvatar || '👤'}</span>
+                    <span className="text-xs">{renderAvatar(actionNotice.actorAvatar || '👤', 'w-5 h-5 object-cover rounded-full')}</span>
                     <span className="text-[9px] font-black" style={{color:'#302326'}}>{actionNotice.actorName}</span>
                   </div>
                 </div>
@@ -6757,7 +6757,7 @@ function App() {
                    }} />
             ))}
             <div className="set-burst-banner bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-600 text-black font-black px-8 py-5 rounded-3xl border-4 border-yellow-100 shadow-[0_0_80px_rgba(250,204,21,0.95)] text-center">
-              <div className="text-4xl mb-1">{setExplosion.pAvatar || setExplosion.avatar || '⭐'} ⭐</div>
+              <div className="text-4xl mb-1 flex items-center justify-center gap-1">{renderAvatar(setExplosion.pAvatar || setExplosion.avatar || '⭐', 'w-10 h-10 object-cover rounded-full')} ⭐</div>
               <h3 className="text-2xl sm:text-3xl font-black tracking-wider drop-shadow">🎉 لِمّة جديدة مقفولة!</h3>
               <p className="text-sm sm:text-base font-black text-amber-950 mt-1">
                 {setExplosion.pName || setExplosion.playerName} قفل لِمّة سرية جديدة بنجاح! {setExplosion.isJoker ? '🃏 بالجوكر!' : '🔥!'}
