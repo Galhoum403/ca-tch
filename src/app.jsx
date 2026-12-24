@@ -47,21 +47,21 @@ const RADIAL_REACTIONS = [
 ];
 
 const ACTION_INFO = {
-  magnatees:   { name: 'مغناطيس 🧲', color: 'teal', desc: 'يسحب الرقم من كل اللاعبين' },
-  special:     { name: 'سبيشيال 💎', color: 'teal', desc: 'اطلب رقم مش في إيدك' },
-  el3ab_tani:  { name: 'العب تاني 🔄', color: 'teal', desc: 'دور إضافي فوراً' },
-  od_le7afak:  { name: 'قد لحافك 📜', color: 'teal', desc: 'اسرق لِمّة برقم كروت إيدك' },
-  badl_edain:  { name: 'بدل إيدي 🤝', color: 'teal', desc: 'بدل ورقك مع خصم' },
-  bos_bosa:    { name: 'بص بصة 👁️', color: 'teal', desc: 'بص على كارت سري عند حد' },
-  sayad:       { name: 'صياد 🎯',   color: 'teal', desc: 'اسحب كارت عشوائي من لاعب' },
-  hat_enta:    { name: 'هات انت ✋', color: 'ruby', desc: 'اعكس الطلب وخد انت' },
-  kefaya_3leik:{ name: 'كفاية عليك 🖐️', color: 'ruby', desc: 'وقف اللاعب بعد أول طلب' },
-  msh_shaifak: { name: 'مش شايفك 🙈', color: 'ruby', desc: 'تخطي دور اللاعب القادم' },
-  mana3a:      { name: 'مناعة 🛡️',   color: 'ruby', desc: 'حماية كاملة لمدة راوند' },
-  lef_w_erga3: { name: 'لف وارجع 🔙', color: 'ruby', desc: 'اعكس اتجاه اللعب' },
-  kdab:        { name: 'كداب 🤥',     color: 'ruby', desc: 'اكذب وقول معيش الكارت' },
+  magnatees:   { name: 'مغناطيس', color: 'teal', desc: 'يسحب الرقم من كل اللاعبين' },
+  special:     { name: 'سبيشيال', color: 'teal', desc: 'اطلب رقم مش في إيدك' },
+  el3ab_tani:  { name: 'العب تاني', color: 'teal', desc: 'دور إضافي فوراً' },
+  od_le7afak:  { name: 'قد لحافك', color: 'teal', desc: 'اسرق لِمّة برقم كروت إيدك' },
+  badl_edain:  { name: 'بدل إيدي', color: 'teal', desc: 'بدل ورقك مع خصم' },
+  bos_bosa:    { name: 'بص بصة', color: 'teal', desc: 'بص على كارت سري عند حد' },
+  sayad:       { name: 'صياد',   color: 'teal', desc: 'اسحب كارت عشوائي من لاعب' },
+  hat_enta:    { name: 'هات انت', color: 'ruby', desc: 'اعكس الطلب وخد انت' },
+  kefaya_3leik:{ name: 'كفاية عليك', color: 'ruby', desc: 'وقف اللاعب بعد أول طلب' },
+  msh_shaifak: { name: 'مش شايفك', color: 'ruby', desc: 'تخطي دور اللاعب القادم' },
+  mana3a:      { name: 'مناعة',   color: 'ruby', desc: 'حماية كاملة لمدة راوند' },
+  lef_w_erga3: { name: 'لف وارجع', color: 'ruby', desc: 'اعكس اتجاه اللعب' },
+  kdab:        { name: 'كداب',     color: 'ruby', desc: 'اكذب وقول معيش الكارت' },
   joker:       { name: 'جوكر 🃏',     color: 'gold', desc: '3 كروت + جوكر = لِمّة سرية' },
-  herbaiya:    { name: 'الحرباية 🦎', color: 'purple', desc: 'قلد أي كارت من الأرض' },
+  herbaiya:    { name: 'الحرباية', color: 'purple', desc: 'قلد أي كارت من الأرض' },
 };
 
 // Red Action Cards that can be played at ANY time (even outside player's turn)
