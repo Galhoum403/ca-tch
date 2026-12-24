@@ -6592,7 +6592,7 @@ function App() {
           e.stopPropagation();
           soundFx.init();
           soundFx.play('snap');
-          setThrowableMenuTarget(throwableMenuTarget === pRealIdx ? null : pRealIdx);
+          setProfilePlayer(p);
         }
       },
       className: `w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-xl sm:text-2xl neon-avatar-ring transition cursor-pointer ${isTurn ? 'is-turn' : ''} ${speakingPlayers[p.id] ? 'speaking-pulse ring-4 ring-emerald-400' : ''}`
@@ -6606,7 +6606,10 @@ function App() {
       className: "absolute -top-1 -left-1 text-xs drop-shadow"
     }, "🙈"), seatSplats[pRealIdx] && /*#__PURE__*/React.createElement("div", {
       className: "splat-impact absolute inset-0 flex items-center justify-center text-2xl drop-shadow-xl pointer-events-none z-40"
-    }, seatSplats[pRealIdx] === 'tomato' ? '🍅' : seatSplats[pRealIdx] === 'tea' ? '☕' : seatSplats[pRealIdx] === 'slipper' ? '🩴' : seatSplats[pRealIdx] === 'rocket' ? '🚀' : '🌹')), throwableMenuTarget === pRealIdx && /*#__PURE__*/React.createElement("div", {
+    }, seatSplats[pRealIdx] === 'tomato' ? '🍅' : seatSplats[pRealIdx] === 'tea' ? '☕' : seatSplats[pRealIdx] === 'slipper' ? '🩴' : seatSplats[pRealIdx] === 'rocket' ? '🚀' : '🌹')), false && throwableMenuTarget === pRealIdx &&
+    /*#__PURE__*/
+    /* throwables disabled temporarily */
+    React.createElement("div", {
       className: "absolute top-full mt-1 right-0 bg-slate-900/95 max-w-[90vw] border-2 border-amber-400 rounded-full px-2 py-1 flex items-center gap-1.5 shadow-2xl z-50 animate-bounce",
       onClick: e => e.stopPropagation()
     }, [{
