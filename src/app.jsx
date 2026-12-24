@@ -17,6 +17,21 @@ const MEME_STICKERS = [
 // Famous Egyptian Comic Meme Reaction Stickers
 
 
+
+const CHARACTER_ACCESSORIES = {
+  fan: [ {icon:'⚽',name:'كورة',level:2},{icon:'👟',name:'جزمة كورة',level:5},{icon:'🧢',name:'كاب',level:10},{icon:'🏆',name:'كاس',level:20} ],
+  qahwagy: [ {icon:'🍵',name:'كوباية شاي',level:2},{icon:'🦯',name:'عكاز',level:5},{icon:'👳',name:'عمة',level:10},{icon:'🫖',name:'براد دهب',level:20} ],
+  saeedi: [ {icon:'🌴',name:'نخلة',level:2},{icon:'🐎',name:'حصان',level:5},{icon:'👳',name:'عمة صعيدي',level:10},{icon:'⚔️',name:'سيف',level:20} ],
+  grandma: [ {icon:'🧶',name:'تريكو',level:2},{icon:'👓',name:'نضارة',level:5},{icon:'👜',name:'شنطة',level:10},{icon:'👑',name:'تاج الحاجة',level:20} ],
+  pharaoh: [ {icon:'🔱',name:'صولجان',level:2},{icon:'🐍',name:'كوبرا',level:5},{icon:'☀️',name:'قرص الشمس',level:10},{icon:'👑',name:'تاج الفرعون',level:20} ],
+  kid: [ {icon:'🐔',name:'فرخة',level:2},{icon:'🪀',name:'يويو',level:5},{icon:'🎒',name:'شنطة مدرسة',level:10},{icon:'🚀',name:'صاروخ',level:20} ],
+  nubian: [ {icon:'🥁',name:'طبلة',level:2},{icon:'🎨',name:'ألوان نوبية',level:5},{icon:'⛵',name:'مركب نيل',level:10},{icon:'🌟',name:'نجمة النوبة',level:20} ],
+  fisherman: [ {icon:'🎣',name:'صنارة',level:2},{icon:'🐟',name:'سمكة',level:5},{icon:'⚓',name:'مرساة',level:10},{icon:'🚢',name:'سفينة',level:20} ],
+  girl: [ {icon:'🎀',name:'فيونكة',level:2},{icon:'🧸',name:'دبدوب',level:5},{icon:'🌸',name:'وردة',level:10},{icon:'💎',name:'ألماسة',level:20} ],
+  chameleon: [ {icon:'🌿',name:'ورقة شجر',level:2},{icon:'🦎',name:'حرباية صغيرة',level:5},{icon:'🌈',name:'قوس قزح',level:10},{icon:'👑',name:'تاج الحرباية',level:20} ],
+};
+const getCharIdFromAvatar = (av) => { const m = typeof av==='string' && av.match(/avatars\/(\w+)\.png/); return m ? m[1] : null; };
+
 const getLevelInfo = (exp) => {
   const level = Math.floor(Math.sqrt((exp||0)/100)) + 1;
   const curBase = Math.pow(level-1,2)*100;
@@ -1449,6 +1464,7 @@ function App() {
   const [turnTimerTotal, setTurnTimerTotal] = useState(45);
   const [actionNotice, setActionNotice] = useState(null);
   const [showLog, setShowLog] = useState(false);
+  const [profilePlayer, setProfilePlayer] = useState(null);
   const [showMemes, setShowMemes] = useState(false);
   const [showEmojiWheel, setShowEmojiWheel] = useState(false);
   const [reactionTab, setReactionTab] = useState('memes');
@@ -2228,18 +2244,18 @@ function App() {
         setUnlockedAvatars(nextAvatars);
         localStorage.setItem('catch_unlocked_avatars', JSON.stringify(nextAvatars));
         setAvatar(av.image);
-        localStorage.setItem('catch_avatar', av.emoji);
+        localStorage.setItem('catch_avatar', av.image);
         soundFx.play('celebration');
-        syncCustomization(av.emoji, selectedCardBack, nextAvatars, unlockedCardBacks, nextGems);
+        syncCustomization(av.image, selectedCardBack, nextAvatars, unlockedCardBacks, nextGems);
       } else {
         setErrorMsg('جواهر غير كافية! اجمع جواهر من المهام اليومية 💎');
         setTimeout(() => setErrorMsg(''), 2500);
       }
     } else {
       setAvatar(av.image);
-      localStorage.setItem('catch_avatar', av.emoji);
+      localStorage.setItem('catch_avatar', av.image);
       soundFx.play('snap');
-      syncCustomization(av.emoji, selectedCardBack);
+      syncCustomization(av.image, selectedCardBack);
     }
   };
 
@@ -4258,6 +4274,12 @@ function App() {
                 )}
 
                 {shopSubtab === 'frames' && (
+                  <div>
+                  <div className="bg-gradient-to-l from-purple-900/80 to-black/60 border-2 border-purple-400/60 rounded-2xl p-3 text-center mb-2 shadow-[0_0_18px_rgba(170,80,255,.5)]">
+                    <p className="text-sm font-black text-yellow-300">🎭 كارت تغيير الشخصية</p>
+                    <p className="text-[10px] text-white/70 font-bold mt-1">الشخصية بتتختار مرة واحدة، والتغيير بالكارت ده بس</p>
+                    <button onClick={() => { if (gems >= 1200) { const ng=gems-1200; setGems(ng); localStorage.setItem('catch_gems',ng); localStorage.removeItem('catch_char_locked'); setErrorMsg('تم شراء كارت تغيير الشخصية 🎭 اختار شخصيتك الجديدة'); } else setErrorMsg('محتاج 1200 💎'); setTimeout(()=>setErrorMsg(''),2500); }} className="btn-gold px-4 py-1.5 rounded-xl text-xs font-black mt-2">1200 💎</button>
+                  </div>
                   <div className="grid grid-cols-2 gap-2">
                     {AVATAR_FRAMES.map(f => (
                       <div key={f.id} className="bg-black/50 border border-amber-500/20 rounded-2xl p-3 text-center flex flex-col items-center justify-between gap-2">
@@ -4268,6 +4290,7 @@ function App() {
                         </button>
                       </div>
                     ))}
+                  </div>
                   </div>
                 )}
 
@@ -5741,7 +5764,7 @@ function App() {
           )}
         </div>
 
-        <p className={`text-[10px] sm:text-xs font-black mt-0.5 max-w-[70px] truncate text-center ${isTurn ? 'text-yellow-300' : 'text-white/90'}`}>
+        <p onClick={(e)=>{e.stopPropagation(); setProfilePlayer(p);}} className={`text-[10px] sm:text-xs font-black mt-0.5 max-w-[70px] truncate text-center cursor-pointer underline decoration-dotted ${isTurn ? 'text-yellow-300' : 'text-white/90'}`}>
           {p.name}
         </p>
 
@@ -6652,6 +6675,33 @@ function App() {
       </footer>
 
       {/* Game Log Drawer */}
+      {profilePlayer && (() => {
+        const exp = profilePlayer.exp || parseInt(localStorage.getItem('catch_exp')||'0');
+        const li = getLevelInfo(exp);
+        const charId = getCharIdFromAvatar(profilePlayer.avatar);
+        const accs = CHARACTER_ACCESSORIES[charId] || [];
+        return (
+        <div className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-black/70" onClick={() => setProfilePlayer(null)}>
+          <div className="w-full max-w-sm rounded-3xl p-5 text-center border-2 border-amber-400/60 shadow-[0_0_40px_rgba(255,190,40,.5)]" style={{background:'linear-gradient(160deg,#2a0a4a,#120424 60%,#3a0a2a)'}} onClick={e=>e.stopPropagation()}>
+            <div className="flex justify-center mb-2">
+              <FrameWrap frameId={localStorage.getItem('catch_frame')||'gold'} size={96}>{renderAvatar(profilePlayer.avatar,'w-24 h-24 object-cover rounded-full')}</FrameWrap>
+            </div>
+            <p className="text-xl font-black text-yellow-300">{profilePlayer.name}</p>
+            <p className="text-xs font-black text-cyan-300 mt-1">ليڤل {li.level} • {li.title} • {exp} EXP</p>
+            <div className="h-2.5 bg-white/10 rounded-full mt-2 overflow-hidden"><div className="h-full bg-gradient-to-l from-amber-400 to-yellow-200" style={{width:li.pct+'%'}} /></div>
+            <p className="text-[11px] font-black text-amber-200 mt-4 mb-2">ملحقات الشخصية ✨</p>
+            <div className="grid grid-cols-4 gap-2">
+              {accs.map(a => { const unlocked = li.level >= a.level; return (
+                <div key={a.name} className={`rounded-2xl p-2 border ${unlocked ? 'border-amber-400/70 bg-amber-400/10 shadow-[0_0_12px_rgba(255,190,40,.6)]' : 'border-white/10 bg-black/40 opacity-50'}`}>
+                  <div className="text-2xl">{unlocked ? a.icon : '🔒'}</div>
+                  <p className="text-[9px] font-black text-white mt-1">{a.name}</p>
+                  <p className="text-[8px] text-cyan-300 font-bold">ليڤل {a.level}</p>
+                </div> ); })}
+            </div>
+            <button onClick={() => setProfilePlayer(null)} className="btn-gold w-full py-2 rounded-xl text-sm font-black mt-4">إغلاق</button>
+          </div>
+        </div> ); })()}
+
       {showLog && (
         <div className="fixed inset-y-0 left-0 w-80 max-w-[85vw] z-[250] bg-[#120424]/95 backdrop-blur-md border-r-2 border-amber-500/30 flex flex-col shadow-2xl">
           <div className="flex items-center justify-between px-4 pt-12 pb-3 border-b border-white/10">
