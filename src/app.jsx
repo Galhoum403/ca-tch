@@ -16,6 +16,17 @@ const MEME_STICKERS = [
 
 // Famous Egyptian Comic Meme Reaction Stickers
 
+
+const getLevelInfo = (exp) => {
+  const level = Math.floor(Math.sqrt((exp||0)/100)) + 1;
+  const curBase = Math.pow(level-1,2)*100;
+  const nextBase = Math.pow(level,2)*100;
+  const pct = Math.min(100, Math.round(((exp||0)-curBase)/Math.max(1,nextBase-curBase)*100));
+  const titles = ['مبتدئ','لاعب','محترف','خبير','أسطورة','ملك كاتش'];
+  const title = titles[Math.min(titles.length-1, Math.floor((level-1)/5))];
+  return { level, pct, title, nextBase };
+};
+
 const AVATAR_FRAMES = [
   { id:'gold', name:'الإطار الذهبي', cost:50, ring:'linear-gradient(135deg,#f6d365,#b8860b,#ffe9a8,#8a6508)', glow:'0 0 14px rgba(255,200,60,.8)' },
   { id:'silver', name:'الإطار الفضي', cost:40, ring:'linear-gradient(135deg,#f5f7fa,#9aa5b1,#ffffff,#6b7280)', glow:'0 0 12px rgba(200,210,225,.8)' },
@@ -5066,6 +5077,14 @@ function App() {
                         {lang === 'en' ? 'Saved Account ✓' : 'حساب مسجل ✓'}
                       </span>
                     </div>
+                    {(() => { const exp = parseInt(localStorage.getItem('catch_exp')||'0'); const li = getLevelInfo(exp); return (
+                      <div className="bg-black/40 px-2 py-1.5 rounded-xl border border-white/5">
+                        <div className="flex items-center justify-between text-[11px] font-black">
+                          <span className="text-yellow-300">ليڤل {li.level} • {li.title}</span>
+                          <span className="text-cyan-300">{exp} EXP</span>
+                        </div>
+                        <div className="h-2 bg-white/10 rounded-full mt-1 overflow-hidden"><div className="h-full bg-gradient-to-l from-amber-400 to-yellow-200 rounded-full" style={{width: li.pct+'%'}} /></div>
+                      </div> ); })()}
                     <div className="flex items-center justify-between text-[11px] bg-black/40 px-2 py-1 rounded-xl border border-white/5 font-bold">
                       <span className="text-amber-300">⭐ {coins} عملة</span>
                       <span className="text-cyan-300">💎 {gems} جوهرة</span>
