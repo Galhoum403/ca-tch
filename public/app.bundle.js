@@ -7545,7 +7545,7 @@ function App() {
     const exp = profilePlayer.exp || parseInt(localStorage.getItem('catch_exp') || '0');
     const li = getLevelInfo(exp);
     const charId = getCharIdFromAvatar(profilePlayer.avatar);
-    const accs = CHARACTER_ACCESSORIES[charId] || [];
+    const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
     const sq = a => {
       const unlocked = a && li.level >= a.level;
       return /*#__PURE__*/React.createElement("div", {
@@ -7565,7 +7565,8 @@ function App() {
     }, /*#__PURE__*/React.createElement("div", {
       className: "w-full max-w-md rounded-[28px] p-4 text-center border-2 border-amber-400/70 shadow-[0_0_50px_rgba(255,190,40,.55)]",
       style: {
-        background: 'radial-gradient(circle at 50% 30%,#4a1470,#16062e 65%,#0d0318)'
+        background: 'radial-gradient(circle at 50% 30%,#4a1470,#16062e 65%,#0d0318)',
+        color: '#fff'
       },
       onClick: e => e.stopPropagation()
     }, /*#__PURE__*/React.createElement("div", {
@@ -7592,7 +7593,7 @@ function App() {
       className: "flex flex-col gap-2 justify-center"
     }, sq(accs[0]), sq(accs[1])), /*#__PURE__*/React.createElement("div", {
       className: "flex-1 max-w-[210px] rounded-3xl border-2 border-amber-300/60 overflow-hidden shadow-[0_0_30px_rgba(255,190,40,.45)] bg-black/40"
-    }, renderAvatar(profilePlayer.avatar, 'w-full h-64 object-cover')), /*#__PURE__*/React.createElement("div", {
+    }, renderAvatar(charId ? profilePlayer.avatar : './avatars/saeedi.png', 'w-full h-64 object-cover')), /*#__PURE__*/React.createElement("div", {
       className: "flex flex-col gap-2 justify-center"
     }, sq(accs[2]), sq(accs[3]))), /*#__PURE__*/React.createElement("div", {
       className: "grid grid-cols-4 gap-2 mt-3"
