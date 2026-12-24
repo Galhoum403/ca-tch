@@ -5838,7 +5838,7 @@ function App() {
       className: "text-[11px] font-black text-amber-200 mb-1"
     }, "عدد اللاعبين في الروم"), /*#__PURE__*/React.createElement("div", {
       className: "flex justify-center gap-1.5"
-    }, [2, 3, 4, 5, 6, 7, 8].map(n => /*#__PURE__*/React.createElement("button", {
+    }, [4, 5, 6, 7, 8].map(n => /*#__PURE__*/React.createElement("button", {
       key: n,
       onClick: () => {
         localStorage.setItem('catch_wanted_players', n);
