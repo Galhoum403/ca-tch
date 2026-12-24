@@ -37,6 +37,109 @@ const MEME_STICKERS = [{
 }];
 
 // Famous Egyptian Comic Meme Reaction Stickers
+
+const AVATAR_FRAMES = [{
+  id: 'gold',
+  name: 'الإطار الذهبي',
+  cost: 50,
+  ring: 'linear-gradient(135deg,#f6d365,#b8860b,#ffe9a8,#8a6508)',
+  glow: '0 0 14px rgba(255,200,60,.8)'
+}, {
+  id: 'silver',
+  name: 'الإطار الفضي',
+  cost: 40,
+  ring: 'linear-gradient(135deg,#f5f7fa,#9aa5b1,#ffffff,#6b7280)',
+  glow: '0 0 12px rgba(200,210,225,.8)'
+}, {
+  id: 'diamond',
+  name: 'الإطار الألماسي',
+  cost: 150,
+  ring: 'linear-gradient(135deg,#b8f1ff,#4fc3f7,#ffffff,#7c4dff)',
+  glow: '0 0 18px rgba(120,220,255,.95)'
+}, {
+  id: 'ramadan',
+  name: 'إطار رمضان',
+  cost: 80,
+  ring: 'linear-gradient(135deg,#0f5132,#d4af37,#14532d,#f6d365)',
+  glow: '0 0 14px rgba(212,175,55,.8)'
+}, {
+  id: 'y2027',
+  name: 'إطار 2027',
+  cost: 100,
+  ring: 'linear-gradient(135deg,#ff5f6d,#ffc371,#7c4dff,#00c9ff)',
+  glow: '0 0 16px rgba(255,120,180,.85)'
+}, {
+  id: 'pharaoh',
+  name: 'الإطار الفرعوني',
+  cost: 120,
+  ring: 'linear-gradient(135deg,#c9a227,#003366,#d4af37,#7a4a12)',
+  glow: '0 0 14px rgba(201,162,39,.85)'
+}, {
+  id: 'crown',
+  name: 'إطار التاج الملكي',
+  cost: 200,
+  ring: 'linear-gradient(135deg,#ffe259,#ff7518,#fff3b0,#b8860b)',
+  glow: '0 0 20px rgba(255,190,40,.95)'
+}, {
+  id: 'dragon',
+  name: 'إطار التنين الناري',
+  cost: 180,
+  ring: 'linear-gradient(135deg,#ff3d00,#ff9100,#7f0000,#ffd600)',
+  glow: '0 0 18px rgba(255,90,0,.9)'
+}, {
+  id: 'ice',
+  name: 'إطار التلج',
+  cost: 90,
+  ring: 'linear-gradient(135deg,#e0f7fa,#4fc3f7,#ffffff,#0288d1)',
+  glow: '0 0 16px rgba(140,225,255,.9)'
+}, {
+  id: 'neon',
+  name: 'إطار النيون',
+  cost: 90,
+  ring: 'linear-gradient(135deg,#00ffcc,#ff00e5,#00c9ff,#7c4dff)',
+  glow: '0 0 18px rgba(255,0,229,.85)'
+}, {
+  id: 'royal',
+  name: 'الإطار الملكي البنفسجي',
+  cost: 160,
+  ring: 'linear-gradient(135deg,#7b1fa2,#d4af37,#4a148c,#f6d365)',
+  glow: '0 0 16px rgba(170,80,255,.9)'
+}, {
+  id: 'falcon',
+  name: 'إطار الصقر الذهبي',
+  cost: 220,
+  ring: 'linear-gradient(135deg,#f6d365,#8a6508,#ffffff,#b8860b)',
+  glow: '0 0 20px rgba(246,211,101,.95)'
+}];
+const FrameWrap = ({
+  frameId,
+  children,
+  size = 56
+}) => {
+  const f = AVATAR_FRAMES.find(x => x.id === frameId);
+  if (!f) return /*#__PURE__*/React.createElement(React.Fragment, null, children);
+  return /*#__PURE__*/React.createElement("span", {
+    style: {
+      display: 'inline-flex',
+      padding: 4,
+      borderRadius: '50%',
+      background: f.ring,
+      boxShadow: f.glow,
+      lineHeight: 0
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      borderRadius: '50%',
+      overflow: 'hidden',
+      display: 'inline-flex',
+      width: size,
+      height: size,
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: '#1a0b2e'
+    }
+  }, children));
+};
 const COMIC_MEME_STICKERS = [{
   id: 'adel_catch',
   actor: 'عادل إمام',
@@ -4797,6 +4900,9 @@ function App() {
       id: 'skins',
       label: 'سكنات الكروت 🃏'
     }, {
+      id: 'frames',
+      label: 'إطارات 👑'
+    }, {
       id: 'currency',
       label: 'شراء عملات وباكدجات 💎'
     }].map(tab => /*#__PURE__*/React.createElement("button", {
@@ -4828,7 +4934,24 @@ function App() {
         setTimeout(() => setErrorMsg(''), 2000);
       },
       className: "btn-gold w-full py-1 rounded-xl text-[10px] font-black mt-2"
-    }, s.cost ? `🔒 ${s.cost} 💎` : 'جاهز للاستخدام ✓')))), shopSubtab === 'skins' && /*#__PURE__*/React.createElement("div", {
+    }, s.cost ? `🔒 ${s.cost} 💎` : 'جاهز للاستخدام ✓')))), shopSubtab === 'frames' && /*#__PURE__*/React.createElement("div", {
+      className: "grid grid-cols-2 gap-2"
+    }, AVATAR_FRAMES.map(f => /*#__PURE__*/React.createElement("div", {
+      key: f.id,
+      className: "bg-black/50 border border-amber-500/20 rounded-2xl p-3 text-center flex flex-col items-center justify-between gap-2"
+    }, /*#__PURE__*/React.createElement(FrameWrap, {
+      frameId: f.id,
+      size: 56
+    }, renderAvatar(avatar, 'w-14 h-14 object-cover rounded-full')), /*#__PURE__*/React.createElement("p", {
+      className: "text-xs font-black text-white"
+    }, f.name), /*#__PURE__*/React.createElement("button", {
+      onClick: () => {
+        localStorage.setItem('catch_frame', f.id);
+        setErrorMsg(`تم تجهيز ${f.name} 👑`);
+        setTimeout(() => setErrorMsg(''), 2000);
+      },
+      className: "btn-gold w-full py-1 rounded-xl text-[10px] font-black"
+    }, f.cost, " 💎 تجهيز")))), shopSubtab === 'skins' && /*#__PURE__*/React.createElement("div", {
       className: "space-y-2"
     }, CARD_BACK_SKINS.map(cb => {
       const isUnlocked = unlockedCardBacks.includes(cb.id);
