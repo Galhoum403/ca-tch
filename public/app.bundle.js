@@ -2120,6 +2120,8 @@ function App() {
   const [actionNotice, setActionNotice] = useState(null);
   const [showLog, setShowLog] = useState(false);
   const [profilePlayer, setProfilePlayer] = useState(null);
+  const [peekData, setPeekData] = useState(null);
+  const [peekPicked, setPeekPicked] = useState(null);
   const [showMemes, setShowMemes] = useState(false);
   const [showEmojiWheel, setShowEmojiWheel] = useState(false);
   const [reactionTab, setReactionTab] = useState('memes');
@@ -3868,10 +3870,8 @@ function App() {
       }
     });
     socket.on('private_peek', data => {
-      const c = data.card || {};
-      const label = c.type === 'number' ? `رقم ${c.value}` : ACTION_INFO[c.type]?.name || c.type;
-      setErrorMsg(`👁️ بصيت عند ${data.targetName}: معاه ${label}`);
-      setTimeout(() => setErrorMsg(''), 6000);
+      setPeekPicked(null);
+      setPeekData(data);
     });
     socket.on('action_announcement', ann => {
       soundFx.init();
@@ -7480,7 +7480,38 @@ function App() {
       setCustomValue(null);
     },
     className: "bg-white/10 hover:bg-white/20 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold transition"
-  }, "✕")))), profilePlayer && (() => {
+  }, "✕")))), peekData && /*#__PURE__*/React.createElement("div", {
+    className: "fixed inset-0 z-[410] flex items-center justify-center p-4 bg-black/80"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "w-full max-w-md rounded-3xl p-5 text-center border-2 border-cyan-400/60 shadow-[0_0_40px_rgba(80,220,255,.5)]",
+    style: {
+      background: 'linear-gradient(160deg,#062a3a,#120424)'
+    }
+  }, /*#__PURE__*/React.createElement("p", {
+    className: "text-lg font-black text-cyan-300"
+  }, "👁️ بص بصة على أوراق ", peekData.targetName), /*#__PURE__*/React.createElement("p", {
+    className: "text-[11px] text-white/70 font-bold mt-1"
+  }, "اختار كارت واحد يتقلب ويظهرلك"), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-wrap justify-center gap-2 mt-4"
+  }, Array.from({
+    length: peekData.handCount || 5
+  }).map((_, i) => {
+    const picked = peekPicked === i;
+    const c = peekData.card || {};
+    const label = c.type === 'number' ? `${c.value}` : ACTION_INFO[c.type]?.name || c.type;
+    return /*#__PURE__*/React.createElement("button", {
+      key: i,
+      disabled: peekPicked !== null,
+      onClick: () => setPeekPicked(i),
+      className: `w-14 h-20 rounded-xl border-2 font-black transition ${picked ? 'bg-amber-300 text-black border-yellow-200 shadow-[0_0_18px_rgba(255,210,80,.9)] scale-110' : 'bg-[#1e0407] border-amber-400/60 text-amber-200 hover:scale-105'}`
+    }, picked ? label : '🂠');
+  })), /*#__PURE__*/React.createElement("button", {
+    onClick: () => {
+      setPeekData(null);
+      setPeekPicked(null);
+    },
+    className: "btn-gold w-full py-2 rounded-xl text-sm font-black mt-4"
+  }, "تمام"))), profilePlayer && (() => {
     const exp = profilePlayer.exp || parseInt(localStorage.getItem('catch_exp') || '0');
     const li = getLevelInfo(exp);
     const charId = getCharIdFromAvatar(profilePlayer.avatar);
