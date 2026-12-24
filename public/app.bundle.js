@@ -4882,7 +4882,10 @@ function App() {
     }, "+"))), /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-1.5 shrink-0"
     }, renderSignalBars(ping, connectionStatus), /*#__PURE__*/React.createElement("div", {
-      onClick: () => setIsEditingProfile(true),
+      onClick: () => setProfilePlayer({
+        name: playerName,
+        avatar: avatar
+      }),
       className: "flex items-center gap-1.5 px-2 py-1 rounded-xl border border-purple-400/30 bg-slate-800/90 cursor-pointer transition hover:bg-slate-700/90 shadow-sm shrink-0"
     }, /*#__PURE__*/React.createElement("div", {
       className: "w-6 h-6 rounded-full flex items-center justify-center text-sm border-2 border-purple-400 bg-purple-950/60 shrink-0"
@@ -7543,51 +7546,77 @@ function App() {
     const li = getLevelInfo(exp);
     const charId = getCharIdFromAvatar(profilePlayer.avatar);
     const accs = CHARACTER_ACCESSORIES[charId] || [];
+    const sq = a => {
+      const unlocked = a && li.level >= a.level;
+      return /*#__PURE__*/React.createElement("div", {
+        key: a ? a.name : Math.random(),
+        className: `w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_14px_rgba(255,190,40,.7)]' : 'border-white/15 bg-black/50 opacity-60'}`
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "text-xl leading-none"
+      }, a ? unlocked ? a.icon : '🔒' : '➕'), /*#__PURE__*/React.createElement("span", {
+        className: "text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight"
+      }, a ? a.name : 'فاضي'), a && /*#__PURE__*/React.createElement("span", {
+        className: "text-[7px] text-cyan-300 font-bold"
+      }, "Lv ", a.level));
+    };
     return /*#__PURE__*/React.createElement("div", {
-      className: "fixed inset-0 z-[400] flex items-center justify-center p-4 bg-black/70",
+      className: "fixed inset-0 z-[400] flex items-center justify-center p-3 bg-black/80",
       onClick: () => setProfilePlayer(null)
     }, /*#__PURE__*/React.createElement("div", {
-      className: "w-full max-w-sm rounded-3xl p-5 text-center border-2 border-amber-400/60 shadow-[0_0_40px_rgba(255,190,40,.5)]",
+      className: "w-full max-w-md rounded-[28px] p-4 text-center border-2 border-amber-400/70 shadow-[0_0_50px_rgba(255,190,40,.55)]",
       style: {
-        background: 'linear-gradient(160deg,#2a0a4a,#120424 60%,#3a0a2a)'
+        background: 'radial-gradient(circle at 50% 30%,#4a1470,#16062e 65%,#0d0318)'
       },
       onClick: e => e.stopPropagation()
     }, /*#__PURE__*/React.createElement("div", {
-      className: "flex justify-center mb-2"
-    }, /*#__PURE__*/React.createElement(FrameWrap, {
-      frameId: localStorage.getItem('catch_frame') || 'gold',
-      size: 96
-    }, renderAvatar(profilePlayer.avatar, 'w-24 h-24 object-cover rounded-full'))), /*#__PURE__*/React.createElement("p", {
-      className: "text-xl font-black text-yellow-300"
-    }, profilePlayer.name), /*#__PURE__*/React.createElement("p", {
-      className: "text-xs font-black text-cyan-300 mt-1"
-    }, "ليڤل ", li.level, " • ", li.title, " • ", exp, " EXP"), /*#__PURE__*/React.createElement("div", {
-      className: "h-2.5 bg-white/10 rounded-full mt-2 overflow-hidden"
+      className: "flex items-center justify-between"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "text-[10px] font-black bg-amber-400 text-black rounded-full px-2 py-0.5"
+    }, "Lv ", li.level), /*#__PURE__*/React.createElement("p", {
+      className: "text-lg font-black text-yellow-300"
+    }, profilePlayer.name), /*#__PURE__*/React.createElement("button", {
+      onClick: () => setProfilePlayer(null),
+      className: "w-7 h-7 rounded-full bg-red-600 text-white font-black"
+    }, "✕")), /*#__PURE__*/React.createElement("p", {
+      className: "text-[11px] font-black text-cyan-300"
+    }, li.title, " • ", exp, " EXP"), /*#__PURE__*/React.createElement("div", {
+      className: "h-2 bg-white/10 rounded-full mt-1.5 overflow-hidden"
     }, /*#__PURE__*/React.createElement("div", {
       className: "h-full bg-gradient-to-l from-amber-400 to-yellow-200",
       style: {
         width: li.pct + '%'
       }
-    })), /*#__PURE__*/React.createElement("p", {
-      className: "text-[11px] font-black text-amber-200 mt-4 mb-2"
-    }, "ملحقات الشخصية ✨"), /*#__PURE__*/React.createElement("div", {
-      className: "grid grid-cols-4 gap-2"
-    }, accs.map(a => {
-      const unlocked = li.level >= a.level;
-      return /*#__PURE__*/React.createElement("div", {
-        key: a.name,
-        className: `rounded-2xl p-2 border ${unlocked ? 'border-amber-400/70 bg-amber-400/10 shadow-[0_0_12px_rgba(255,190,40,.6)]' : 'border-white/10 bg-black/40 opacity-50'}`
-      }, /*#__PURE__*/React.createElement("div", {
-        className: "text-2xl"
-      }, unlocked ? a.icon : '🔒'), /*#__PURE__*/React.createElement("p", {
-        className: "text-[9px] font-black text-white mt-1"
-      }, a.name), /*#__PURE__*/React.createElement("p", {
-        className: "text-[8px] text-cyan-300 font-bold"
-      }, "ليڤل ", a.level));
-    })), /*#__PURE__*/React.createElement("button", {
+    })), /*#__PURE__*/React.createElement("div", {
+      className: "flex items-stretch justify-center gap-2 mt-3"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex flex-col gap-2 justify-center"
+    }, sq(accs[0]), sq(accs[1])), /*#__PURE__*/React.createElement("div", {
+      className: "flex-1 max-w-[210px] rounded-3xl border-2 border-amber-300/60 overflow-hidden shadow-[0_0_30px_rgba(255,190,40,.45)] bg-black/40"
+    }, renderAvatar(profilePlayer.avatar, 'w-full h-64 object-cover')), /*#__PURE__*/React.createElement("div", {
+      className: "flex flex-col gap-2 justify-center"
+    }, sq(accs[2]), sq(accs[3]))), /*#__PURE__*/React.createElement("div", {
+      className: "grid grid-cols-4 gap-2 mt-3"
+    }, [['🪙', 'العملات', coins], ['💎', 'الجواهر', gems], ['🏆', 'اللمّات', profilePlayer.sets || 0], ['⭐', 'EXP', exp]].map(x => /*#__PURE__*/React.createElement("div", {
+      key: x[1],
+      className: "rounded-xl border border-white/15 bg-black/45 py-1.5"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "text-base"
+    }, x[0]), /*#__PURE__*/React.createElement("div", {
+      className: "text-[9px] font-black text-amber-200"
+    }, x[1]), /*#__PURE__*/React.createElement("div", {
+      className: "text-[11px] font-black text-white"
+    }, x[2])))), /*#__PURE__*/React.createElement("div", {
+      className: "flex gap-2 mt-3"
+    }, /*#__PURE__*/React.createElement("button", {
+      onClick: () => {
+        setProfilePlayer(null);
+        setIsEditingProfile(true);
+      },
+      className: "flex-1 btn-gold py-2 rounded-xl text-xs font-black"
+    }, "تعديل الشخصية"), /*#__PURE__*/React.createElement("button", {
       onClick: () => setProfilePlayer(null),
-      className: "btn-gold w-full py-2 rounded-xl text-sm font-black mt-4"
-    }, "إغلاق")));
+      className: "flex-1 py-2 rounded-xl text-xs font-black bg-white/10 text-white border border-white/20"
+    }, "إغلاق"))));
   })(), showLog && /*#__PURE__*/React.createElement("div", {
     className: "fixed inset-y-0 left-0 w-80 max-w-[85vw] z-[250] bg-[#120424]/95 backdrop-blur-md border-r-2 border-amber-500/30 flex flex-col shadow-2xl"
   }, /*#__PURE__*/React.createElement("div", {
