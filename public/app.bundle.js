@@ -2910,7 +2910,8 @@ function App() {
         avatar,
         userId,
         sessionToken,
-        tier: selectedTier
+        tier: selectedTier,
+        wantedPlayers: parseInt(localStorage.getItem('catch_wanted_players') || '4')
       });
     };
     if (socketRef.current?.connected) {
@@ -5833,7 +5834,18 @@ function App() {
       className: "text-white/70 hover:text-white text-xl"
     }, "✕")), /*#__PURE__*/React.createElement("div", {
       className: "space-y-2.5 pt-1"
-    }, /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", {
+      className: "text-[11px] font-black text-amber-200 mb-1"
+    }, "عدد اللاعبين في الروم"), /*#__PURE__*/React.createElement("div", {
+      className: "flex justify-center gap-1.5"
+    }, [4, 5, 6, 7, 8].map(n => /*#__PURE__*/React.createElement("button", {
+      key: n,
+      onClick: () => {
+        localStorage.setItem('catch_wanted_players', n);
+        setMatchmakingTotal(n);
+      },
+      className: `w-9 h-9 rounded-xl font-black text-sm border transition ${matchmakingTotal === n ? 'bg-amber-400 text-black border-yellow-200 shadow-[0_0_12px_rgba(255,210,80,.8)]' : 'bg-black/50 text-white/80 border-white/15'}`
+    }, n)))), /*#__PURE__*/React.createElement("button", {
       onClick: handleStartMatchmaking,
       className: "btn-3d-green w-full py-3 rounded-2xl text-base font-black flex items-center justify-center gap-2"
     }, /*#__PURE__*/React.createElement("span", null, "⚡"), /*#__PURE__*/React.createElement("span", null, t('quickMatchmaking'))), /*#__PURE__*/React.createElement("button", {
