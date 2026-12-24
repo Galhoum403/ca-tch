@@ -2652,7 +2652,7 @@ function processMatchmakingQueue() {
   const tiers = ['casual', 'pro', 'legend'];
 
   for (const t of tiers) {
-    for (let want = 2; want <= 8; want++) {
+    for (let want = 4; want <= 8; want++) {
       const tierQueue = matchmakingQueue.filter(q => (q.tier || 'casual') === t && (q.wantedPlayers || 4) === want);
       if (tierQueue.length >= want) {
         const matched = tierQueue.slice(0, want);
@@ -2946,7 +2946,7 @@ function registerSocketHandlers(socket) {
       userId: userId || null,
       sessionToken: sessionToken || null,
       tier: selectedTier,
-      wantedPlayers: Math.min(8, Math.max(2, parseInt(wantedPlayers) || 4)),
+      wantedPlayers: Math.min(8, Math.max(4, parseInt(wantedPlayers) || 4)),
       queuedAt: Date.now()
     });
 
