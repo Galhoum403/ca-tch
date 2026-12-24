@@ -215,9 +215,9 @@ const getCharIdFromAvatar = av => {
   return m ? m[1] : null;
 };
 const getLevelInfo = exp => {
-  const level = Math.floor(Math.sqrt((exp || 0) / 100)) + 1;
-  const curBase = Math.pow(level - 1, 2) * 100;
-  const nextBase = Math.pow(level, 2) * 100;
+  const level = Math.floor(Math.sqrt((exp || 0) / 250)) + 1;
+  const curBase = Math.pow(level - 1, 2) * 250;
+  const nextBase = Math.pow(level, 2) * 250;
   const pct = Math.min(100, Math.round(((exp || 0) - curBase) / Math.max(1, nextBase - curBase) * 100));
   const titles = ['مبتدئ', 'لاعب', 'محترف', 'خبير', 'أسطورة', 'ملك كاتش'];
   const title = titles[Math.min(titles.length - 1, Math.floor((level - 1) / 5))];
@@ -5995,7 +5995,9 @@ function App() {
         style: {
           width: li.pct + '%'
         }
-      })));
+      })), /*#__PURE__*/React.createElement("p", {
+        className: "text-[9px] text-white/60 font-bold mt-1"
+      }, "EXP: فوز +100 • لمّة +20 • كداب ناجح +15 • مهمة يومية +30 • دخول يومي +10"));
     })(), /*#__PURE__*/React.createElement("div", {
       className: "flex items-center justify-between text-[11px] bg-black/40 px-2 py-1 rounded-xl border border-white/5 font-bold"
     }, /*#__PURE__*/React.createElement("span", {
