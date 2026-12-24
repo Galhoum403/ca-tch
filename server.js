@@ -2652,31 +2652,28 @@ function processMatchmakingQueue() {
   const tiers = ['casual', 'pro', 'legend'];
 
   for (const t of tiers) {
-    const tierQueue = matchmakingQueue.filter(q => (q.tier || 'casual') === t);
-    if (tierQueue.length >= 4) {
-      const takeCount = Math.min(tierQueue.length, 8);
-      const matched = tierQueue.slice(0, takeCount);
-      for (const m of matched) {
-        const idx = matchmakingQueue.findIndex(q => q.socket.id === m.socket.id);
-        if (idx !== -1) matchmakingQueue.splice(idx, 1);
-      }
-      launchMatchmakingRoom(matched);
-    } else if (tierQueue.length > 0) {
-      const oldest = tierQueue[0];
-      if (now - oldest.queuedAt >= 3500) {
-        const takeCount = Math.min(tierQueue.length, 8);
-        const matched = tierQueue.slice(0, takeCount);
+    for (let want = 2; want <= 8; want++) {
+      const tierQueue = matchmakingQueue.filter(q => (q.tier || 'casual') === t && (q.wantedPlayers || 4) === want);
+      if (tierQueue.length >= want) {
+        const matched = tierQueue.slice(0, want);
         for (const m of matched) {
           const idx = matchmakingQueue.findIndex(q => q.socket.id === m.socket.id);
           if (idx !== -1) matchmakingQueue.splice(idx, 1);
         }
         launchMatchmakingRoom(matched);
+      } else if (tierQueue.length > 0 && now - tierQueue[0].queuedAt >= 10000) {
+        const matched = tierQueue.slice(0, want);
+        for (const m of matched) {
+          const idx = matchmakingQueue.findIndex(q => q.socket.id === m.socket.id);
+          if (idx !== -1) matchmakingQueue.splice(idx, 1);
+        }
+        launchMatchmakingRoom(matched, want);
       }
     }
   }
 }
 
-function launchMatchmakingRoom(matchedPlayers) {
+function launchMatchmakingRoom(matchedPlayers, wantedPlayers) {
   if (!matchedPlayers || matchedPlayers.length === 0) return;
   const host = matchedPlayers[0];
   const room = createRoom(host.socket.id, host.name, host.avatar, host.userId, host.sessionToken, host.tier || 'casual');
@@ -2923,7 +2920,7 @@ function registerSocketHandlers(socket) {
   });
 
   // Smart Matchmaking Queue: 1-Click Join (Instant Play Now)
-  socket.on('join_matchmaking', ({ name, avatar, userId, sessionToken, tier } = {}) => {
+  socket.on('join_matchmaking', ({ name, avatar, userId, sessionToken, tier, wantedPlayers } = {}) => {
     if (!checkRateLimit()) return;
     const selectedTier = tier || 'casual';
     const tierFee = selectedTier === 'legend' ? 2500 : selectedTier === 'pro' ? 500 : 50;
@@ -2949,6 +2946,7 @@ function registerSocketHandlers(socket) {
       userId: userId || null,
       sessionToken: sessionToken || null,
       tier: selectedTier,
+      wantedPlayers: Math.min(8, Math.max(2, parseInt(wantedPlayers) || 4)),
       queuedAt: Date.now()
     });
 
