@@ -6447,7 +6447,7 @@ function App() {
 
         {/* No Numbers Notice & Draw Button */}
         {isMyTurn && !me.hand.some(c => c.type === 'number') && (
-          <div className="w-full px-4 pt-2.5 flex justify-center">
+          <div className="w-full px-4 pt-2.5 flex justify-center relative z-[300]">
             <button onClick={() => socketRef.current.emit('draw_card')}
                     className="btn-gold px-6 py-2 rounded-2xl text-xs sm:text-sm font-black shadow-xl animate-bounce flex items-center gap-2 border-2 border-yellow-300">
               <span>📥</span>
