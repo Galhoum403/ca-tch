@@ -59,7 +59,7 @@ const AVATAR_FRAMES = [
 const FrameWrap = ({ frameId, children, size=56 }) => {
   const f = AVATAR_FRAMES.find(x=>x.id===frameId);
   if (!f) return <>{children}</>;
-  return <span style={{display:'inline-flex',padding:4,borderRadius:'50%',background:f.ring,boxShadow:f.glow,lineHeight:0}}><span style={{borderRadius:'50%',overflow:'hidden',display:'inline-flex',width:size,height:size,alignItems:'center',justifyContent:'center',background:'#1a0b2e'}}>{children}</span></span>;
+  const orn={gold:'👑',silver:'✨',diamond:'💎',ramadan:'🌙',y2027:'🎆',pharaoh:'𓂀',crown:'👑',dragon:'🐉',ice:'❄️',neon:'⚡',royal:'🟣',falcon:'🦅'}[frameId]||''; return <span style={{display:'inline-flex',padding:7,borderRadius:'50%',position:'relative',background:f.ring,boxShadow:f.glow,lineHeight:0}}><span style={{borderRadius:'50%',overflow:'hidden',display:'inline-flex',width:size,height:size,alignItems:'center',justifyContent:'center',background:'#1a0b2e'}}>{children}</span><span style={{position:'absolute',top:-12,left:'50%',transform:'translateX(-50%)',fontSize:20,filter:'drop-shadow(0 0 6px gold)'}}>{orn}</span></span>;
 };
 
 const COMIC_MEME_STICKERS = [
