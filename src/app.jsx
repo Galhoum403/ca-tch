@@ -4282,9 +4282,9 @@ function App() {
                 {shopSubtab === 'frames' && (
                   <div>
                   <div className="bg-gradient-to-l from-purple-900/80 to-black/60 border-2 border-purple-400/60 rounded-2xl p-3 text-center mb-2 shadow-[0_0_18px_rgba(170,80,255,.5)]">
-                    <p className="text-sm font-black text-yellow-300">🎭 كارت تغيير الشخصية</p>
-                    <p className="text-[10px] text-white/70 font-bold mt-1">الشخصية بتتختار مرة واحدة، والتغيير بالكارت ده بس</p>
-                    <button onClick={() => { if (gems >= 1200) { const ng=gems-1200; setGems(ng); localStorage.setItem('catch_gems',ng); localStorage.removeItem('catch_char_locked'); setErrorMsg('تم شراء كارت تغيير الشخصية 🎭 اختار شخصيتك الجديدة'); } else setErrorMsg('محتاج 1200 💎'); setTimeout(()=>setErrorMsg(''),2500); }} className="btn-gold px-4 py-1.5 rounded-xl text-xs font-black mt-2">1200 💎</button>
+                    <p className="text-sm font-black text-yellow-300">🎭 كارت الريبورن Reborn</p>
+                    <p className="text-[10px] text-white/70 font-bold mt-1">ريبورن: تغيّر شخصيتك وتبدأ بيها، وبينقص 20 ليفل</p>
+                    <button onClick={() => { if (gems >= 500) { const ng=gems-500; setGems(ng); localStorage.setItem('catch_gems',ng); localStorage.removeItem('catch_char_locked'); const exp=parseInt(localStorage.getItem('catch_exp')||'0'); const cur=Math.floor(Math.sqrt(exp/250))+1; if(cur>20){const lvl=cur-20; localStorage.setItem('catch_exp',(lvl-1)*(lvl-1)*250);} setErrorMsg('تم الريبورن 🔥 اختار شخصيتك الجديدة، نقصت 20 ليفل'); } else setErrorMsg('محتاج 500 💎'); setTimeout(()=>setErrorMsg(''),2500); }} className="btn-gold px-4 py-1.5 rounded-xl text-xs font-black mt-2">1200 💎</button>
                   </div>
                                     <div className="bg-gradient-to-l from-cyan-900/80 to-black/60 border-2 border-cyan-400/60 rounded-2xl p-3 text-center mb-2">
                     <p className="text-sm font-black text-yellow-300">✏️ كارت تغيير الاسم</p>
@@ -5133,7 +5133,7 @@ function App() {
                       <span className="text-amber-300">⭐ {coins} عملة</span>
                       <span className="text-cyan-300">💎 {gems} جوهرة</span>
                     </div>
-                                        <button onClick={() => { const cards=parseInt(localStorage.getItem('catch_name_cards')||'0'); if(cards<1){setShowSettingsModal(false); setActiveTab('shop'); setShopSubtab('frames'); setErrorMsg('اشتري كارت تغيير الاسم من هنا بـ1200 💎'); setTimeout(()=>setErrorMsg(''),3000); return;} const nn=window.prompt('اكتب اسمك الجديد'); if(nn && nn.trim()){ localStorage.setItem('catch_name_cards',cards-1); localStorage.setItem('catch_name',nn.trim()); setPlayerName(nn.trim()); setErrorMsg('تم تغيير الاسم واتخصم كارت واحد ✏️'); setTimeout(()=>setErrorMsg(''),3000);} }} className="btn-gold w-full py-1.5 rounded-lg text-xs font-black">✏️ تغيير الاسم (بكارت من المتجر)</button>
+                                        <button onClick={async () => { const cards=parseInt(localStorage.getItem('catch_name_cards')||'0'); if(cards<1){setShowSettingsModal(false); setActiveTab('shop'); setShopSubtab('frames'); setErrorMsg('اشتري كارت تغيير الاسم من هنا بـ1200 💎'); setTimeout(()=>setErrorMsg(''),3000); return;} const nn=window.prompt('اكتب اسمك الجديد'); if(nn && nn.trim()){ try{ const r=await fetch('/api/check-name?name='+encodeURIComponent(nn.trim())); const d=await r.json(); if(d.taken){setErrorMsg('الاسم ده مستخدم في حساب موجود، اختار اسم تاني'); setTimeout(()=>setErrorMsg(''),3000); return;} }catch(e){}  localStorage.setItem('catch_name_cards',cards-1); localStorage.setItem('catch_name',nn.trim()); setPlayerName(nn.trim()); setErrorMsg('تم تغيير الاسم واتخصم كارت واحد ✏️'); setTimeout(()=>setErrorMsg(''),3000);} }} className="btn-gold w-full py-1.5 rounded-lg text-xs font-black">✏️ تغيير الاسم (بكارت من المتجر)</button>
 <div className="space-y-1.5 bg-black/40 p-2 rounded-xl border border-white/10">
                       <p className="text-[11px] font-black text-yellow-300">🔑 تغيير كلمة السر</p>
                       <input type="password" value={oldPassword} onChange={e => setOldPassword(e.target.value)} placeholder="كلمة السر الحالية" className="w-full bg-black/60 border border-white/20 rounded-lg px-2 py-1.5 text-xs text-white" />
@@ -5199,11 +5199,11 @@ function App() {
               </div>
 
               <div>
-                <label className="text-amber-200 text-xs font-bold mb-1 block">شخصيتك (تتغير بكارت تغيير الشخصية 1200 💎)</label>
+                <label className="text-amber-200 text-xs font-bold mb-1 block">شخصيتك (تتغير بكارت الريبورن Reborn 1200 💎)</label>
                 <div className="grid grid-cols-5 gap-1.5 max-h-40 overflow-y-auto p-1">
                   {CARTOON_AVATARS.map(a => (
                     <button key={a.id} onClick={() => {
-                      if (localStorage.getItem('catch_char_locked') && avatar !== a.image) { setErrorMsg('الشخصية مقفولة، التغيير بكارت تغيير الشخصية 1200 💎 من المتجر'); setTimeout(()=>setErrorMsg(''),2500); return; }
+                      if (localStorage.getItem('catch_char_locked') && avatar !== a.image) { setErrorMsg('الشخصية مقفولة، التغيير بكارت الريبورن Reborn 1200 💎 من المتجر'); setTimeout(()=>setErrorMsg(''),2500); return; }
                       setAvatar(a.image);
                       localStorage.setItem('catch_avatar', a.image);
                       localStorage.setItem('catch_char_locked','1');
