@@ -21,7 +21,7 @@ const MEME_STICKERS = [
 const CHARACTER_ACCESSORIES = {
   fan: [ {icon:'⚽',name:'كورة',level:2},{icon:'👟',name:'جزمة كورة',level:5},{icon:'🧢',name:'كاب',level:10},{icon:'🏆',name:'كاس',level:20} ],
   qahwagy: [ {icon:'🍵',name:'كوباية شاي',level:2},{icon:'🦯',name:'عكاز',level:5},{icon:'👳',name:'عمة',level:10},{icon:'🫖',name:'براد دهب',level:20} ],
-  saeedi: [ {icon:'🌴',name:'نخلة',level:2},{icon:'🐎',name:'حصان',level:5},{icon:'👳',name:'عمة صعيدي',level:10},{icon:'⚔️',name:'سيف',level:20} ],
+  saeedi: [ {icon:'🌴',name:'نخلة البلد',level:2},{icon:'🐎',name:'حصان أصيل',level:5},{icon:'👳',name:'عمة صعيدي',level:10},{icon:'🔫',name:'بندقية صعيدي',level:20} ],
   grandma: [ {icon:'🧶',name:'تريكو',level:2},{icon:'👓',name:'نضارة',level:5},{icon:'👜',name:'شنطة',level:10},{icon:'👑',name:'تاج الحاجة',level:20} ],
   pharaoh: [ {icon:'🔱',name:'صولجان',level:2},{icon:'🐍',name:'كوبرا',level:5},{icon:'☀️',name:'قرص الشمس',level:10},{icon:'👑',name:'تاج الفرعون',level:20} ],
   kid: [ {icon:'🐔',name:'فرخة',level:2},{icon:'🪀',name:'يويو',level:5},{icon:'🎒',name:'شنطة مدرسة',level:10},{icon:'🚀',name:'صاروخ',level:20} ],
@@ -5290,7 +5290,7 @@ function App() {
           );
         })()}
         {showAuthModal && (
-          <div className="fixed inset-0 z-[400] bg-black/90 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
+          <div className="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto">
             <div className="catch-auth-panel rounded-[28px] p-4 w-full max-w-sm max-h-[94vh] overflow-y-auto text-right space-y-2.5 relative pt-2 my-auto">
               
               {/* Mascot Peeking Over Top Frame */}
@@ -5613,13 +5613,13 @@ function App() {
         const charId = getCharIdFromAvatar(profilePlayer.avatar);
         const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
         const sq = (a) => { const unlocked = a && li.level >= a.level; return (
-          <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_14px_rgba(255,190,40,.7)]' : 'border-white/15 bg-black/50 opacity-60'}`}>
-            <span className="text-xl leading-none">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
+          <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_25px_rgba(255,190,40,1)] animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
+            <span className="text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
             <span className="text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
             {a && <span className="text-[7px] text-cyan-300 font-bold">Lv {a.level}</span>}
           </div> ); };
         return (
-        <div className="fixed inset-0 z-[400] flex items-center justify-center p-3 bg-black/80" onClick={() => setProfilePlayer(null)}>
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 bg-black/80" onClick={() => setProfilePlayer(null)}>
           <div className="w-full max-w-md rounded-[28px] p-4 text-center border-2 border-amber-400/70 shadow-[0_0_50px_rgba(255,190,40,.55)]" style={{background:'radial-gradient(circle at 50% 30%,#4a1470,#16062e 65%,#0d0318)',color:'#fff'}} onClick={e=>e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-black bg-amber-400 text-black rounded-full px-2 py-0.5">Lv {li.level}</span>
@@ -6770,13 +6770,13 @@ function App() {
         const charId = getCharIdFromAvatar(profilePlayer.avatar);
         const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
         const sq = (a) => { const unlocked = a && li.level >= a.level; return (
-          <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_14px_rgba(255,190,40,.7)]' : 'border-white/15 bg-black/50 opacity-60'}`}>
-            <span className="text-xl leading-none">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
+          <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_25px_rgba(255,190,40,1)] animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
+            <span className="text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
             <span className="text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
             {a && <span className="text-[7px] text-cyan-300 font-bold">Lv {a.level}</span>}
           </div> ); };
         return (
-        <div className="fixed inset-0 z-[400] flex items-center justify-center p-3 bg-black/80" onClick={() => setProfilePlayer(null)}>
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 bg-black/80" onClick={() => setProfilePlayer(null)}>
           <div className="w-full max-w-md rounded-[28px] p-4 text-center border-2 border-amber-400/70 shadow-[0_0_50px_rgba(255,190,40,.55)]" style={{background:'radial-gradient(circle at 50% 30%,#4a1470,#16062e 65%,#0d0318)',color:'#fff'}} onClick={e=>e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-black bg-amber-400 text-black rounded-full px-2 py-0.5">Lv {li.level}</span>
@@ -7046,7 +7046,7 @@ function App() {
           : (first?.name || '');
 
         return (
-          <div className="fixed inset-0 z-[400] bg-black/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+          <div className="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
             <div className="receipt-paper w-full max-w-sm max-h-[94vh] overflow-y-auto rounded-3xl p-4 shadow-2xl relative my-auto border-t-8 border-b-8 border-yellow-400 text-center font-cairo">
               
               {/* Receipt Header */}
