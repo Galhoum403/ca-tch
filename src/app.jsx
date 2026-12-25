@@ -112,7 +112,7 @@ const ACTION_INFO = {
 };
 
 // Red Action Cards that can be played at ANY time (even outside player's turn)
-const ANY_TIME_CARDS = [];
+const ANY_TIME_CARDS = ['msh_shaifak', 'mana3a', 'lef_w_erga3', 'kefaya_3leik', 'hat_enta', 'kdab'];
 
 // Comprehensive Card Superpowers & Strategy Guide
 const CARD_DETAILS_GUIDE = {
