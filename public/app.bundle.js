@@ -7329,7 +7329,7 @@ function App() {
     },
     className: "shrink-0 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-xl text-sm font-bold transition border border-white/10"
   }, s.emoji, " ", s.text))), isMyTurn && !me.hand.some(c => c.type === 'number') && /*#__PURE__*/React.createElement("div", {
-    className: "w-full px-4 pt-2.5 flex justify-center"
+    className: "w-full px-4 pt-2.5 flex justify-center relative z-[300]"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: () => socketRef.current.emit('draw_card'),
     className: "btn-gold px-6 py-2 rounded-2xl text-xs sm:text-sm font-black shadow-xl animate-bounce flex items-center gap-2 border-2 border-yellow-300"
