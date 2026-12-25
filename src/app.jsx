@@ -21,7 +21,7 @@ const MEME_STICKERS = [
 const CHARACTER_ACCESSORIES = {
   fan: [ {icon:'⚽',name:'كورة',level:1},{icon:'👟',name:'جزمة كورة',level:5},{icon:'🧢',name:'كاب',level:10},{icon:'🏆',name:'كاس',level:10} ],
   qahwagy: [ {icon:'🍵',name:'كوباية شاي',level:1},{icon:'🦯',name:'عكاز',level:5},{icon:'👳',name:'عمة',level:10},{icon:'🫖',name:'براد دهب',level:10} ],
-  saeedi: [ {icon:'🌴',name:'نخلة البلد',level:1},{icon:'🐎',name:'حصان أصيل',level:5},{icon:'👳',name:'عمة صعيدي',level:10},{icon:'🔫',name:'بندقية صعيدي',level:10} ],
+  saeedi: [ {icon:'👕',name:'جلباب صعيدي',level:1},{icon:'🐎',name:'حصان أصيل',level:5},{icon:'👳',name:'عمة صعيدي',level:10},{icon:'🔫',name:'بندقية صعيدي',level:10} ],
   grandma: [ {icon:'🧶',name:'تريكو',level:1},{icon:'👓',name:'نضارة',level:5},{icon:'👜',name:'شنطة',level:10},{icon:'👑',name:'تاج الحاجة',level:10} ],
   pharaoh: [ {icon:'🔱',name:'صولجان',level:1},{icon:'🐍',name:'كوبرا',level:5},{icon:'☀️',name:'قرص الشمس',level:10},{icon:'👑',name:'تاج الفرعون',level:10} ],
   kid: [ {icon:'🐔',name:'فرخة',level:1},{icon:'🪀',name:'يويو',level:5},{icon:'🎒',name:'شنطة مدرسة',level:10},{icon:'🚀',name:'صاروخ',level:10} ],
@@ -5438,7 +5438,7 @@ function App() {
         const charId = getCharIdFromAvatar(profilePlayer.avatar);
         const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
         const sq = (a) => { const unlocked = a && li.level >= a.level; return (
-          <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
+          <div key={a?a.name:Math.random()} className={`w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
             <span className="text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
             <span className="text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
             {a && <span className="text-[7px] text-cyan-300 font-bold">{a.level>=20?'Super':a.level>=10?'Elite':a.level>=5?'Unique':'Refined'} Lv{a.level}</span>}
@@ -5652,7 +5652,7 @@ function App() {
         const charId = getCharIdFromAvatar(profilePlayer.avatar);
         const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
         const sq = (a) => { const unlocked = a && li.level >= a.level; return (
-          <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
+          <div key={a?a.name:Math.random()} className={`w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
             <span className="text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
             <span className="text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
             {a && <span className="text-[7px] text-cyan-300 font-bold">{a.level>=20?'Super':a.level>=10?'Elite':a.level>=5?'Unique':'Refined'} Lv{a.level}</span>}
@@ -6809,7 +6809,7 @@ function App() {
         const charId = getCharIdFromAvatar(profilePlayer.avatar);
         const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
         const sq = (a) => { const unlocked = a && li.level >= a.level; return (
-          <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
+          <div key={a?a.name:Math.random()} className={`w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
             <span className="text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
             <span className="text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
             {a && <span className="text-[7px] text-cyan-300 font-bold">{a.level>=20?'Super':a.level>=10?'Elite':a.level>=5?'Unique':'Refined'} Lv{a.level}</span>}
