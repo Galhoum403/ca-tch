@@ -2498,48 +2498,19 @@ function handlePlayAction(room, player, card, extraData = {}, isChameleonSub = f
     }
 
     case 'hat_enta': {
-      // "هات انت" (Hat Enta) is a reactive interrupt card played when someone else is currently playing and has just successfully asked for a card (successCount > 0).
       const currentPlayer = room.players[room.currentIdx];
-      
-      if (pIdx === room.currentIdx) {
-        io.to(player.id).emit('error_message', '⚠️ كارت "هات انت" بيتلعب عشان توقف لاعب تاني بياخد كروت وتسرق منه الدور!');
-        player.hand.push(card);
-        room.discardPile.pop();
+      if (pIdx === room.currentIdx || !currentPlayer || currentPlayer.hand.length===0) {
+        io.to(player.id).emit('error_message', '⚠️ كارت "هات انت" بيتلعب بره دورك عشان تعكس الطلب وتاخد انت!');
+        player.hand.push(card); room.discardPile.pop();
         room.lastPlayedCard = room.discardPile[room.discardPile.length - 1] || null;
         return;
       }
-
-      if (currentPlayer && currentPlayer.successCount > 0) {
-        room.logs.push(`✋ هات انت! ${player.name} قاطع دور ${currentPlayer.name} وسرق الدور لنفسه!`);
-        broadcastActionAnnouncement(room, {
-          cardType: 'hat_enta',
-          title: '✋ هـــــات انـــــت!',
-          actorName: player.name,
-          actorAvatar: player.avatar,
-          targetName: currentPlayer.name,
-          targetAvatar: currentPlayer.avatar,
-          desc: `${player.name} رمى كارت "هات انت"! وقف ${currentPlayer.name} بعد ما طلب رقم، وسرق الدور وبقى دوره هو!`,
-          sound: 'impact',
-          duration: 4000
-        });
-
-        // Steal the turn
-        if (room.turnTimerInterval) clearInterval(room.turnTimerInterval);
-        room.currentIdx = pIdx;
-        const newCurrent = room.players[room.currentIdx];
-        newCurrent.successCount = 0; // reset
-        
-        startTurnTimer(room);
-        broadcastRoomState(room);
-        if (newCurrent.isBot) scheduleBotTurn(room);
-        return;
-      } else {
-        io.to(player.id).emit('error_message', '⚠️ لازم اللاعب اللي عليه الدور يكون طلب رقم ونجح عشان تقدر توقفه بكارت "هات انت"!');
-        player.hand.push(card);
-        room.discardPile.pop();
-        room.lastPlayedCard = room.discardPile[room.discardPile.length - 1] || null;
-        return;
-      }
+      const taken = currentPlayer.hand.splice(Math.floor(Math.random()*currentPlayer.hand.length),1)[0];
+      player.hand.push(taken);
+      room.logs.push(`✋ هات انت! ${player.name} عكس الطلب وخد كارت من ${currentPlayer.name} والدور مكمل عادي.`);
+      broadcastActionAnnouncement(room,{cardType:'hat_enta',title:'✋ هات انت!',actorName:player.name,actorAvatar:player.avatar,targetName:currentPlayer.name,targetAvatar:currentPlayer.avatar,desc:`${player.name} عكس الطلب وخد كارت، والدور مكمل عادي.`,sound:'impact',duration:2000});
+      broadcastRoomState(room);
+      return;
     }
 
     default: {
@@ -3374,7 +3345,7 @@ function registerSocketHandlers(socket) {
     const card = player.hand.find(c => c.id === cardId);
     if (!card || card.type === 'number') return;
 
-    const ANY_TIME_CARDS = ['msh_shaifak', 'mana3a', 'lef_w_erga3', 'kefaya_3leik', 'hat_enta'];
+    const ANY_TIME_CARDS = ['msh_shaifak', 'mana3a', 'lef_w_erga3', 'kefaya_3leik', 'hat_enta', 'kdab'];
     const isAnyTime = ANY_TIME_CARDS.includes(card.type);
 
     if (pIdx !== room.currentIdx && !isAnyTime) {
