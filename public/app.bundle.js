@@ -74,8 +74,8 @@ const CHARACTER_ACCESSORIES = {
     level: 10
   }],
   saeedi: [{
-    icon: '🌴',
-    name: 'نخلة البلد',
+    icon: '👕',
+    name: 'جلباب صعيدي',
     level: 1
   }, {
     icon: '🐎',
@@ -6142,15 +6142,12 @@ function App() {
     }, "✕")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
       className: "text-amber-200 text-xs font-bold mb-1 block"
     }, "اسم اللاعب"), /*#__PURE__*/React.createElement("input", {
-      className: "w-full bg-black/70 border-2 border-amber-500/40 rounded-2xl px-4 py-2 text-white text-base font-bold placeholder-amber-200/40 focus:border-yellow-400 focus:outline-none transition",
-      placeholder: "اكتب اسمك...",
-      maxLength: 14,
-      value: playerName,
-      onChange: e => {
-        setPlayerName(e.target.value);
-        localStorage.setItem('catch_name', e.target.value);
-      }
-    })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
+      readOnly: true,
+      className: "w-full bg-black/70 border-2 border-amber-500/40 rounded-2xl px-4 py-2 text-white text-base font-bold opacity-80",
+      value: playerName
+    }), /*#__PURE__*/React.createElement("p", {
+      className: "text-[10px] text-amber-200/70 font-bold mt-1"
+    }, "تغيير الاسم بكارت تغيير الاسم من المتجر، من الإعدادات")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
       className: "text-amber-200 text-xs font-bold mb-1 block"
     }, "شخصيتك (تتغير بكارت تغيير الشخصية 1200 💎)"), /*#__PURE__*/React.createElement("div", {
       className: "grid grid-cols-5 gap-1.5 max-h-40 overflow-y-auto p-1"
@@ -6385,7 +6382,7 @@ function App() {
         const unlocked = a && li.level >= a.level;
         return /*#__PURE__*/React.createElement("div", {
           key: a ? a.name : Math.random(),
-          className: `w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`
+          className: `w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`
         }, /*#__PURE__*/React.createElement("span", {
           className: "text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]"
         }, a ? unlocked ? a.icon : '🔒' : '➕'), /*#__PURE__*/React.createElement("span", {
@@ -6605,7 +6602,7 @@ function App() {
         const unlocked = a && li.level >= a.level;
         return /*#__PURE__*/React.createElement("div", {
           key: a ? a.name : Math.random(),
-          className: `w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`
+          className: `w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`
         }, /*#__PURE__*/React.createElement("span", {
           className: "text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]"
         }, a ? unlocked ? a.icon : '🔒' : '➕'), /*#__PURE__*/React.createElement("span", {
@@ -7743,7 +7740,7 @@ function App() {
       const unlocked = a && li.level >= a.level;
       return /*#__PURE__*/React.createElement("div", {
         key: a ? a.name : Math.random(),
-        className: `w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`
+        className: `w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`
       }, /*#__PURE__*/React.createElement("span", {
         className: "text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]"
       }, a ? unlocked ? a.icon : '🔒' : '➕'), /*#__PURE__*/React.createElement("span", {
