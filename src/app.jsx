@@ -19,16 +19,16 @@ const MEME_STICKERS = [
 
 
 const CHARACTER_ACCESSORIES = {
-  fan: [ {icon:'⚽',name:'كورة',level:2},{icon:'👟',name:'جزمة كورة',level:5},{icon:'🧢',name:'كاب',level:10},{icon:'🏆',name:'كاس',level:20} ],
-  qahwagy: [ {icon:'🍵',name:'كوباية شاي',level:2},{icon:'🦯',name:'عكاز',level:5},{icon:'👳',name:'عمة',level:10},{icon:'🫖',name:'براد دهب',level:20} ],
-  saeedi: [ {icon:'🌴',name:'نخلة البلد',level:2},{icon:'🐎',name:'حصان أصيل',level:5},{icon:'👳',name:'عمة صعيدي',level:10},{icon:'🔫',name:'بندقية صعيدي',level:20} ],
-  grandma: [ {icon:'🧶',name:'تريكو',level:2},{icon:'👓',name:'نضارة',level:5},{icon:'👜',name:'شنطة',level:10},{icon:'👑',name:'تاج الحاجة',level:20} ],
-  pharaoh: [ {icon:'🔱',name:'صولجان',level:2},{icon:'🐍',name:'كوبرا',level:5},{icon:'☀️',name:'قرص الشمس',level:10},{icon:'👑',name:'تاج الفرعون',level:20} ],
-  kid: [ {icon:'🐔',name:'فرخة',level:2},{icon:'🪀',name:'يويو',level:5},{icon:'🎒',name:'شنطة مدرسة',level:10},{icon:'🚀',name:'صاروخ',level:20} ],
-  nubian: [ {icon:'🥁',name:'طبلة',level:2},{icon:'🎨',name:'ألوان نوبية',level:5},{icon:'⛵',name:'مركب نيل',level:10},{icon:'🌟',name:'نجمة النوبة',level:20} ],
-  fisherman: [ {icon:'🎣',name:'صنارة',level:2},{icon:'🐟',name:'سمكة',level:5},{icon:'⚓',name:'مرساة',level:10},{icon:'🚢',name:'سفينة',level:20} ],
-  girl: [ {icon:'🎀',name:'فيونكة',level:2},{icon:'🧸',name:'دبدوب',level:5},{icon:'🌸',name:'وردة',level:10},{icon:'💎',name:'ألماسة',level:20} ],
-  chameleon: [ {icon:'🌿',name:'ورقة شجر',level:2},{icon:'🦎',name:'حرباية صغيرة',level:5},{icon:'🌈',name:'قوس قزح',level:10},{icon:'👑',name:'تاج الحرباية',level:20} ],
+  fan: [ {icon:'⚽',name:'كورة',level:1},{icon:'👟',name:'جزمة كورة',level:5},{icon:'🧢',name:'كاب',level:10},{icon:'🏆',name:'كاس',level:10} ],
+  qahwagy: [ {icon:'🍵',name:'كوباية شاي',level:1},{icon:'🦯',name:'عكاز',level:5},{icon:'👳',name:'عمة',level:10},{icon:'🫖',name:'براد دهب',level:10} ],
+  saeedi: [ {icon:'🌴',name:'نخلة البلد',level:1},{icon:'🐎',name:'حصان أصيل',level:5},{icon:'👳',name:'عمة صعيدي',level:10},{icon:'🔫',name:'بندقية صعيدي',level:10} ],
+  grandma: [ {icon:'🧶',name:'تريكو',level:1},{icon:'👓',name:'نضارة',level:5},{icon:'👜',name:'شنطة',level:10},{icon:'👑',name:'تاج الحاجة',level:10} ],
+  pharaoh: [ {icon:'🔱',name:'صولجان',level:1},{icon:'🐍',name:'كوبرا',level:5},{icon:'☀️',name:'قرص الشمس',level:10},{icon:'👑',name:'تاج الفرعون',level:10} ],
+  kid: [ {icon:'🐔',name:'فرخة',level:1},{icon:'🪀',name:'يويو',level:5},{icon:'🎒',name:'شنطة مدرسة',level:10},{icon:'🚀',name:'صاروخ',level:10} ],
+  nubian: [ {icon:'🥁',name:'طبلة',level:1},{icon:'🎨',name:'ألوان نوبية',level:5},{icon:'⛵',name:'مركب نيل',level:10},{icon:'🌟',name:'نجمة النوبة',level:10} ],
+  fisherman: [ {icon:'🎣',name:'صنارة',level:1},{icon:'🐟',name:'سمكة',level:5},{icon:'⚓',name:'مرساة',level:10},{icon:'🚢',name:'سفينة',level:10} ],
+  girl: [ {icon:'🎀',name:'فيونكة',level:1},{icon:'🧸',name:'دبدوب',level:5},{icon:'🌸',name:'وردة',level:10},{icon:'💎',name:'ألماسة',level:10} ],
+  chameleon: [ {icon:'🌿',name:'ورقة شجر',level:1},{icon:'🦎',name:'حرباية صغيرة',level:5},{icon:'🌈',name:'قوس قزح',level:10},{icon:'👑',name:'تاج الحرباية',level:10} ],
 };
 const getCharIdFromAvatar = (av) => { const m = typeof av==='string' && av.match(/avatars\/(\w+)\.png/); return m ? m[1] : null; };
 
@@ -5613,7 +5613,7 @@ function App() {
         const charId = getCharIdFromAvatar(profilePlayer.avatar);
         const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
         const sq = (a) => { const unlocked = a && li.level >= a.level; return (
-          <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_25px_rgba(255,190,40,1)] animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
+          <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
             <span className="text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
             <span className="text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
             {a && <span className="text-[7px] text-cyan-300 font-bold">Lv {a.level}</span>}
@@ -6770,7 +6770,7 @@ function App() {
         const charId = getCharIdFromAvatar(profilePlayer.avatar);
         const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
         const sq = (a) => { const unlocked = a && li.level >= a.level; return (
-          <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_25px_rgba(255,190,40,1)] animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
+          <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
             <span className="text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
             <span className="text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
             {a && <span className="text-[7px] text-cyan-300 font-bold">Lv {a.level}</span>}
