@@ -96,6 +96,7 @@ describe('Game Engine Correctness & Anti-Exploit Tests', () => {
     assert.ok(!room.winnerIds.includes(p2.id));
 
     engine.clearRoomTimers(room);
+    await db.flush();
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
@@ -119,11 +120,14 @@ describe('Game Engine Correctness & Anti-Exploit Tests', () => {
 
     // Wait briefly for async reward write and confirm 0 coin/gem farming in bot training!
     await new Promise(r => setTimeout(r, 80));
+    await db.flush();
     const after = await db.getUserById(user.id);
     assert.equal(after.coins, 500);
     assert.equal(after.gems, 10);
     assert.equal(after.exp, 15);
 
+    engine.clearRoomTimers(room);
+    await db.flush();
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 });
