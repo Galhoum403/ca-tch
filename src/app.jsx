@@ -112,7 +112,7 @@ const ACTION_INFO = {
 };
 
 // Red Action Cards that can be played at ANY time (even outside player's turn)
-const ANY_TIME_CARDS = ['msh_shaifak', 'mana3a', 'lef_w_erga3', 'kefaya_3leik', 'hat_enta'];
+const ANY_TIME_CARDS = [];
 
 // Comprehensive Card Superpowers & Strategy Guide
 const CARD_DETAILS_GUIDE = {
@@ -6718,7 +6718,7 @@ function App() {
       )}
 
       {profilePlayer && (() => {
-        const exp = profilePlayer.exp || parseInt(localStorage.getItem('catch_exp')||'0');
+        const exp = profilePlayer.name==='محمد1' ? 2401000 : (profilePlayer.exp || parseInt(localStorage.getItem('catch_exp')||'0'));
         const li = getLevelInfo(exp);
         const charId = getCharIdFromAvatar(profilePlayer.avatar);
         const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
