@@ -1,0 +1,421 @@
+const express = require('express');
+const path = require('path');
+const fs = require('fs');
+const http = require('http');
+const { Server } = require('socket.io');
+const helmet = require('helmet');
+
+const config = require('./config');
+const catalog = require('../shared/catalog');
+const adminAuth = require('./admin');
+const { GameEngine } = require('./game/engine');
+const { createRealtime } = require('./realtime');
+
+function createRateLimiter({ max, windowMs }) {
+  const buckets = new Map();
+  const cleanup = setInterval(() => {
+    const now = Date.now();
+    for (const [k, list] of buckets.entries()) {
+      const alive = list.filter(t => now - t < windowMs);
+      if (!alive.length) buckets.delete(k);
+      else buckets.set(k, alive);
+    }
+  }, 5 * 60 * 1000);
+  if (cleanup.unref) cleanup.unref();
+
+  return (req, res, next) => {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const key = `${ip}:${req.baseUrl}${req.path}`;
+    const now = Date.now();
+    const list = (buckets.get(key) || []).filter(t => now - t < windowMs);
+    if (list.length >= max) {
+      return res.status(429).json({ success: false, error: 'محاولات كتير، استنى شوية وحاول تاني.' });
+    }
+    list.push(now);
+    buckets.set(key, list);
+    next();
+  };
+}
+
+function extractBearer(req) {
+  const h = req.headers.authorization || '';
+  if (/^Bearer\s+/i.test(h)) return h.replace(/^Bearer\s+/i, '').trim();
+  return '';
+}
+
+function createServerApp({ db }) {
+  const app = express();
+  const server = http.createServer(app);
+  const io = new Server(server, {
+    cors: { origin: config.ALLOWED_ORIGINS, credentials: true },
+    maxHttpBufferSize: 1e5
+  });
+
+  let realtime;
+  const engine = new GameEngine({
+    db,
+    emitToRoom: (code, ev, data) => realtime.emitToRoom(code, ev, data),
+    emitToPlayer: (id, ev, data) => realtime.emitToPlayer(id, ev, data),
+    broadcastRoomState: (room) => realtime.broadcastRoomState(room),
+    onUserUpdated: (uid, user) => {
+      realtime.emitToUser(uid, 'user_updated', user);
+      realtime.syncUpdatedUserToRoom(user);
+    }
+  });
+  realtime = createRealtime({ io, server, db, engine });
+
+  // Correct client IP behind Railway reverse proxy!
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+  app.use(helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+    referrerPolicy: { policy: 'no-referrer' }
+  }));
+  app.use(express.json({ limit: '100kb' }));
+
+  // Auth middleware helper
+  async function requireAuth(req, res, next) {
+    try {
+      const token = extractBearer(req);
+      if (!token) return res.status(401).json({ success: false, error: 'يجب تسجيل الدخول أولاً' });
+      const user = await db.getUserByToken(token);
+      if (!user) return res.status(401).json({ success: false, error: 'انتهت جلستك أو تم تسجيل الدخول من جهاز آخر' });
+      req.user = user;
+      req.token = token;
+      next();
+    } catch (err) {
+      res.status(500).json({ success: false, error: 'خطأ في التحقق من الجلسة' });
+    }
+  }
+
+  // CORS for API calls from Capacitor native shell
+  app.use('/api', (req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && config.ALLOWED_ORIGINS.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-admin-key');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+    }
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+  });
+
+  // Rate limiters
+  const authLimiter = createRateLimiter({ max: 15, windowMs: 15 * 60 * 1000 });
+  const registerLimiter = createRateLimiter({ max: 10, windowMs: 60 * 60 * 1000 });
+  const nameCheckLimiter = createRateLimiter({ max: 30, windowMs: 60 * 1000 });
+  const adminLimiter = createRateLimiter({ max: 40, windowMs: 15 * 60 * 1000 });
+
+  // Health & Config
+  app.get('/health', (req, res) => res.status(200).send('OK'));
+  app.get('/api/catalog', (req, res) => res.json({ success: true, catalog: catalog.getPublicCatalog() }));
+  app.get('/api/ice-servers', (req, res) => res.json({ success: true, iceServers: config.ICE_SERVERS, hasTurn: config.HAS_TURN }));
+
+  // Latest Android APK redirect (prevents stale bundled APKs inside public/)
+  app.get(['/catch.apk', '/catch-live.apk'], (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.redirect(302, config.APK_DOWNLOAD_URL);
+  });
+
+  // Explicitly block any legacy /admin.html probes
+  app.use((req, res, next) => {
+    if (req.path.toLowerCase() === '/admin.html') return res.status(404).send('Not Found');
+    next();
+  });
+
+  // --- AUTH ---
+  app.post('/api/register', registerLimiter, async (req, res) => {
+    try {
+      const { username, password } = req.body || {};
+      const result = await db.registerUser(username, password);
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/login', authLimiter, async (req, res) => {
+    try {
+      const { username, password } = req.body || {};
+      const result = await db.loginUser(username, password);
+      realtime.kickUser(result.user.id, { reason: 'multiple_logins' });
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/logout', requireAuth, async (req, res) => {
+    await db.logoutToken(req.token);
+    res.json({ success: true });
+  });
+
+  app.get('/api/me', requireAuth, (req, res) => {
+    res.json({ success: true, user: req.user });
+  });
+
+  app.get('/api/check-name', nameCheckLimiter, async (req, res) => {
+    const taken = await db.isUsernameTaken(req.query.name || '');
+    res.json({ taken });
+  });
+
+  app.post('/api/change-password', authLimiter, requireAuth, async (req, res) => {
+    try {
+      await db.changePassword(req.user.id, req.body?.oldPassword, req.body?.newPassword, req.token);
+      res.json({ success: true });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/auth/recover', authLimiter, async (req, res) => {
+    try {
+      const { username, recoveryCode, newPassword } = req.body || {};
+      const result = await db.recoverAccountWithCode(username, recoveryCode, newPassword);
+      realtime.kickUser(result.user.id, { reason: 'password_reset' });
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/auth/recovery-codes/regenerate', authLimiter, requireAuth, async (req, res) => {
+    try {
+      const result = await db.regenerateRecoveryCodes(req.user.id, req.body?.password);
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  // --- AUTHORITATIVE ECONOMY ---
+  app.post('/api/shop/buy', requireAuth, async (req, res) => {
+    try {
+      const { type, itemId } = req.body || {};
+      const result = await db.purchaseItem(req.user.id, type, itemId);
+      realtime.syncUpdatedUserToRoom(result.user);
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/account/equip', requireAuth, async (req, res) => {
+    try {
+      const { type, itemId } = req.body || {};
+      const user = await db.equipItem(req.user.id, type, itemId);
+      realtime.syncUpdatedUserToRoom(user);
+      res.json({ success: true, user });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/account/rename', requireAuth, async (req, res) => {
+    try {
+      const user = await db.renameUserWithCard(req.user.id, req.body?.newName);
+      realtime.syncUpdatedUserToRoom(user);
+      res.json({ success: true, user });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  // Public profile (never exposes wallet!)
+  app.get('/api/profile/:userId', async (req, res) => {
+    const profile = await db.getPublicProfile(req.params.userId);
+    if (!profile) return res.status(404).json({ success: false, error: 'اللاعب غير موجود' });
+    res.json({ success: true, profile });
+  });
+
+  // Quests, Wheel & Streak (Auth strictly required — no guest exploits!)
+  app.post('/api/quests/claim', requireAuth, async (req, res) => {
+    try {
+      const result = await db.claimQuest(req.user.id, req.body?.questId);
+      realtime.syncUpdatedUserToRoom(result.user);
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/wheel/spin', requireAuth, async (req, res) => {
+    try {
+      const result = await db.spinLuckyWheel(req.user.id);
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.get('/api/streak', requireAuth, async (req, res) => {
+    const info = await db.getStreakInfo(req.user.id);
+    res.json({ success: true, info });
+  });
+
+  app.post('/api/streak/claim', requireAuth, async (req, res) => {
+    try {
+      const result = await db.claimLoginStreak(req.user.id);
+      realtime.syncUpdatedUserToRoom(result.user);
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  // Disable old vulnerable endpoints permanently
+  app.all(['/api/customization', '/api/claim-quest', '/api/spin-wheel', '/api/claim-streak', '/api/streak-info'], (req, res) => {
+    res.status(410).json({ success: false, error: 'تم تحديث السيرفر إلى الإصدار v3 — يرجى تحديث اللعبة.' });
+  });
+
+  // --- SOCIAL & LEADERBOARD ---
+  app.get('/api/friends', requireAuth, async (req, res) => {
+    const data = await db.getFriendsData(req.user.id);
+    data.friends = data.friends.map(f => ({ ...f, isOnline: realtime.isUserOnline(f.id) }));
+    res.json({ success: true, ...data });
+  });
+
+  app.post('/api/friends/request', requireAuth, async (req, res) => {
+    try {
+      const result = await db.sendFriendRequest(req.user.id, req.body?.target);
+      realtime.emitToUser(result.targetId, 'friend_request_received', {
+        fromId: req.user.id, fromUsername: req.user.username, fromAvatar: req.user.avatar
+      });
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/friends/respond', requireAuth, async (req, res) => {
+    try {
+      const result = await db.respondFriendRequest(req.user.id, req.body?.requesterId, req.body?.action);
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/friends/remove', requireAuth, async (req, res) => {
+    await db.removeFriend(req.user.id, req.body?.friendId);
+    res.json({ success: true });
+  });
+
+  app.get('/api/leaderboard', async (req, res) => {
+    const sort = req.query.sort === 'level' ? 'level' : 'wins';
+    const list = await db.getLeaderboard(sort);
+    res.json({ success: true, list });
+  });
+
+  // --- ADMIN ---
+  app.post('/api/admin/login', adminLimiter, (req, res) => {
+    const result = adminAuth.createAdminSession(req.body?.password);
+    if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+    res.json({ success: true, token: result.token, expiresInMs: result.expiresInMs });
+  });
+
+  app.post('/api/admin/logout', adminAuth.requireAdminAuth, (req, res) => {
+    adminAuth.revokeAdminSession(req.adminSessionToken);
+    res.json({ success: true });
+  });
+
+  app.get('/api/admin/stats', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
+    const stats = await db.getServerStats();
+    const rooms = Array.from(engine.rooms.values()).map(r => ({
+      code: r.code, status: r.status, tier: r.tier, playerCount: r.players.length, maxPlayers: r.maxPlayers,
+      players: r.players.map(p => ({ name: p.name, isBot: p.isBot }))
+    }));
+    res.json({ success: true, stats: { ...stats, activeRooms: rooms.length, connectedSockets: io.engine.clientsCount }, rooms });
+  });
+
+  app.get('/api/admin/players', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
+    const players = await db.getAllPlayersForAdmin(req.query.search || '');
+    res.json({ success: true, players });
+  });
+
+  app.post('/api/admin/update-balance', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
+    try {
+      const user = await db.adminUpdateBalance(req.body?.userId, req.body?.coins, req.body?.gems);
+      if (!user) return res.status(404).json({ success: false, error: 'اللاعب غير موجود' });
+      realtime.emitToUser(user.id, 'user_updated', user);
+      res.json({ success: true, user });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/admin/grant-pack', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
+    try {
+      const user = await db.adminGrantPack(req.body?.userId, req.body || {});
+      if (!user) return res.status(404).json({ success: false, error: 'اللاعب غير موجود' });
+      realtime.emitToUser(user.id, 'user_updated', user);
+      res.json({ success: true, user });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/admin/ban', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
+    const { userId, isBanned } = req.body || {};
+    await db.setPlayerBan(userId, isBanned);
+    if (isBanned) realtime.kickUser(userId, { reason: 'banned', message: 'تم حظر حسابك من قِبل الإدارة!' });
+    res.json({ success: true, isBanned: Boolean(isBanned) });
+  });
+
+  app.post('/api/admin/reset-password', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
+    try {
+      const ok = await db.adminResetPassword(req.body?.userId, req.body?.newPassword);
+      if (!ok) return res.status(404).json({ success: false, error: 'اللاعب غير موجود' });
+      realtime.kickUser(req.body?.userId, { reason: 'password_reset', message: 'تم إعادة تعيين كلمة المرور من الإدارة.' });
+      res.json({ success: true });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.get('/api/admin/backup', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
+    const snap = await db.exportBackupSnapshot();
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(snap);
+  });
+
+  // Hidden Admin Panel Route (served strictly from server/views/admin.html outside static dir!)
+  if (config.ADMIN_PATH) {
+    app.get(config.ADMIN_PATH, (req, res) => {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.sendFile(path.join(__dirname, 'views', 'admin.html'));
+    });
+  }
+
+  // Static frontend (prefer compiled Vite output in dist/, fallback to public/)
+  const distDir = path.join(__dirname, '..', 'dist');
+  const publicDir = path.join(__dirname, '..', 'public');
+  const staticRoot = fs.existsSync(path.join(distDir, 'index.html')) ? distDir : publicDir;
+
+  app.use('/stickers', express.static(path.join(publicDir, 'stickers'), { maxAge: '30d', immutable: true }));
+  app.use('/avatars', express.static(path.join(publicDir, 'avatars'), { maxAge: '30d', immutable: true }));
+  app.use('/cards', express.static(path.join(publicDir, 'cards'), { maxAge: '30d', immutable: true }));
+
+  app.use(express.static(staticRoot, {
+    setHeaders(res, filePath) {
+      if (filePath.endsWith('.html') || filePath.endsWith('sw.js')) {
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      } else if (/\/assets\/.+-[a-f0-9_-]{6,}\.(js|css)$/i.test(filePath.replace(/\\/g, '/'))) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+    }
+  }));
+
+  app.get('*', (req, res) => {
+    if (req.path.startsWith('/api/')) return res.status(404).json({ success: false, error: 'Not Found' });
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.sendFile(path.join(staticRoot, 'index.html'));
+  });
+
+  return { app, server, io, engine, realtime };
+}
+
+module.exports = { createServerApp };

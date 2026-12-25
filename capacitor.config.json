@@ -1,12 +1,12 @@
 {
   "appId": "com.catchgame.vip",
   "appName": "CATCH",
-  "webDir": "public",
+  "webDir": "dist",
   "server": {
     "url": "https://ca-tch-production.up.railway.app",
-    "cleartext": true,
+    "cleartext": false,
     "allowNavigation": [
-      "*"
+      "ca-tch-production.up.railway.app"
     ]
   },
   "plugins": {

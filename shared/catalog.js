@@ -1,0 +1,414 @@
+/**
+ * CATCH v3 — Single Source of Truth Catalog
+ * Shared by Server (authoritative validation/pricing/rewards) and Client (UI display).
+ * Never trust prices, rewards, ownership, or levels sent from the client.
+ */
+
+const EGYPT_TIMEZONE = 'Africa/Cairo';
+
+function getCairoDateStr(date = new Date()) {
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: EGYPT_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  });
+  return fmt.format(date); // YYYY-MM-DD in Africa/Cairo
+}
+
+function getCairoYesterdayStr(date = new Date()) {
+  return getCairoDateStr(new Date(date.getTime() - 86400000));
+}
+
+// --- LEVEL & EXP SYSTEM ---
+const LEVEL_TITLES = ['مبتدئ', 'لاعب', 'محترف', 'خبير', 'أسطورة', 'ملك كاتش'];
+
+const EXP_REWARDS = {
+  casualWin: 100,
+  casualLoss: 25,
+  proWin: 160,
+  proLoss: 40,
+  legendWin: 260,
+  legendLoss: 65,
+  botTraining: 15,
+  botTrainingDailyCap: 5,
+  completedSet: 20,
+  successfulKdab: 15,
+  dailyQuest: 30,
+  dailyStreak: 10
+};
+
+function getExpForLevel(level) {
+  const l = Math.max(1, Math.floor(level));
+  return (l - 1) * (l - 1) * 250;
+}
+
+function getLevelInfo(rawExp) {
+  const exp = Math.max(0, Math.floor(Number(rawExp) || 0));
+  const level = Math.floor(Math.sqrt(exp / 250)) + 1;
+  const curBase = getExpForLevel(level);
+  const nextBase = getExpForLevel(level + 1);
+  const expIntoLevel = exp - curBase;
+  const expForNextLevel = Math.max(1, nextBase - curBase);
+  const expRemaining = Math.max(0, nextBase - exp);
+  const pct = Math.min(100, Math.max(0, Math.round((expIntoLevel / expForNextLevel) * 100)));
+  const title = LEVEL_TITLES[Math.min(LEVEL_TITLES.length - 1, Math.floor((level - 1) / 5))];
+  return {
+    exp,
+    level,
+    title,
+    curBase,
+    nextBase,
+    expIntoLevel,
+    expForNextLevel,
+    expRemaining,
+    pct
+  };
+}
+
+function getVipRank(gamesWon) {
+  const wins = Number(gamesWon) || 0;
+  if (wins >= 25) return 'أسطورة VIP';
+  if (wins >= 12) return 'دايموند VIP';
+  if (wins >= 6) return 'كابتن ذهبي';
+  if (wins >= 3) return 'صائد فضي';
+  return 'مبتدئ برونزي';
+}
+
+// --- CARTOON AVATARS (Only real assets inside /public/avatars/) ---
+const AVATARS = [
+  { id: 'saeedi', name: 'الحاج فزّاع', nameEn: 'Hajj Fazzaa', image: '/avatars/saeedi.png', desc: 'صعيدي ما بيخسرش', cost: 0, free: true },
+  { id: 'kid', name: 'سيد فرخة', nameEn: 'Sayed Farkha', image: '/avatars/kid.png', desc: 'سرعة وجرأة', cost: 0, free: true },
+  { id: 'qahwagy', name: 'عم عبده القهوجي', nameEn: 'Am Abdo', image: '/avatars/qahwagy.png', desc: 'شايه مظبوط ولعبه أظبط', cost: 20, free: false },
+  { id: 'fan', name: 'كابتن حمادة', nameEn: 'Captain Hamada', image: '/avatars/fan.png', desc: 'مشجع ما بيهداش', cost: 20, free: false },
+  { id: 'grandma', name: 'الحاجة أم حسن', nameEn: 'Om Hassan', image: '/avatars/grandma.png', desc: 'هدوء يقفل لمّات', cost: 20, free: false },
+  { id: 'nubian', name: 'عم حسن النوبي', nameEn: 'Am Hassan', image: '/avatars/nubian.png', desc: 'ضحكته بتخوف الخصم', cost: 20, free: false },
+  { id: 'fisherman', name: 'ريّس بحري', nameEn: 'Rayes Bahry', image: '/avatars/fisherman.png', desc: 'صياد كروت من إسكندرية', cost: 20, free: false },
+  { id: 'girl', name: 'البنوتة لولو', nameEn: 'Lolo', image: '/avatars/girl.png', desc: 'كيوت بس بتكسب', cost: 20, free: false },
+  { id: 'pharaoh', name: 'الملك رمسيس', nameEn: 'King Ramses', image: '/avatars/pharaoh.png', desc: 'فرعون الطاولة', cost: 50, free: false },
+  { id: 'chameleon', name: 'الحرباية', nameEn: 'Chameleon', image: '/avatars/chameleon.png', desc: 'بيتلون على حسب اللعب', cost: 50, free: false }
+];
+
+const DEFAULT_UNLOCKED_AVATARS = AVATARS.filter(a => a.free).map(a => a.id);
+
+// --- CHARACTER ACCESSORIES (Reachable milestones: Lv1 Refined, Lv5 Unique, Lv10 Elite, Lv20 Super) ---
+const ACCESSORY_TIERS = {
+  1: { key: 'refined', label: 'Refined', labelAr: 'مميّز', color: '#34d399', border: 'rgba(52,211,153,0.85)', glow: '0 0 14px rgba(52,211,153,0.55)', bg: 'linear-gradient(145deg, rgba(6,78,59,0.85), rgba(6,40,34,0.92))' },
+  5: { key: 'unique', label: 'Unique', labelAr: 'نادر', color: '#38bdf8', border: 'rgba(56,189,248,0.9)', glow: '0 0 16px rgba(56,189,248,0.65)', bg: 'linear-gradient(145deg, rgba(12,74,110,0.85), rgba(8,47,73,0.92))' },
+  10: { key: 'elite', label: 'Elite', labelAr: 'نخبة', color: '#c084fc', border: 'rgba(192,132,252,0.92)', glow: '0 0 18px rgba(192,132,252,0.72)', bg: 'linear-gradient(145deg, rgba(88,28,135,0.88), rgba(46,16,101,0.94))' },
+  20: { key: 'super', label: 'Super', labelAr: 'أسطوري', color: '#fbbf24', border: 'rgba(251,191,36,0.98)', glow: '0 0 22px rgba(251,191,36,0.85)', bg: 'linear-gradient(145deg, rgba(146,64,14,0.9), rgba(69,26,3,0.95))' }
+};
+
+const CHARACTER_ACCESSORIES = {
+  fan: [
+    { id: 'fan_ball', icon: '⚽', name: 'كورة', level: 1 },
+    { id: 'fan_boots', icon: '👟', name: 'جزمة كورة', level: 5 },
+    { id: 'fan_cap', icon: '🧢', name: 'كاب', level: 10 },
+    { id: 'fan_cup', icon: '🏆', name: 'كأس البطولة', level: 20 }
+  ],
+  qahwagy: [
+    { id: 'qah_tea', icon: '🍵', name: 'كوباية شاي', level: 1 },
+    { id: 'qah_cane', icon: '🦯', name: 'عكاز أصيل', level: 5 },
+    { id: 'qah_turban', icon: '👳', name: 'عمّة المعلّم', level: 10 },
+    { id: 'qah_pot', icon: '🫖', name: 'براد دهب', level: 20 }
+  ],
+  saeedi: [
+    { id: 'sae_robe', icon: '🥋', name: 'جلباب صعيدي', level: 1 },
+    { id: 'sae_horse', icon: '🐎', name: 'حصان أصيل', level: 5 },
+    { id: 'sae_turban', icon: '👳', name: 'عمّة صعيدي', level: 10 },
+    { id: 'sae_crown', icon: '⚜️', name: 'هيبة العمدة', level: 20 }
+  ],
+  grandma: [
+    { id: 'gra_yarn', icon: '🧶', name: 'تريكو دافي', level: 1 },
+    { id: 'gra_glasses', icon: '👓', name: 'نضارة الحاجة', level: 5 },
+    { id: 'gra_bag', icon: '👜', name: 'شنطة السعد', level: 10 },
+    { id: 'gra_crown', icon: '👑', name: 'تاج الحاجة', level: 20 }
+  ],
+  pharaoh: [
+    { id: 'pha_staff', icon: '🔱', name: 'صولجان', level: 1 },
+    { id: 'pha_cobra', icon: '🐍', name: 'كوبرا ملكية', level: 5 },
+    { id: 'pha_sun', icon: '☀️', name: 'قرص الشمس', level: 10 },
+    { id: 'pha_crown', icon: '👑', name: 'تاج الفرعون', level: 20 }
+  ],
+  kid: [
+    { id: 'kid_chick', icon: '🐔', name: 'فرخة الشقاوة', level: 1 },
+    { id: 'kid_yoyo', icon: '🪀', name: 'يويو سريع', level: 5 },
+    { id: 'kid_bag', icon: '🎒', name: 'شنطة المدرسة', level: 10 },
+    { id: 'kid_rocket', icon: '🚀', name: 'صاروخ كاتش', level: 20 }
+  ],
+  nubian: [
+    { id: 'nub_drum', icon: '🥁', name: 'طبلة نوبية', level: 1 },
+    { id: 'nub_art', icon: '🎨', name: 'ألوان النوبة', level: 5 },
+    { id: 'nub_boat', icon: '⛵', name: 'مركب النيل', level: 10 },
+    { id: 'nub_star', icon: '🌟', name: 'نجمة أسوان', level: 20 }
+  ],
+  fisherman: [
+    { id: 'fis_rod', icon: '🎣', name: 'صنارة', level: 1 },
+    { id: 'fis_fish', icon: '🐟', name: 'سمكة فضية', level: 5 },
+    { id: 'fis_anchor', icon: '⚓', name: 'مرساة بحري', level: 10 },
+    { id: 'fis_ship', icon: '🚢', name: 'سفينة الريّس', level: 20 }
+  ],
+  girl: [
+    { id: 'gir_bow', icon: '🎀', name: 'فيونكة', level: 1 },
+    { id: 'gir_bear', icon: '🧸', name: 'دبدوب', level: 5 },
+    { id: 'gir_flower', icon: '🌸', name: 'وردة', level: 10 },
+    { id: 'gir_gem', icon: '💎', name: 'ألماسة لولو', level: 20 }
+  ],
+  chameleon: [
+    { id: 'cha_leaf', icon: '🌿', name: 'ورقة شجر', level: 1 },
+    { id: 'cha_mini', icon: '🦎', name: 'حرباية صغيرة', level: 5 },
+    { id: 'cha_rainbow', icon: '🌈', name: 'طيف الألوان', level: 10 },
+    { id: 'cha_crown', icon: '👑', name: 'تاج الحرباية', level: 20 }
+  ]
+};
+
+// --- AVATAR FRAMES (Bespoke luminous tiers with SVG crest accents, not plain emoji circles) ---
+const FRAMES = [
+  { id: 'none', name: 'بدون إطار', tier: 'common', cost: 0, free: true, primary: '#64748b', secondary: '#334155', accent: '#cbd5e1', glow: 'rgba(148,163,184,0.25)', animated: false },
+  { id: 'silver', name: 'الإطار الفضي', tier: 'common', cost: 40, free: false, primary: '#f1f5f9', secondary: '#64748b', accent: '#e2e8f0', glow: 'rgba(226,232,240,0.65)', animated: false },
+  { id: 'gold', name: 'الإطار الذهبي', tier: 'rare', cost: 50, free: false, primary: '#fde68a', secondary: '#b45309', accent: '#fbbf24', glow: 'rgba(251,191,36,0.85)', animated: true },
+  { id: 'ramadan', name: 'إطار رمضان', tier: 'rare', cost: 80, free: false, primary: '#10b981', secondary: '#064e3b', accent: '#fbbf24', glow: 'rgba(16,185,129,0.75)', animated: true },
+  { id: 'ice', name: 'إطار الجليد', tier: 'rare', cost: 90, free: false, primary: '#bae6fd', secondary: '#0369a1', accent: '#38bdf8', glow: 'rgba(56,189,248,0.88)', animated: true },
+  { id: 'neon', name: 'إطار النيون', tier: 'epic', cost: 90, free: false, primary: '#2dd4bf', secondary: '#ec4899', accent: '#a855f7', glow: 'rgba(236,72,153,0.9)', animated: true },
+  { id: 'y2027', name: 'إطار 2027', tier: 'epic', cost: 100, free: false, primary: '#fb7185', secondary: '#7c3aed', accent: '#fbbf24', glow: 'rgba(251,113,133,0.88)', animated: true },
+  { id: 'pharaoh', name: 'الإطار الفرعوني', tier: 'epic', cost: 120, free: false, primary: '#f59e0b', secondary: '#1e3a8a', accent: '#fde047', glow: 'rgba(245,158,11,0.9)', animated: true },
+  { id: 'diamond', name: 'الإطار الألماسي', tier: 'epic', cost: 150, free: false, primary: '#e0f2fe', secondary: '#6366f1', accent: '#67e8f9', glow: 'rgba(103,232,249,0.95)', animated: true },
+  { id: 'royal', name: 'الإطار الملكي', tier: 'legendary', cost: 160, free: false, primary: '#c084fc', secondary: '#581c87', accent: '#fbbf24', glow: 'rgba(192,132,252,0.95)', animated: true },
+  { id: 'dragon', name: 'إطار التنين الناري', tier: 'legendary', cost: 180, free: false, primary: '#fb923c', secondary: '#991b1b', accent: '#fde047', glow: 'rgba(249,115,22,0.98)', animated: true },
+  { id: 'crown', name: 'إطار التاج الملكي', tier: 'legendary', cost: 200, free: false, primary: '#fde047', secondary: '#b45309', accent: '#fff7ed', glow: 'rgba(253,224,71,0.98)', animated: true },
+  { id: 'falcon', name: 'إطار الصقر الذهبي', tier: 'legendary', cost: 220, free: false, primary: '#facc15', secondary: '#713f12', accent: '#ffffff', glow: 'rgba(250,204,21,1)', animated: true }
+];
+
+const DEFAULT_UNLOCKED_FRAMES = ['none'];
+
+// --- CARD BACK SKINS (Used BOTH in shop AND on the actual live table!) ---
+const CARD_BACKS = [
+  { id: 'classic', name: 'كاتش كلاسيك', cost: 0, free: true, type: 'image', image: '/cards/card_back.png', bg: 'linear-gradient(145deg,#f59e0b,#92400e)', border: '#fde68a', emblem: 'CATCH', pattern: 'classic' },
+  { id: 'purple_radial', name: 'الموف الملكي', cost: 20, free: false, type: 'css', bg: 'radial-gradient(circle at 50% 45%,#a855f7 0%,#581c87 55%,#1e1b4b 100%)', border: '#d8b4fe', emblem: 'VIP', pattern: 'radial' },
+  { id: 'gold_pharaoh', name: 'الذهب الفرعوني', cost: 20, free: false, type: 'css', bg: 'linear-gradient(135deg,#fde047 0%,#b45309 45%,#1e3a8a 100%)', border: '#fef08a', emblem: 'eye_of_horus', pattern: 'diamonds' },
+  { id: 'crystal_blue', name: 'الأزرق الكريستالي', cost: 20, free: false, type: 'css', bg: 'linear-gradient(145deg,#38bdf8 0%,#1d4ed8 55%,#0c4a6e 100%)', border: '#bae6fd', emblem: '❖', pattern: 'grid' },
+  { id: 'ruby_velvet', name: 'المخمل الأحمر', cost: 20, free: false, type: 'css', bg: 'radial-gradient(circle at 50% 35%,#f43f5e 0%,#9f1239 55%,#4c0519 100%)', border: '#fecdd3', emblem: '♛', pattern: 'stripes' }
+];
+
+const DEFAULT_UNLOCKED_BACKS = ['classic'];
+
+// --- STICKER PACKS & STICKERS ---
+const STICKER_PACKS = [
+  { id: 'free', name: 'الباكدج المجانية', cost: 0, free: true, desc: '5 استيكرات كلاسيكية مجاناً' },
+  { id: 'stars', name: 'باكدج النجوم', cost: 50, free: false, desc: '5 استيكرات مشاهير كوميدية' },
+  { id: 'kings', name: 'باكدج الملوك', cost: 100, free: false, desc: '5 استيكرات الملوك الأسطورية' }
+];
+
+const DEFAULT_UNLOCKED_PACKS = ['free'];
+
+const STICKERS = [
+  { id: 'adel_catch', actor: 'عادل إمام', quote: 'كاتش! مش معايا', image: '/stickers/adel_catch.png', packId: 'free', sound: 'banter' },
+  { id: 'henedi_shock', actor: 'محمد هنيدي', quote: 'يا لهوي! خد الكارت', image: '/stickers/henedi_shock.png', packId: 'free', sound: 'banter' },
+  { id: 'lomby_kdab', actor: 'اللمبي', quote: 'كداب؟ أنا؟ أبداً', image: '/stickers/lomby_kdab.png', packId: 'free', sound: 'banter' },
+  { id: 'alaa_dead', actor: 'علاء ولي الدين', quote: 'اعمل نفسك ميت', image: '/stickers/alaa_dead.png', packId: 'free', sound: 'banter' },
+  { id: 'samir_lamma', actor: 'سمير غانم', quote: 'يا حلاوة! لمّة', image: '/stickers/samir_lamma.png', packId: 'free', sound: 'banter' },
+
+  { id: 'hasan_shock', actor: 'حسن حسني', quote: 'إيه ده يا بني!', image: '/stickers/hasan_shock.png', packId: 'stars', sound: 'banter' },
+  { id: 'helmy_blind', actor: 'أحمد حلمي', quote: 'أنا مش شايفك', image: '/stickers/helmy_blind.png', packId: 'stars', sound: 'banter' },
+  { id: 'karim_hat', actor: 'كريم عبد العزيز', quote: 'هات انت!', image: '/stickers/karim_hat.png', packId: 'stars', sound: 'banter' },
+  { id: 'chico_spin', actor: 'شيكو', quote: 'لف وارجع', image: '/stickers/chico_spin.png', packId: 'stars', sound: 'banter' },
+  { id: 'hesham_peek', actor: 'هشام ماجد', quote: 'بص بصة', image: '/stickers/hesham_peek.png', packId: 'stars', sound: 'banter' },
+
+  { id: 'akram_measure', actor: 'صلاح عبد الله', quote: 'على قد لحافك', image: '/stickers/akram_measure.png', packId: 'kings', sound: 'banter' },
+  { id: 'bayoumi_stop', actor: 'بيومي فؤاد', quote: 'كفاية عليك!', image: '/stickers/bayoumi_stop.png', packId: 'kings', sound: 'banter' },
+  { id: 'ramadan_king', actor: 'محمد رمضان', quote: 'أنا الملك هنا', image: '/stickers/ramadan_king.png', packId: 'kings', sound: 'banter' },
+  { id: 'mekky_kabir', actor: 'يحيى الفخراني', quote: 'كبير أوي عليك', image: '/stickers/mekky_kabir.png', packId: 'kings', sound: 'banter' },
+  { id: 'ashraf_special', actor: 'أحمد السقا', quote: 'اسبيشيال يا وحش', image: '/stickers/ashraf_special.png', packId: 'kings', sound: 'banter' }
+];
+
+// --- CONSUMABLES (Unified prices across UI, server, and messages!) ---
+const CONSUMABLES = {
+  name_change_card: {
+    id: 'name_change_card',
+    name: 'كارت تغيير الاسم',
+    cost: 500,
+    currency: 'gems',
+    desc: 'يُستخدم من الإعدادات لتغيير اسم حسابك نهائياً (كل كارت لتغيير واحد).'
+  },
+  reborn_card: {
+    id: 'reborn_card',
+    name: 'كارت الريبورن (Reborn)',
+    cost: 500,
+    currency: 'gems',
+    minLevel: 21,
+    levelPenalty: 20,
+    desc: 'يفتح لك تغيير شخصيتك الأساسية مرة جديدة مقابل خصم 20 ليفل (متاح من ليفل 21 فما فوق).'
+  }
+};
+
+// Real-money packs shown honestly as Coming Soon until Google Play Billing / server receipt validation is integrated
+const STORE_TOPUP_PACKS = [
+  { id: 'coins_sm', title: 'صرة عملات صغيرة', amount: '+2,000 عملة', priceEgp: '49.99 ج.م', comingSoon: true },
+  { id: 'coins_lg', title: 'كيس عملات كبير', amount: '+6,000 عملة', priceEgp: '129.99 ج.م', comingSoon: true },
+  { id: 'coins_xl', title: 'خزانة عملات ملكية', amount: '+15,000 عملة', priceEgp: '299.99 ج.م', comingSoon: true },
+  { id: 'gems_sm', title: 'حفنة جواهر', amount: '+100 جوهرة', priceEgp: '49.99 ج.م', comingSoon: true },
+  { id: 'gems_md', title: 'كيس جواهر', amount: '+220 جوهرة', priceEgp: '99.99 ج.م', comingSoon: true },
+  { id: 'gems_lg', title: 'صندوق جواهر', amount: '+600 جوهرة', priceEgp: '199.99 ج.م', comingSoon: true },
+  { id: 'gems_xl', title: 'كنز الجواهر', amount: '+1,300 جوهرة', priceEgp: '299.99 ج.م', comingSoon: true }
+];
+
+// --- TABLE TIERS ---
+const TABLE_TIERS = [
+  { id: 'casual', name: 'روم البرونز', fee: 50, winCoins: 200, lossCoins: 50, winGems: 1, expWin: EXP_REWARDS.casualWin, expLoss: EXP_REWARDS.casualLoss, desc: 'دخول 50 عملة • جائزة 200 عملة + 1 جوهرة' },
+  { id: 'pro', name: 'روم المحترفين', fee: 500, winCoins: 2000, lossCoins: 100, winGems: 2, expWin: EXP_REWARDS.proWin, expLoss: EXP_REWARDS.proLoss, desc: 'دخول 500 عملة • جائزة 2,000 عملة + 2 جوهرة' },
+  { id: 'legend', name: 'روم VIP', fee: 2500, winCoins: 10000, lossCoins: 250, winGems: 10, expWin: EXP_REWARDS.legendWin, expLoss: EXP_REWARDS.legendLoss, desc: 'دخول 2,500 عملة • جائزة 10,000 عملة + 10 جواهر' }
+];
+
+function getTierConfig(tierId) {
+  return TABLE_TIERS.find(t => t.id === tierId) || TABLE_TIERS[0];
+}
+
+// --- DAILY QUESTS (Server-tracked progress & authoritative rewards) ---
+const QUESTS = [
+  { id: 'q1', text: 'العب 3 جولات أونلاين اليوم', textEn: 'Play 3 online rounds today', target: 3, rewardType: 'gems', rewardAmount: 5, expReward: EXP_REWARDS.dailyQuest },
+  { id: 'q2', text: 'اقفل لِمّة واحدة في جولة أونلاين', textEn: 'Complete 1 set in an online round', target: 1, rewardType: 'coins', rewardAmount: 40, expReward: EXP_REWARDS.dailyQuest },
+  { id: 'q3', text: 'مكافأة الدخول اليومية المجانية', textEn: 'Daily free login bonus', target: 1, rewardType: 'coins', rewardAmount: 30, expReward: EXP_REWARDS.dailyQuest }
+];
+
+// --- LUCKY WHEEL ---
+const WHEEL_SLICES = [
+  { id: 0, label: '100 عملة', type: 'coins', amount: 100, color: '#f59e0b', weight: 25 },
+  { id: 1, label: '300 عملة', type: 'coins', amount: 300, color: '#10b981', weight: 20 },
+  { id: 2, label: '5 جواهر', type: 'gems', amount: 5, color: '#0284c7', weight: 15 },
+  { id: 3, label: '500 عملة', type: 'coins', amount: 500, color: '#8b5cf6', weight: 15 },
+  { id: 4, label: '15 جوهرة', type: 'gems', amount: 15, color: '#ec4899', weight: 10 },
+  { id: 5, label: '1,000 عملة', type: 'coins', amount: 1000, color: '#ea580c', weight: 8 },
+  { id: 6, label: '50 عملة', type: 'coins', amount: 50, color: '#475569', weight: 5 },
+  { id: 7, label: '2,500 عملة', type: 'coins', amount: 2500, color: '#eab308', weight: 2 }
+];
+
+// --- 7-DAY STREAK ---
+const STREAK_REWARDS = [
+  { day: 1, text: '150 عملة', type: 'coins', amount: 150 },
+  { day: 2, text: '300 عملة', type: 'coins', amount: 300 },
+  { day: 3, text: '5 جواهر', type: 'gems', amount: 5 },
+  { day: 4, text: '750 عملة', type: 'coins', amount: 750 },
+  { day: 5, text: '1,500 عملة', type: 'coins', amount: 1500 },
+  { day: 6, text: '15 جوهرة', type: 'gems', amount: 15 },
+  { day: 7, text: '3,000 عملة + 25 جوهرة', type: 'both', coins: 3000, gems: 25 }
+];
+
+// --- ACTION CARDS METADATA (Unified rules) ---
+const ACTION_CARDS_META = {
+  magnatees:    { name: 'مغناطيس', count: 3, color: 'teal', desc: 'اطلب رقم معاك يجيلك من كل اللاعبين (المناعة لا تمنعه)' },
+  special:      { name: 'اسبيشيال', count: 3, color: 'teal', desc: 'اطلب أي رقم حتى لو مش معاك' },
+  el3ab_tani:   { name: 'العب تاني', count: 3, color: 'teal', desc: 'دور إضافي فوراً' },
+  od_le7afak:   { name: 'قد لحافك', count: 2, color: 'teal', desc: 'اسرق لِمّة برقم عدد كروت إيدك (بعد لعب هذا الكارت)' },
+  badl_edain:   { name: 'بدل إيدي', count: 2, color: 'teal', desc: 'بدّل إيدك مع لاعب أو بدّل اتنين ببعض' },
+  bos_bosa:     { name: 'بص بصة', count: 2, color: 'teal', desc: 'اختار كارت محدد من إيد منافسك وبص عليه سراً' },
+  sayad:        { name: 'صياد', count: 2, color: 'teal', desc: 'اسحب كارت عشوائي من لاعب' },
+  hat_enta:     { name: 'هات انت', count: 2, color: 'ruby', desc: 'رد فعل دفاعي فوري: لما حد يطلب منك تعكس الطلب وتاخد انت وتكسب الدور' },
+  kefaya_3leik: { name: 'كفاية عليك', count: 2, color: 'ruby', desc: 'يوقف سلسلة لاعب بعد أول طلب ناجح' },
+  joker:        { name: 'جوكر', count: 2, color: 'gold', desc: '3 كروت بنفس الرقم + جوكر = لِمّة سرية (احذر مواجهة الكارت اليتيم!)' },
+  msh_shaifak:  { name: 'مش شايفك', count: 2, color: 'ruby', desc: 'تخطي الدور القادم للاعب مستهدف' },
+  kdab:         { name: 'كداب', count: 2, color: 'ruby', desc: 'رد فعل دفاعي: لما حد يطلب رقم معاك تقدر تكذب وتلبّسه CATCH' },
+  mana3a:       { name: 'مناعة', count: 2, color: 'ruby', desc: 'حماية راوند كامل من الطلبات والأكشن (إلا المغناطيس)' },
+  lef_w_erga3:  { name: 'لف وارجع', count: 2, color: 'ruby', desc: 'اعكس اتجاه اللعب' },
+  herbaiya:     { name: 'الحرباية', count: 2, color: 'purple', desc: 'قلّد أي كارت أكشن نزل فعلاً على الأرض (ما عدا الحرباية)' }
+};
+
+// Note: hat_enta & kdab are strictly reactive prompts (not arbitrary out-of-turn steals!)
+const OUT_OF_TURN_ACTION_CARDS = ['msh_shaifak', 'mana3a', 'lef_w_erga3', 'kefaya_3leik'];
+
+const QUICK_CHAT_PHRASES = [
+  { id: 'c1', text: 'يا حلاوة اللِمّة!', emoji: '🔥' },
+  { id: 'c2', text: 'هات الرقم اللي معاك بالذوق', emoji: '😏' },
+  { id: 'c3', text: 'كاتش على أصوله!', emoji: '🚫' },
+  { id: 'c4', text: 'عاش يا بطل!', emoji: '👏' },
+  { id: 'c5', text: 'تركيز يا شباب', emoji: '☕' },
+  { id: 'c6', text: 'مفاجأة جامدة!', emoji: '😱' },
+  { id: 'c7', text: 'ضحك السنين', emoji: '😂' },
+  { id: 'c8', text: 'استعد للجولة الجاية', emoji: '⚡' }
+];
+
+const CHAR_VOICE_EMOTES = {
+  saeedi: { label: 'زئير الصعيد', wave: 'triangle', notes: [130, 110, 95], dur: 0.19 },
+  qahwagy: { label: 'رنّة الفنجان', wave: 'sine', notes: [523, 659, 523], dur: 0.12 },
+  fan: { label: 'صفارة التشجيع', wave: 'sine', notes: [660, 880, 990], dur: 0.14 },
+  grandma: { label: 'يا حلاوة!', wave: 'sine', notes: [440, 494, 523], dur: 0.15 },
+  pharaoh: { label: 'بوق الفرعون', wave: 'sawtooth', notes: [196, 262, 392], dur: 0.2 },
+  kid: { label: 'شقاوة!', wave: 'square', notes: [587, 784, 988], dur: 0.1 },
+  nubian: { label: 'إيقاع النوبة', wave: 'triangle', notes: [262, 330, 392, 523], dur: 0.12 },
+  fisherman: { label: 'صفارة البحر', wave: 'sine', notes: [220, 293, 330], dur: 0.16 },
+  girl: { label: 'نغمة لولو', wave: 'sine', notes: [784, 988, 1175], dur: 0.12 },
+  chameleon: { label: 'صوت الحرباية', wave: 'triangle', notes: [330, 415, 523, 415], dur: 0.1 }
+};
+
+function getCharIdFromAvatar(av) {
+  if (typeof av !== 'string') return null;
+  const m = av.match(/avatars\/([a-z0-9_]+)\.png/i);
+  if (m && CHARACTER_ACCESSORIES[m[1]]) return m[1];
+  const byId = AVATARS.find(a => a.id === av || a.image === av);
+  return byId ? byId.id : null;
+}
+
+function getAvatarByIdOrImage(val) {
+  if (typeof val !== 'string') return AVATARS[0];
+  return AVATARS.find(a => a.id === val || a.image === val) || AVATARS[0];
+}
+
+function getPublicCatalog() {
+  return {
+    timezone: EGYPT_TIMEZONE,
+    avatars: AVATARS,
+    accessoryTiers: ACCESSORY_TIERS,
+    accessories: CHARACTER_ACCESSORIES,
+    frames: FRAMES,
+    cardBacks: CARD_BACKS,
+    stickerPacks: STICKER_PACKS,
+    stickers: STICKERS,
+    consumables: CONSUMABLES,
+    topupPacks: STORE_TOPUP_PACKS,
+    tableTiers: TABLE_TIERS,
+    quests: QUESTS,
+    wheelSlices: WHEEL_SLICES,
+    streakRewards: STREAK_REWARDS,
+    expRewards: EXP_REWARDS,
+    levelTitles: LEVEL_TITLES,
+    actionCards: ACTION_CARDS_META,
+    outOfTurnCards: OUT_OF_TURN_ACTION_CARDS,
+    quickChats: QUICK_CHAT_PHRASES,
+    charVoiceEmotes: CHAR_VOICE_EMOTES
+  };
+}
+
+module.exports = {
+  EGYPT_TIMEZONE,
+  getCairoDateStr,
+  getCairoYesterdayStr,
+  LEVEL_TITLES,
+  EXP_REWARDS,
+  getExpForLevel,
+  getLevelInfo,
+  getVipRank,
+  AVATARS,
+  DEFAULT_UNLOCKED_AVATARS,
+  ACCESSORY_TIERS,
+  CHARACTER_ACCESSORIES,
+  FRAMES,
+  DEFAULT_UNLOCKED_FRAMES,
+  CARD_BACKS,
+  DEFAULT_UNLOCKED_BACKS,
+  STICKER_PACKS,
+  DEFAULT_UNLOCKED_PACKS,
+  STICKERS,
+  CONSUMABLES,
+  STORE_TOPUP_PACKS,
+  TABLE_TIERS,
+  getTierConfig,
+  QUESTS,
+  WHEEL_SLICES,
+  STREAK_REWARDS,
+  ACTION_CARDS_META,
+  OUT_OF_TURN_ACTION_CARDS,
+  QUICK_CHAT_PHRASES,
+  CHAR_VOICE_EMOTES,
+  getCharIdFromAvatar,
+  getAvatarByIdOrImage,
+  getPublicCatalog
+};

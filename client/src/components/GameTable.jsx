@@ -1,0 +1,567 @@
+import React, { useMemo, useState } from 'react';
+import AvatarWithFrame from './AvatarWithFrame';
+import CardBackPreview from './CardBackPreview';
+import { getCardImage, cardNumberLabel, sortHandCards } from '../lib/cards';
+import { formatNumber } from '../lib/config';
+
+export default function GameTable({
+  roomState, myId, catalog, currentUser, turnTimer, turnTimerTotal,
+  socket, onLeave, onPlayerClick, onToggleVoice, voiceActive, onPlayCharEmote,
+  speakingPlayers, speechBubbles, activeMeme, askShowdown,
+  liarPrompt, setLiarPrompt, hatEntaPrompt, setHatEntaPrompt,
+  bosBosaChoose, setBosBosaChoose, peekData, setPeekData,
+  matchRewards, onOpenShopStickers
+}) {
+  const [selectedCardId, setSelectedCardId] = useState(null);
+  const [handSorted, setHandSorted] = useState(true);
+  const [showLog, setShowLog] = useState(false);
+  const [showTray, setShowTray] = useState(false);
+  const [activeModal, setActiveModal] = useState(null); // { type, card }
+  const [modalValue, setModalValue] = useState(null);
+  const [modalTarget, setModalTarget] = useState(null);
+  const [modalTarget2, setModalTarget2] = useState(null);
+  const [copiedAction, setCopiedAction] = useState(null);
+
+  const me = roomState.players.find(p => p.id === myId);
+  const myHand = useMemo(() => handSorted ? sortHandCards(me?.hand || []) : (me?.hand || []), [me?.hand, handSorted]);
+  const selectedCard = myHand.find(c => c.id === selectedCardId) || null;
+  const opponents = roomState.players.filter(p => p.id !== myId);
+  const isMyTurn = roomState.isMyTurn;
+  const myCardBack = currentUser?.active_card_back || me?.activeCardBack || 'classic';
+  const ownedPacks = currentUser?.unlocked_packs || ['free'];
+
+  const isTargetable = Boolean(selectedCard && (
+    (isMyTurn && selectedCard.type === 'number') ||
+    ['msh_shaifak', 'kefaya_3leik'].includes(selectedCard.type) ||
+    (isMyTurn && ['sayad', 'bos_bosa'].includes(selectedCard.type))
+  ));
+
+  const validHerbaiyaActions = useMemo(() => {
+    const seen = new Set();
+    return (roomState.discardPile || [])
+      .filter(c => c.type !== 'number' && !['herbaiya', 'hat_enta', 'kdab', 'joker'].includes(c.type) && catalog.actionCards[c.type])
+      .filter(c => (seen.has(c.type) ? false : (seen.add(c.type), true)));
+  }, [roomState.discardPile, catalog.actionCards]);
+
+  const myUniqueNumbers = useMemo(() => {
+    const set = new Set();
+    (me?.hand || []).filter(c => c.type === 'number').forEach(c => set.add(c.value));
+    return Array.from(set).sort((a, b) => a - b);
+  }, [me?.hand]);
+
+  const mySetCounts = useMemo(() => {
+    const map = {};
+    (me?.hand || []).filter(c => c.type === 'number').forEach(c => { map[c.value] = (map[c.value] || 0) + 1; });
+    return map;
+  }, [me?.hand]);
+
+  function handleSelectCard(card) {
+    if (selectedCardId === card.id) {
+      setSelectedCardId(null);
+      return;
+    }
+    setSelectedCardId(card.id);
+    if (card.type === 'number') return;
+
+    const outOfTurn = catalog.outOfTurnCards.includes(card.type);
+    if (!isMyTurn && !outOfTurn) return;
+
+    if (['el3ab_tani', 'mana3a', 'lef_w_erga3', 'od_le7afak'].includes(card.type)) {
+      socket.emit('play_action_card', { cardId: card.id });
+      setSelectedCardId(null);
+    } else if (['magnatees', 'special', 'joker', 'badl_edain', 'herbaiya'].includes(card.type)) {
+      setModalValue(null);
+      setModalTarget(null);
+      setModalTarget2(null);
+      setCopiedAction(null);
+      setActiveModal({ type: card.type, card });
+    }
+  }
+
+  function handleOpponentClick(opp) {
+    const oppIdx = roomState.players.findIndex(p => p.id === opp.id);
+    if (!isTargetable || oppIdx === -1) {
+      onPlayerClick(opp);
+      return;
+    }
+    if (selectedCard.type === 'number') {
+      socket.emit('ask_number', { targetIdx: oppIdx, value: selectedCard.value });
+      setSelectedCardId(null);
+    } else {
+      socket.emit('play_action_card', { cardId: selectedCard.id, targetIdx: oppIdx });
+      setSelectedCardId(null);
+    }
+  }
+
+  function submitActionModal() {
+    if (!activeModal) return;
+    const { type, card } = activeModal;
+    if (type === 'magnatees' && modalValue !== null) {
+      socket.emit('play_action_card', { cardId: card.id, value: modalValue });
+    } else if (type === 'special' && modalValue !== null && modalTarget !== null) {
+      socket.emit('play_action_card', { cardId: card.id, targetIdx: modalTarget, value: modalValue });
+    } else if (type === 'joker' && modalValue !== null) {
+      socket.emit('use_joker', { cardId: card.id, value: modalValue });
+    } else if (type === 'badl_edain') {
+      if (modalTarget2 !== null && modalTarget !== null) {
+        socket.emit('play_action_card', { cardId: card.id, swapTwoOthers: true, target1Idx: modalTarget, target2Idx: modalTarget2 });
+      } else if (modalTarget !== null) {
+        socket.emit('play_action_card', { cardId: card.id, targetIdx: modalTarget });
+      } else return;
+    } else if (type === 'herbaiya' && copiedAction) {
+      socket.emit('play_action_card', { cardId: card.id, copiedAction, targetIdx: modalTarget ?? undefined, value: modalValue ?? undefined });
+    } else return;
+    setActiveModal(null);
+    setSelectedCardId(null);
+  }
+
+  return (
+    <div className="w-full h-[100dvh] max-w-[480px] mx-auto table-felt-bg flex flex-col justify-between p-2.5 select-none relative overflow-hidden">
+      {/* Top Bar */}
+      <div className="flex items-center justify-between gap-2 z-10">
+        <div className="flex gap-1.5">
+          <button onClick={onLeave} className="btn-ruby px-2.5 py-1 rounded-xl text-[11px]">خروج</button>
+          <button onClick={() => setShowLog(true)} className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-black/55 border border-white/20 text-amber-200">السجل</button>
+        </div>
+        <div className={`px-3 py-1 rounded-full text-xs font-black border ${isMyTurn ? 'bg-amber-400 text-[#1c1002] border-white animate-pulse' : 'bg-black/55 text-amber-200 border-amber-400/30'}`}>
+          {isMyTurn ? `دورك • ${turnTimer}ث` : `دور ${roomState.players[roomState.currentIdx]?.name || '...'} • ${turnTimer}ث`}
+        </div>
+        <div className="flex gap-1.5">
+          <button onClick={onPlayCharEmote} className="px-2 py-1 rounded-xl text-xs font-bold bg-amber-500/25 border border-amber-400/50 text-amber-100" title="صوت شخصيتك">♪</button>
+          <button onClick={onToggleVoice} className={`px-2 py-1 rounded-xl text-xs font-bold border ${voiceActive ? 'bg-emerald-500 text-black border-white' : 'bg-black/55 text-white border-white/20'}`}>
+            {voiceActive ? 'مايك' : '🔇'}
+          </button>
+        </div>
+      </div>
+
+      {/* Timer Bar */}
+      <div className="w-full h-1.5 bg-black/40 rounded-full overflow-hidden my-1">
+        <div
+          className={`h-full transition-all duration-700 ${turnTimer <= 10 ? 'bg-rose-500' : 'bg-amber-400'}`}
+          style={{ width: `${Math.min(100, Math.round((turnTimer / Math.max(1, turnTimerTotal)) * 100))}%` }}
+        />
+      </div>
+
+      {/* Opponents Ring */}
+      <div className="grid grid-cols-3 gap-1.5 py-1 z-10">
+        {opponents.map(opp => {
+          const isTurn = roomState.players[roomState.currentIdx]?.id === opp.id;
+          const bubble = speechBubbles[opp.id];
+          return (
+            <button
+              key={opp.id}
+              onClick={() => handleOpponentClick(opp)}
+              className={`relative rounded-2xl p-1.5 flex flex-col items-center gap-0.5 border transition ${
+                isTargetable
+                  ? 'bg-amber-500/25 border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.5)] animate-pulse'
+                  : isTurn
+                    ? 'bg-emerald-500/20 border-emerald-300'
+                    : 'bg-black/45 border-white/15'
+              } ${speakingPlayers[opp.id] ? 'ring-2 ring-emerald-400' : ''}`}
+            >
+              {bubble && (
+                <div className="absolute -bottom-6 inset-x-0 z-30 bg-white text-[#1c1002] text-[10px] font-black rounded-xl px-1.5 py-0.5 shadow-lg truncate">
+                  {bubble.text}
+                </div>
+              )}
+              <AvatarWithFrame
+                src={opp.avatar}
+                name={opp.name}
+                frameId={opp.activeFrame || 'none'}
+                frames={catalog.frames}
+                size={42}
+                showCrest={true}
+                levelBadge={opp.level || 1}
+              />
+              <span className="text-[10px] leading-tight font-black text-white text-center line-clamp-2 max-w-full mt-0.5">{opp.name}</span>
+              <div className="flex items-center gap-1.5 text-[10px] font-bold">
+                <span className="text-amber-200">{opp.cardCount} ورقة</span>
+                <span className="text-emerald-300">{opp.setsCount} لِمّة</span>
+              </div>
+              {opp.immune && <span className="absolute top-1 right-1 text-[9px] font-black bg-emerald-500 text-black px-1 rounded">مناعة</span>}
+              {opp.skipNext && <span className="absolute top-1 left-1 text-[9px] font-black bg-rose-500 text-white px-1 rounded">تخطي</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Table Center: Real Card Back Deck + Last Played Card */}
+      <div className="flex items-center justify-center gap-6 my-auto py-2 relative z-10">
+        <button
+          disabled={!isMyTurn}
+          onClick={() => socket.emit('draw_card')}
+          className="flex flex-col items-center gap-1 active:scale-95 transition"
+        >
+          <CardBackPreview skinId={myCardBack} cardBacks={catalog.cardBacks} className="w-16 h-24 shadow-2xl" />
+          <span className="text-[10px] font-black bg-black/65 px-2 py-0.5 rounded-full text-amber-200 border border-amber-400/30">
+            الديك: {roomState.deckCount}
+          </span>
+        </button>
+
+        <div className="flex flex-col items-center gap-1">
+          {roomState.lastPlayedCard ? (
+            <img src={getCardImage(roomState.lastPlayedCard)} alt="" className="w-16 h-24 rounded-xl object-cover border-2 border-amber-300/70 shadow-2xl" />
+          ) : (
+            <div className="w-16 h-24 rounded-xl border-2 border-dashed border-white/25 bg-black/25 flex items-center justify-center text-[10px] font-bold text-white/60">
+              الأرض
+            </div>
+          )}
+          <span className="text-[10px] font-black bg-black/65 px-2 py-0.5 rounded-full text-white/80">
+            المكشوف: {roomState.discardCount}
+          </span>
+        </div>
+
+        {/* Active Meme Overlay */}
+        {activeMeme && (
+          <div className="absolute inset-x-4 top-0 z-40 glass-card border-2 border-amber-400 rounded-2xl p-2 flex items-center gap-2 animate-pop-in">
+            <img src={activeMeme.stickerUrl} alt={activeMeme.actor} className="w-12 h-12 object-contain shrink-0" />
+            <div className="text-right min-w-0">
+              <p className="text-[11px] font-black text-amber-300 truncate">{activeMeme.playerName}</p>
+              <p className="text-xs font-black text-white truncate">{activeMeme.stickerText}</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Helper Prompt */}
+      {selectedCard && (
+        <div className="text-center text-xs font-black text-[#1c1002] bg-amber-300 rounded-xl py-1 px-2 shadow">
+          {isTargetable
+            ? 'اضغط على اللاعب المستهدف فوق لتنفيذ الكارت!'
+            : !isMyTurn
+              ? 'استنى دورك (أو استخدم كروت الرد الدفاعي وقت الطلب)'
+              : 'اختر خيار الكارت'}
+        </div>
+      )}
+
+      {/* Hand Controls & Cards */}
+      <div className="space-y-1.5 z-10">
+        <div className="flex items-center justify-between gap-1.5">
+          <button onClick={() => setHandSorted(s => !s)} className="px-2.5 py-1 rounded-xl text-[11px] font-black bg-black/55 border border-white/20 text-amber-200">
+            {handSorted ? 'مرتّب ✓' : 'ترتيب اليد'}
+          </button>
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+            {myUniqueNumbers.filter(v => (mySetCounts[v] || 0) >= 4).map(v => (
+              <button
+                key={v}
+                onClick={() => socket.emit('claim_natural_set', { number: v })}
+                className="btn-gold px-2.5 py-1 rounded-xl text-[11px] whitespace-nowrap"
+              >
+                نزّل لِمّة [{cardNumberLabel(v)}]
+              </button>
+            ))}
+          </div>
+          <button onClick={() => setShowTray(t => !t)} className="px-2.5 py-1 rounded-xl text-[11px] font-black bg-purple-700/70 border border-purple-300/40 text-white">
+            ملصقات
+          </button>
+        </div>
+
+        {/* Sticker & Quick Chat Drawer */}
+        {showTray && (
+          <div className="glass-card rounded-2xl p-2.5 space-y-2 border border-amber-400/40">
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+              {catalog.stickers.map(s => {
+                const locked = s.packId !== 'free' && !ownedPacks.includes(s.packId);
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => {
+                      if (locked) { setShowTray(false); onOpenShopStickers(); return; }
+                      socket.emit('send_meme_sticker', { stickerId: s.id });
+                      setShowTray(false);
+                    }}
+                    className={`w-12 shrink-0 rounded-xl p-1 border relative ${locked ? 'bg-black/70 border-white/10 opacity-60' : 'bg-black/45 border-amber-400/30'}`}
+                  >
+                    <img src={s.image} alt={s.actor} className="w-10 h-10 object-contain mx-auto" />
+                    {locked && <span className="absolute inset-0 flex items-center justify-center text-sm bg-black/50 rounded-xl">🔒</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex gap-1 overflow-x-auto no-scrollbar">
+              {catalog.quickChats.map(c => (
+                <button
+                  key={c.id}
+                  onClick={() => { socket.emit('quick_chat', { text: c.text, emoji: c.emoji }); setShowTray(false); }}
+                  className="px-2.5 py-1 rounded-xl bg-white/10 text-[10px] font-bold text-white whitespace-nowrap shrink-0"
+                >
+                  {c.text}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* My Hand */}
+        <div className="flex items-end justify-start gap-1 overflow-x-auto no-scrollbar pb-1 pt-2 px-0.5">
+          {myHand.map(card => {
+            const isSel = selectedCardId === card.id;
+            return (
+              <button
+                key={card.id}
+                onClick={() => handleSelectCard(card)}
+                className={`shrink-0 w-[56px] min-[420px]:w-[62px] sm:w-[68px] aspect-[2/3] rounded-xl overflow-hidden border-2 transition-transform ${
+                  isSel ? '-translate-y-3 border-amber-300 shadow-[0_0_18px_rgba(251,191,36,0.9)]' : 'border-white/25'
+                }`}
+              >
+                <img src={getCardImage(card)} alt={card.type} className="w-full h-full object-cover" />
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center justify-between text-[11px] font-bold text-amber-100/90 px-1">
+          <span>لِمّاتي: {me?.setsCount || 0}</span>
+          <span>أوراقي: {myHand.length}</span>
+          <span className="text-emerald-300">الاتجاه: {roomState.direction === 1 ? '↻' : '↺'}</span>
+        </div>
+      </div>
+
+      {/* Ask Showdown Overlay */}
+      {askShowdown && (
+        <div className="fixed inset-0 pointer-events-none z-40 flex items-center justify-center p-4">
+          <div className="glass-card border-2 border-amber-400 rounded-3xl p-4 flex items-center gap-3 animate-pop-in">
+            <AvatarWithFrame src={askShowdown.askerAvatar} name={askShowdown.askerName} frames={catalog.frames} size={46} showCrest={false} />
+            <div className="text-center">
+              <p className={`text-sm font-black ${askShowdown.success ? 'text-emerald-300' : 'text-rose-300'}`}>
+                {askShowdown.success ? 'طلب ناجح!' : 'CATCH!'}
+              </p>
+              <p className="text-xs font-bold text-white">رقم [{cardNumberLabel(askShowdown.cardValue)}]</p>
+            </div>
+            <AvatarWithFrame src={askShowdown.targetAvatar} name={askShowdown.targetName} frames={catalog.frames} size={46} showCrest={false} />
+          </div>
+        </div>
+      )}
+
+      {/* REAL Bos Bosa Pick-a-Card Modal */}
+      {bosBosaChoose && (
+        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+          <div className="glass-card border-2 border-cyan-400 rounded-3xl p-5 w-full max-w-sm text-center space-y-3">
+            <h3 className="text-base font-black text-cyan-300">اختر كارتاً محدداً من يد {bosBosaChoose.targetName}</h3>
+            <p className="text-xs text-white/80">السيرفر سيكشف لك الكارت الفعلي في الموقع الذي تختاره!</p>
+            <div className="flex flex-wrap justify-center gap-2 py-2">
+              {Array.from({ length: bosBosaChoose.handCount || 1 }).map((_, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => { socket.emit('bos_bosa_pick', { cardIndex: idx }); setBosBosaChoose(null); }}
+                  className="hover:scale-105 active:scale-95 transition"
+                >
+                  <CardBackPreview skinId={myCardBack} cardBacks={catalog.cardBacks} className="w-14 h-20" />
+                  <span className="block text-[10px] font-black text-amber-200 mt-1">#{idx + 1}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bos Bosa Reveal */}
+      {peekData && (
+        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onClick={() => setPeekData(null)}>
+          <div className="glass-card border-2 border-cyan-400 rounded-3xl p-5 max-w-xs text-center space-y-3" onClick={e => e.stopPropagation()}>
+            <h3 className="text-sm font-black text-cyan-300">كارت #{(peekData.cardIndex || 0) + 1} عند {peekData.targetName}</h3>
+            <img src={getCardImage(peekData.card)} alt="" className="w-28 h-40 mx-auto rounded-2xl border-2 border-amber-300 shadow-2xl object-cover" />
+            <button onClick={() => setPeekData(null)} className="btn-gold w-full py-2 rounded-xl text-xs font-black">تمام</button>
+          </div>
+        </div>
+      )}
+
+      {/* Liar Prompt */}
+      {liarPrompt && (
+        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+          <div className="glass-card border-2 border-amber-400 rounded-3xl p-5 w-full max-w-xs text-center space-y-3">
+            <h3 className="text-base font-black text-amber-300">معاك كارت «كداب»!</h3>
+            <p className="text-xs text-white">{liarPrompt.askerName} طلب رقم [{cardNumberLabel(liarPrompt.requestedNumber)}] — تكذب ولا تديهوله؟</p>
+            <div className="flex gap-2">
+              <button onClick={() => { socket.emit('liar_decision', { lie: true }); setLiarPrompt(null); }} className="flex-1 btn-ruby py-2.5 rounded-xl text-xs">اكذب (+15 EXP)</button>
+              <button onClick={() => { socket.emit('liar_decision', { lie: false }); setLiarPrompt(null); }} className="flex-1 btn-emerald py-2.5 rounded-xl text-xs">قول الحقيقة</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Hat Enta Prompt */}
+      {hatEntaPrompt && (
+        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+          <div className="glass-card border-2 border-rose-400 rounded-3xl p-5 w-full max-w-xs text-center space-y-3">
+            <h3 className="text-base font-black text-rose-300">رد فعل: هات انت!</h3>
+            <p className="text-xs text-white">{hatEntaPrompt.askerName} طلب [{cardNumberLabel(hatEntaPrompt.requestedNumber)}] منك!</p>
+            <div className="flex gap-2">
+              <button onClick={() => { socket.emit('counter_with_hat_enta'); setHatEntaPrompt(null); }} className="flex-1 btn-ruby py-2.5 rounded-xl text-xs">اعكس الطلب!</button>
+              <button onClick={() => { socket.emit('ignore_hat_enta'); setHatEntaPrompt(null); }} className="flex-1 bg-white/15 py-2.5 rounded-xl text-xs font-black">عدّيها</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Action Modal (Magnatees / Special / Joker / Badl Edain / Herbaiya) */}
+      {activeModal && (
+        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onClick={() => setActiveModal(null)}>
+          <div className="glass-card border-2 border-amber-400 rounded-3xl p-4 w-full max-w-sm space-y-3 text-right" onClick={e => e.stopPropagation()}>
+            <h3 className="text-base font-black text-amber-300">{catalog.actionCards[activeModal.type]?.name}</h3>
+
+            {['magnatees', 'joker'].includes(activeModal.type) && (
+              <div className="flex flex-wrap gap-1.5">
+                {myUniqueNumbers
+                  .filter(v => activeModal.type !== 'joker' || (mySetCounts[v] || 0) >= 3)
+                  .map(v => (
+                    <button key={v} onClick={() => setModalValue(v)} className={`px-3 py-1.5 rounded-xl text-xs font-black ${modalValue === v ? 'bg-amber-400 text-[#1c1002]' : 'bg-black/55 text-white border border-white/20'}`}>
+                      {cardNumberLabel(v)}
+                    </button>
+                  ))}
+              </div>
+            )}
+
+            {activeModal.type === 'special' && (
+              <>
+                <div className="flex flex-wrap gap-1.5">
+                  {Array.from({ length: 13 }).map((_, v) => (
+                    <button key={v} onClick={() => setModalValue(v)} className={`px-2.5 py-1 rounded-lg text-xs font-black ${modalValue === v ? 'bg-cyan-400 text-[#041e2e]' : 'bg-black/55 text-white border border-white/20'}`}>
+                      {cardNumberLabel(v)}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {opponents.map(o => {
+                    const idx = roomState.players.findIndex(p => p.id === o.id);
+                    return (
+                      <button key={o.id} onClick={() => setModalTarget(idx)} className={`py-2 px-2 rounded-xl text-xs font-black ${modalTarget === idx ? 'bg-amber-400 text-[#1c1002]' : 'bg-black/55 text-white border border-white/20'}`}>
+                        {o.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {activeModal.type === 'badl_edain' && (
+              <div className="space-y-2">
+                <p className="text-xs text-white/80">اختر لاعباً لتبدّل معه (أو لاعبين لتبدّل بينهما):</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {opponents.map(o => {
+                    const idx = roomState.players.findIndex(p => p.id === o.id);
+                    const picked = modalTarget === idx || modalTarget2 === idx;
+                    return (
+                      <button
+                        key={o.id}
+                        onClick={() => {
+                          if (modalTarget === null) setModalTarget(idx);
+                          else if (modalTarget === idx) setModalTarget(null);
+                          else if (modalTarget2 === idx) setModalTarget2(null);
+                          else setModalTarget2(idx);
+                        }}
+                        className={`py-2 px-2 rounded-xl text-xs font-black ${picked ? 'bg-purple-500 text-white border border-white' : 'bg-black/55 text-white border border-white/20'}`}
+                      >
+                        {o.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {activeModal.type === 'herbaiya' && (
+              <div className="space-y-2">
+                {validHerbaiyaActions.length ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {validHerbaiyaActions.map(c => (
+                      <button key={c.type} onClick={() => setCopiedAction(c.type)} className={`px-3 py-1.5 rounded-xl text-xs font-black ${copiedAction === c.type ? 'bg-purple-400 text-black' : 'bg-black/55 text-white border border-white/20'}`}>
+                        {catalog.actionCards[c.type]?.name}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-amber-200">لم ينزل أي كارت أكشن قابل للتقليد على الأرض بعد!</p>
+                )}
+              </div>
+            )}
+
+            <div className="flex gap-2">
+              <button onClick={submitActionModal} className="flex-1 btn-gold py-2 rounded-xl text-xs font-black">تنفيذ</button>
+              <button onClick={() => setActiveModal(null)} className="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 text-white">إلغاء</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Joker Showdown */}
+      {roomState.status === 'joker_showdown' && roomState.jokerChallenge && (
+        <div className="fixed inset-0 z-50 bg-black/88 flex items-center justify-center p-4">
+          <div className="glass-card border-2 border-amber-400 rounded-3xl p-5 w-full max-w-sm text-center space-y-3">
+            <h3 className="text-base font-black text-amber-300">مواجهة الجوكر!</h3>
+            <p className="text-xs text-white">
+              {roomState.jokerChallenge.isChallengerMe
+                ? `معاك الكارت اليتيم [${cardNumberLabel(roomState.jokerChallenge.orphanValue)}] — خمّن مين استخدم الجوكر:`
+                : `${roomState.jokerChallenge.challengerName} يخمن الآن صاحب الجوكر...`}
+            </p>
+            {roomState.jokerChallenge.isChallengerMe && (
+              <div className="space-y-2">
+                {roomState.jokerChallenge.possibleTargets.map(t => (
+                  <button key={t.id} onClick={() => socket.emit('submit_joker_guess', { targetPlayerId: t.id })} className="w-full py-2 rounded-xl bg-black/60 border border-amber-400/50 text-xs font-black text-white flex items-center justify-center gap-2">
+                    <AvatarWithFrame src={t.avatar} name={t.name} frameId={t.activeFrame} frames={catalog.frames} size={28} showCrest={false} />
+                    <span>{t.name} ({t.setsCount} لِمّة)</span>
+                  </button>
+                ))}
+                <button onClick={() => socket.emit('skip_joker_guess')} className="w-full py-2 rounded-xl bg-white/10 text-xs font-bold">تخطي المخاطرة</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Game Over Screen */}
+      {roomState.status === 'gameover' && (
+        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4">
+          <div className="glass-card border-2 border-amber-400 rounded-3xl p-5 w-full max-w-sm text-center space-y-3 animate-pop-in">
+            <h2 className="text-xl font-black text-amber-300">انتهت الجولة!</h2>
+            <p className="text-sm font-black text-emerald-300">الفائز: {roomState.winner}</p>
+
+            {matchRewards && (
+              <div className="bg-black/50 rounded-2xl p-3 border border-amber-400/40 space-y-1">
+                <p className="text-xs font-black text-amber-200">{matchRewards.isBotTraining ? 'مكافأة التدريب' : 'مكافأة الجولة (محفوظة بحسابك)'}</p>
+                <div className="flex justify-center gap-3 text-xs font-black">
+                  <span className="text-emerald-300">+{formatNumber(matchRewards.exp)} EXP</span>
+                  {matchRewards.coins > 0 && <span className="text-amber-300">+{formatNumber(matchRewards.coins)} عملة</span>}
+                  {matchRewards.gems > 0 && <span className="text-cyan-300">+{formatNumber(matchRewards.gems)} جوهرة</span>}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1 text-xs">
+              {roomState.players.slice().sort((a, b) => b.score - a.score).map(p => (
+                <div key={p.id} className="flex items-center justify-between bg-black/40 px-3 py-1.5 rounded-xl border border-white/10">
+                  <span className="font-black text-white">{p.name}</span>
+                  <span className="font-black text-amber-300">{p.score} لِمّة</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex gap-2">
+              {roomState.players[0]?.id === myId && (
+                <button onClick={() => socket.emit('rematch')} className="flex-1 btn-gold py-2.5 rounded-xl text-xs font-black">
+                  ريماتش جديد
+                </button>
+              )}
+              <button onClick={onLeave} className="flex-1 bg-white/15 py-2.5 rounded-xl text-xs font-black text-white">الرئيسية</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Log Drawer */}
+      {showLog && (
+        <div className="fixed inset-y-0 left-0 w-72 max-w-[85vw] z-50 bg-[#120424]/95 border-r border-amber-400/40 p-3 flex flex-col gap-2">
+          <div className="flex items-center justify-between border-b border-white/10 pb-2">
+            <h3 className="text-sm font-black text-amber-300">سجل الأحداث</h3>
+            <button onClick={() => setShowLog(false)} className="w-8 h-8 rounded-full bg-rose-600 text-white font-black">✕</button>
+          </div>
+          <div className="flex-1 overflow-y-auto space-y-1.5 text-xs">
+            {(roomState.logs || []).slice().reverse().map((l, i) => (
+              <p key={i} className="bg-white/5 rounded-xl px-2.5 py-1.5 text-amber-100">{l}</p>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,129 @@
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { GameEngine, isValidHerbaiyaTarget, buildDeck } = require('../server/game/engine');
+const { createDatabase } = require('../server/db');
+
+describe('Game Engine Correctness & Anti-Exploit Tests', () => {
+  function makeTestEngine(db) {
+    const emitted = [];
+    const engine = new GameEngine({
+      db,
+      emitToRoom: (code, ev, data) => emitted.push({ scope: 'room', code, ev, data }),
+      emitToPlayer: (id, ev, data) => emitted.push({ scope: 'player', id, ev, data }),
+      broadcastRoomState: () => {}
+    });
+    return { engine, emitted };
+  }
+
+  it('builds exact 85-card deck (52 number + 33 action)', () => {
+    const deck = buildDeck();
+    assert.equal(deck.length, 85);
+    assert.equal(deck.filter(c => c.type === 'number').length, 52);
+    assert.equal(deck.filter(c => c.type !== 'number').length, 33);
+  });
+
+  it('blocks herbaiya self-recursion and invalid discard copies', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'catch-eng-'));
+    const db = createDatabase({ forceLocal: true, dataDir: tmp });
+    await db.init();
+    const { engine } = makeTestEngine(db);
+    const room = engine.createRoom({ hostSocketId: 'p1', guestName: 'P1', isBotTraining: true });
+    engine.addBotToRoom(room); engine.addBotToRoom(room); engine.addBotToRoom(room);
+    room.status = 'playing';
+    room.discardPile = [{ id: 'd1', type: 'mana3a' }];
+    const p1 = room.players[0];
+    const hCard = { id: 'h1', type: 'herbaiya' };
+    p1.hand = [hCard];
+
+    assert.equal(isValidHerbaiyaTarget(room, 'herbaiya'), false);
+    assert.equal(isValidHerbaiyaTarget(room, 'sayad'), false); // not in discardPile!
+    assert.equal(isValidHerbaiyaTarget(room, 'mana3a'), true);
+
+    const resBad = engine.handlePlayAction(room, p1, hCard, { copiedAction: 'herbaiya' });
+    assert.equal(resBad.ok, false);
+    assert.equal(p1.hand.length, 1); // Card NOT consumed on invalid play!
+
+    const resOk = engine.handlePlayAction(room, p1, hCard, { copiedAction: 'mana3a' });
+    assert.equal(resOk.ok, true);
+    assert.equal(p1.immune, true);
+    engine.clearRoomTimers(room);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  it('rejects magnatees without owning the number & resolves bos_bosa at exact chosen cardIndex', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'catch-eng2-'));
+    const db = createDatabase({ forceLocal: true, dataDir: tmp });
+    await db.init();
+    const { engine, emitted } = makeTestEngine(db);
+    const room = engine.createRoom({ hostSocketId: 'p1', guestName: 'Ali', isBotTraining: true });
+    engine.addBotToRoom(room); engine.addBotToRoom(room); engine.addBotToRoom(room);
+    room.status = 'playing';
+
+    const p1 = room.players[0];
+    const p2 = room.players[1];
+    p1.hand = [{ id: 'm1', type: 'magnatees' }, { id: 'b1', type: 'bos_bosa' }, { id: 'n1', type: 'number', value: 3 }];
+    p2.hand = [{ id: 'x0', type: 'number', value: 1 }, { id: 'x1', type: 'number', value: 7 }, { id: 'x2', type: 'number', value: 9 }];
+
+    // Cannot magnetize 8 when player only holds 3
+    const badMag = engine.handlePlayAction(room, p1, p1.hand[0], { value: 8 });
+    assert.equal(badMag.ok, false);
+
+    // Bos bosa reveals EXACT card at chosen index 1 (value 7)
+    const bosRes = engine.handlePlayAction(room, p1, p1.hand[1], { targetIdx: 1 });
+    assert.equal(bosRes.ok, true);
+    const revealed = engine.resolveBosBosaPick(room, p1, 1);
+    assert.equal(revealed.value, 7);
+    const peekEvent = emitted.find(e => e.ev === 'private_peek');
+    assert.equal(peekEvent.data.cardIndex, 1);
+    assert.equal(peekEvent.data.card.value, 7);
+
+    // Blocks direct out-of-turn hat_enta play
+    const hatCard = { id: 'ht1', type: 'hat_enta' };
+    p1.hand.push(hatCard);
+    const hatRes = engine.handlePlayAction(room, p1, hatCard);
+    assert.equal(hatRes.ok, false);
+
+    // Exact winnerIds prevents substring false-positive ("علي" vs "عليا")
+    p1.sets = [1];
+    p2.name = 'علي';
+    p1.name = 'عليا';
+    p2.sets = [];
+    engine.finalizeGameOver(room);
+    assert.deepEqual(room.winnerIds, ['p1']);
+    assert.ok(!room.winnerIds.includes(p2.id));
+
+    engine.clearRoomTimers(room);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  it('triggers gameover immediately on od_le7afak in first_to_3 and avoids empty-deck bot farming', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'catch-eng3-'));
+    const db = createDatabase({ forceLocal: true, dataDir: tmp });
+    await db.init();
+    const { user } = await db.registerUser('BotTester', 'password123');
+    const { engine } = makeTestEngine(db);
+    const room = engine.createRoom({ hostSocketId: 'u1', user, isBotTraining: true });
+    engine.addBotToRoom(room); engine.addBotToRoom(room); engine.addBotToRoom(room);
+    room.status = 'playing';
+    room.winTarget = 'first_to_3';
+    room.players[0].hand = [{ id: 'od1', type: 'od_le7afak' }, { id: 'n1', type: 'number', value: 2 }, { id: 'n2', type: 'number', value: 3 }];
+    room.players[0].sets = [0, 1];
+    room.players[1].sets = [2]; // Player 0 has 2 cards after discarding od_le7afak -> steals set 2 -> reaches 3!
+
+    engine.handlePlayAction(room, room.players[0], room.players[0].hand[0]);
+    assert.equal(room.status, 'gameover');
+    assert.deepEqual(room.winnerIds, ['u1']);
+
+    // Wait briefly for async reward write and confirm 0 coin/gem farming in bot training!
+    await new Promise(r => setTimeout(r, 80));
+    const after = await db.getUserById(user.id);
+    assert.equal(after.coins, 500);
+    assert.equal(after.gems, 10);
+    assert.equal(after.exp, 15);
+
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+});

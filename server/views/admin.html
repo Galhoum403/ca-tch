@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة إدارة كاتش VIP</title>
+  <style>
+    :root { --bg: #0c0614; --card: #1a0f2a; --border: rgba(251,191,36,0.28); --gold: #fbbf24; --text: #f8fafc; --muted: #cbd5e1; --danger: #ef4444; --ok: #10b981; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; background: radial-gradient(circle at top, #22113a, var(--bg) 55%); color: var(--text); min-height: 100vh; padding: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; box-shadow: 0 12px 32px rgba(0,0,0,0.45); }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .overlay { position: fixed; inset: 0; background: rgba(6,3,12,0.92); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    .hidden { display: none !important; }
+    h1, h2, h3 { margin: 0; color: var(--gold); }
+    .muted { color: var(--muted); font-size: 12px; }
+    input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: #0a0511; color: #fff; font-size: 14px; outline: none; }
+    input:focus, select:focus { border-color: var(--gold); }
+    button { border: none; border-radius: 10px; padding: 8px 12px; font-weight: 800; cursor: pointer; font-size: 12px; transition: opacity 0.15s; }
+    button:hover { opacity: 0.9; }
+    .btn-gold { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #111; }
+    .btn-dark { background: #2d1f44; color: #fff; border: 1px solid rgba(255,255,255,0.16); }
+    .btn-ok { background: #059669; color: #fff; }
+    .btn-red { background: #b91c1c; color: #fff; }
+    .btn-blue { background: #1d4ed8; color: #fff; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .stat-val { font-size: 22px; font-weight: 900; margin-top: 6px; display: block; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: right; padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); white-space: nowrap; }
+    th { color: var(--gold); font-size: 11px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+    .badge-ok { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+    .badge-red { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    .badge-gold { background: rgba(251,191,36,0.18); color: #fde68a; border: 1px solid rgba(251,191,36,0.4); }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .modal-box { width: 100%; max-width: 390px; display: flex; flex-direction: column; gap: 12px; }
+    .rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
+    .room-card { background: #10081c; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 12px; }
+    .err { color: #fca5a5; font-size: 12px; font-weight: 700; min-height: 16px; }
+  </style>
+</head>
+<body>
+
+  <div id="loginOverlay" class="overlay">
+    <div class="card modal-box">
+      <h2 style="text-align:center;">لوحة إدارة كاتش VIP</h2>
+      <p class="muted" style="text-align:center;">جلسة مؤقتة آمنة (لا يتم تخزين المفتاح الرئيسي في المتصفح)</p>
+      <input id="adminPasswordInput" type="password" placeholder="أدخل ADMIN_KEY..." autocomplete="current-password" />
+      <button id="loginBtn" class="btn-gold" style="padding:12px;">دخول آمن</button>
+      <div id="loginError" class="err" style="text-align:center;"></div>
+    </div>
+  </div>
+
+  <div id="dashboard" class="wrap hidden">
+    <header class="card row">
+      <div>
+        <h1>لوحة التحكم المركزية — CATCH v3</h1>
+        <p class="muted">محرك القاعدة النشط: <strong id="dbAdapterName" style="color:#6ee7b7;">-</strong></p>
+      </div>
+      <div class="actions">
+        <button id="refreshBtn" class="btn-gold">تحديث</button>
+        <button id="backupBtn" class="btn-blue">تحميل نسخة احتياطية JSON</button>
+        <button id="logoutBtn" class="btn-red">تسجيل خروج</button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div class="card"><span class="muted">اللاعبين المسجلين</span><span id="statUsers" class="stat-val">0</span></div>
+      <div class="card"><span class="muted">إجمالي العملات</span><span id="statCoins" class="stat-val" style="color:#fbbf24;">0</span></div>
+      <div class="card"><span class="muted">إجمالي الجواهر</span><span id="statGems" class="stat-val" style="color:#38bdf8;">0</span></div>
+      <div class="card"><span class="muted">الطاولات المفتوحة</span><span id="statRooms" class="stat-val" style="color:#34d399;">0</span></div>
+      <div class="card"><span class="muted">المتصلين حالياً</span><span id="statSockets" class="stat-val" style="color:#c084fc;">0</span></div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="margin-bottom:12px;">
+        <h2>اللاعبين والحسابات</h2>
+        <div style="width:240px;"><input id="searchInput" type="text" placeholder="ابحث بالاسم أو #ID..." /></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اللاعب</th>
+              <th>الرصيد</th>
+              <th>الليفل / EXP</th>
+              <th>الفوز / الجولات</th>
+              <th>الإطار / القفل</th>
+              <th>الحالة</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="playersTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>الطاولات النشطة حالياً</h2>
+      <div id="roomsList" class="rooms-grid"></div>
+    </section>
+  </div>
+
+  <!-- Balance Modal -->
+  <div id="balanceModal" class="overlay hidden">
+    <div class="card modal-box">
+      <h3>تعديل الرصيد</h3>
+      <p id="balPlayerName" class="muted"></p>
+      <label class="muted">العملات</label>
+      <input id="balCoins" type="number" min="0" />
+      <label class="muted">الجواهر</label>
+      <input id="balGems" type="number" min="0" />
+      <div class="row">
+        <button id="balSaveBtn" class="btn-gold" style="flex:1;">حفظ</button>
+        <button id="balCancelBtn" class="btn-dark">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grant Pack Modal -->
+  <div id="packModal" class="overlay hidden">
+    <div class="card modal-box">
+      <h3>منح باكدج / مكافأة</h3>
+      <p id="packPlayerName" class="muted"></p>
+      <label class="muted">الباكدج</label>
+      <select id="packSelect">
+        <option value="">بدون باكدج (عملات/جواهر فقط)</option>
+        <option value="stars">باكدج النجوم</option>
+        <option value="kings">باكدج الملوك</option>
+      </select>
+      <label class="muted">عملات إضافية (+)</label>
+      <input id="packCoins" type="number" min="0" value="0" />
+      <label class="muted">جواهر إضافية (+)</label>
+      <input id="packGems" type="number" min="0" value="0" />
+      <div class="row">
+        <button id="packSaveBtn" class="btn-ok" style="flex:1;">منح</button>
+        <button id="packCancelBtn" class="btn-dark">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Password Modal -->
+  <div id="pwdModal" class="overlay hidden">
+    <div class="card modal-box">
+      <h3>تعيين كلمة مرور جديدة</h3>
+      <p id="pwdPlayerName" class="muted"></p>
+      <label class="muted">كلمة المرور الجديدة (6 أحرف على الأقل)</label>
+      <input id="pwdInput" type="password" placeholder="******" />
+      <div class="row">
+        <button id="pwdSaveBtn" class="btn-ok" style="flex:1;">تغيير</button>
+        <button id="pwdCancelBtn" class="btn-dark">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      const SESSION_KEY = 'catch_admin_session_v3';
+      let sessionToken = sessionStorage.getItem(SESSION_KEY) || '';
+      let activeUser = null;
+      let searchTimer = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      function headers() {
+        return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sessionToken };
+      }
+
+      async function api(url, opts = {}) {
+        const res = await fetch(url, { ...opts, headers: { ...headers(), ...(opts.headers || {}) } });
+        if (res.status === 403 && url !== '/api/admin/login') {
+          clearSession();
+          throw new Error('انتهت جلسة الإدارة');
+        }
+        return res.json();
+      }
+
+      function clearSession() {
+        sessionToken = '';
+        sessionStorage.removeItem(SESSION_KEY);
+        $('dashboard').classList.add('hidden');
+        $('loginOverlay').classList.remove('hidden');
+      }
+
+      function showDashboard() {
+        $('loginOverlay').classList.add('hidden');
+        $('dashboard').classList.remove('hidden');
+        refreshAll();
+      }
+
+      function el(tag, props = {}, children = []) {
+        const node = document.createElement(tag);
+        for (const [k, v] of Object.entries(props)) {
+          if (k === 'text') node.textContent = v;
+          else if (k === 'className') node.className = v;
+          else if (k === 'onClick') node.addEventListener('click', v);
+          else node.setAttribute(k, String(v));
+        }
+        for (const c of children) node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+        return node;
+      }
+
+      async function doLogin() {
+        const pwd = $('adminPasswordInput').value;
+        $('loginError').textContent = '';
+        if (!pwd) return;
+        try {
+          const res = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: pwd })
+          });
+          let data = null;
+          try { data = await res.json(); } catch {}
+          if (!res.ok || !data || !data.success) {
+            $('loginError').textContent = (data && data.error) || ('فشل تسجيل الدخول (HTTP ' + res.status + ')');
+            return;
+          }
+          sessionToken = data.token;
+          sessionStorage.setItem(SESSION_KEY, sessionToken);
+          $('adminPasswordInput').value = '';
+          showDashboard();
+        } catch (e) {
+          $('loginError').textContent = 'تعذر الاتصال بالسيرفر';
+        }
+      }
+
+      async function refreshAll() {
+        if (!sessionToken) return;
+        try {
+          const statsData = await api('/api/admin/stats');
+          if (statsData.success) {
+            $('dbAdapterName').textContent = statsData.stats.adapter || 'unknown';
+            $('statUsers').textContent = Number(statsData.stats.totalUsers || 0).toLocaleString();
+            $('statCoins').textContent = Number(statsData.stats.totalCoins || 0).toLocaleString();
+            $('statGems').textContent = Number(statsData.stats.totalGems || 0).toLocaleString();
+            $('statRooms').textContent = statsData.stats.activeRooms || 0;
+            $('statSockets').textContent = statsData.stats.connectedSockets || 0;
+            renderRooms(statsData.rooms || []);
+          }
+          await loadPlayers($('searchInput').value);
+        } catch (e) {}
+      }
+
+      function renderRooms(rooms) {
+        const wrap = $('roomsList');
+        wrap.textContent = '';
+        if (!rooms.length) {
+          wrap.appendChild(el('p', { className: 'muted', text: 'لا توجد طاولات مفتوحة حالياً.' }));
+          return;
+        }
+        for (const r of rooms) {
+          const playersRow = el('div', { className: 'actions', style: 'margin-top:8px;' },
+            (r.players || []).map(p => el('span', { className: 'badge badge-gold', text: p.name + (p.isBot ? ' (بوت)' : '') }))
+          );
+          wrap.appendChild(el('div', { className: 'room-card' }, [
+            el('div', { className: 'row' }, [
+              el('strong', { text: 'طاولة ' + r.code }),
+              el('span', { className: 'badge ' + (r.status === 'playing' ? 'badge-ok' : 'badge-gold'), text: r.status })
+            ]),
+            el('div', { className: 'muted', text: 'اللاعبون: ' + r.playerCount + '/' + r.maxPlayers + ' • ' + r.tier }),
+            playersRow
+          ]));
+        }
+      }
+
+      async function loadPlayers(search = '') {
+        const data = await api('/api/admin/players?search=' + encodeURIComponent(search));
+        const tbody = $('playersTbody');
+        tbody.textContent = '';
+        if (!data.success || !data.players?.length) {
+          tbody.appendChild(el('tr', {}, [el('td', { colspan: '8', className: 'muted', text: 'لا يوجد لاعبين بعد.' })]));
+          return;
+        }
+        for (const p of data.players) {
+          const tr = el('tr', {}, [
+            el('td', { text: '#' + p.id }),
+            el('td', { text: p.username }),
+            el('td', { text: Number(p.coins).toLocaleString() + ' عملة • ' + Number(p.gems).toLocaleString() + ' جوهرة' }),
+            el('td', { text: 'Lv ' + p.level + ' (' + p.exp + ' EXP)' }),
+            el('td', { text: p.games_won + ' / ' + p.games_played }),
+            el('td', { text: (p.active_frame || 'none') + ' • ' + (p.character_locked ? 'مقفول' : 'مفتوح') }),
+            el('td', {}, [el('span', { className: 'badge ' + (p.is_banned ? 'badge-red' : 'badge-ok'), text: p.is_banned ? 'محظور' : 'نشط' })]),
+            el('td', {}, [
+              el('div', { className: 'actions' }, [
+                el('button', { className: 'btn-gold', text: 'رصيد', onClick: () => openBalance(p) }),
+                el('button', { className: 'btn-ok', text: 'باكدج', onClick: () => openPack(p) }),
+                el('button', { className: 'btn-blue', text: 'كلمة سر', onClick: () => openPwd(p) }),
+                el('button', { className: p.is_banned ? 'btn-ok' : 'btn-red', text: p.is_banned ? 'فك حظر' : 'حظر', onClick: () => toggleBan(p) })
+              ])
+            ])
+          ]);
+          tbody.appendChild(tr);
+        }
+      }
+
+      function openBalance(p) {
+        activeUser = p;
+        $('balPlayerName').textContent = p.username + ' (#' + p.id + ')';
+        $('balCoins').value = p.coins;
+        $('balGems').value = p.gems;
+        $('balanceModal').classList.remove('hidden');
+      }
+      function openPack(p) {
+        activeUser = p;
+        $('packPlayerName').textContent = p.username + ' (#' + p.id + ')';
+        $('packSelect').value = '';
+        $('packCoins').value = '0';
+        $('packGems').value = '0';
+        $('packModal').classList.remove('hidden');
+      }
+      function openPwd(p) {
+        activeUser = p;
+        $('pwdPlayerName').textContent = p.username + ' (#' + p.id + ')';
+        $('pwdInput').value = '';
+        $('pwdModal').classList.remove('hidden');
+      }
+      async function toggleBan(p) {
+        if (!confirm(p.is_banned ? 'فك الحظر عن ' + p.username + '؟' : 'حظر اللاعب ' + p.username + '؟')) return;
+        await api('/api/admin/ban', { method: 'POST', body: JSON.stringify({ userId: p.id, isBanned: !p.is_banned }) });
+        refreshAll();
+      }
+
+      $('loginBtn').addEventListener('click', doLogin);
+      $('adminPasswordInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+      $('refreshBtn').addEventListener('click', refreshAll);
+      $('logoutBtn').addEventListener('click', async () => {
+        try { await api('/api/admin/logout', { method: 'POST' }); } catch (e) {}
+        clearSession();
+      });
+      $('backupBtn').addEventListener('click', async () => {
+        const res = await fetch('/api/admin/backup', { headers: { Authorization: 'Bearer ' + sessionToken } });
+        if (!res.ok) return alert('تعذر تحميل النسخة الاحتياطية');
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'catch-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+      });
+      $('searchInput').addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => loadPlayers($('searchInput').value), 250);
+      });
+
+      $('balCancelBtn').addEventListener('click', () => $('balanceModal').classList.add('hidden'));
+      $('balSaveBtn').addEventListener('click', async () => {
+        if (!activeUser) return;
+        const data = await api('/api/admin/update-balance', {
+          method: 'POST',
+          body: JSON.stringify({ userId: activeUser.id, coins: Number($('balCoins').value), gems: Number($('balGems').value) })
+        });
+        if (!data.success) return alert(data.error || 'خطأ');
+        $('balanceModal').classList.add('hidden');
+        refreshAll();
+      });
+
+      $('packCancelBtn').addEventListener('click', () => $('packModal').classList.add('hidden'));
+      $('packSaveBtn').addEventListener('click', async () => {
+        if (!activeUser) return;
+        const packVal = $('packSelect').value || null;
+        const data = await api('/api/admin/grant-pack', {
+          method: 'POST',
+          body: JSON.stringify({ userId: activeUser.id, coins: Number($('packCoins').value), gems: Number($('packGems').value), pack: packVal })
+        });
+        if (!data.success) return alert(data.error || 'خطأ');
+        $('packModal').classList.add('hidden');
+        refreshAll();
+      });
+
+      $('pwdCancelBtn').addEventListener('click', () => $('pwdModal').classList.add('hidden'));
+      $('pwdSaveBtn').addEventListener('click', async () => {
+        if (!activeUser) return;
+        const newPassword = $('pwdInput').value;
+        if (newPassword.length < 6) return alert('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+        const data = await api('/api/admin/reset-password', {
+          method: 'POST',
+          body: JSON.stringify({ userId: activeUser.id, newPassword })
+        });
+        if (!data.success) return alert(data.error || 'خطأ');
+        $('pwdModal').classList.add('hidden');
+        alert('تم تغيير كلمة المرور وإلغاء جلسات اللاعب السابقة.');
+      });
+
+      if (sessionToken) {
+        api('/api/admin/stats').then(() => showDashboard()).catch(() => clearSession());
+      }
+      setInterval(() => { if (sessionToken && !$('dashboard').classList.contains('hidden')) refreshAll(); }, 15000);
+    })();
+  </script>
+</body>
+</html>

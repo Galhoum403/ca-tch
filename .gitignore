@@ -1,13 +1,17 @@
-# Dependencies
+# Dependencies (keep package-lock.json committed for reproducible builds!)
 node_modules/
-package-lock.json
 
 # Build outputs
+dist/
 android/app/build/
 android/.gradle/
 android/build/
-dist/
 *.apk
+*.aab
+
+# Local Database & Backups (NEVER commit player accounts!)
+data/*
+!data/.gitkeep
 
 # Godot binaries & caches
 godot/
@@ -17,7 +21,9 @@ godot_project/.godot/
 Screenshot*.png
 Video*.exe
 
-# OS & Logs
+# OS & Logs & Env
+.env
+.env.*
 .DS_Store
 Thumbs.db
 *.log
@@ -30,7 +36,3 @@ png cards/
 *.jpg
 !public/chameleon_peeking.jpg
 !public/stickers/*.jpg
-
-# Local Database
-data/*.db*
-data/*.sqlite*
