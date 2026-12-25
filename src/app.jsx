@@ -4286,7 +4286,12 @@ function App() {
                     <p className="text-[10px] text-white/70 font-bold mt-1">الشخصية بتتختار مرة واحدة، والتغيير بالكارت ده بس</p>
                     <button onClick={() => { if (gems >= 1200) { const ng=gems-1200; setGems(ng); localStorage.setItem('catch_gems',ng); localStorage.removeItem('catch_char_locked'); setErrorMsg('تم شراء كارت تغيير الشخصية 🎭 اختار شخصيتك الجديدة'); } else setErrorMsg('محتاج 1200 💎'); setTimeout(()=>setErrorMsg(''),2500); }} className="btn-gold px-4 py-1.5 rounded-xl text-xs font-black mt-2">1200 💎</button>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                                    <div className="bg-gradient-to-l from-cyan-900/80 to-black/60 border-2 border-cyan-400/60 rounded-2xl p-3 text-center mb-2">
+                    <p className="text-sm font-black text-yellow-300">✏️ كارت تغيير الاسم</p>
+                    <p className="text-[10px] text-white/70 font-bold mt-1">اشتريه واستخدمه من الإعدادات، كل كارت بتغيير واحد</p>
+                    <button onClick={() => { if (gems >= 1200) { const ng=gems-1200; setGems(ng); localStorage.setItem('catch_gems',ng); localStorage.setItem('catch_name_cards',(parseInt(localStorage.getItem('catch_name_cards')||'0')+1)); setErrorMsg('تم شراء كارت تغيير الاسم ✏️ استخدمه من الإعدادات'); } else setErrorMsg('محتاج 1200 💎'); setTimeout(()=>setErrorMsg(''),2500); }} className="btn-gold px-4 py-1.5 rounded-xl text-xs font-black mt-2">1200 💎</button>
+                  </div>
+<div className="grid grid-cols-2 gap-2">
                     {AVATAR_FRAMES.map(f => (
                       <div key={f.id} className="bg-black/50 border border-amber-500/20 rounded-2xl p-3 text-center flex flex-col items-center justify-between gap-2">
                         <FrameWrap frameId={f.id} size={56}>{renderAvatar(avatar,'w-14 h-14 object-cover rounded-full')}</FrameWrap>
@@ -5128,7 +5133,8 @@ function App() {
                       <span className="text-amber-300">⭐ {coins} عملة</span>
                       <span className="text-cyan-300">💎 {gems} جوهرة</span>
                     </div>
-                    <div className="space-y-1.5 bg-black/40 p-2 rounded-xl border border-white/10">
+                                        <button onClick={() => { const cards=parseInt(localStorage.getItem('catch_name_cards')||'0'); if(cards<1){setShowSettingsModal(false); setActiveTab('shop'); setShopSubtab('frames'); setErrorMsg('اشتري كارت تغيير الاسم من هنا بـ1200 💎'); setTimeout(()=>setErrorMsg(''),3000); return;} const nn=window.prompt('اكتب اسمك الجديد'); if(nn && nn.trim()){ localStorage.setItem('catch_name_cards',cards-1); localStorage.setItem('catch_name',nn.trim()); setPlayerName(nn.trim()); setErrorMsg('تم تغيير الاسم واتخصم كارت واحد ✏️'); setTimeout(()=>setErrorMsg(''),3000);} }} className="btn-gold w-full py-1.5 rounded-lg text-xs font-black">✏️ تغيير الاسم (بكارت من المتجر)</button>
+<div className="space-y-1.5 bg-black/40 p-2 rounded-xl border border-white/10">
                       <p className="text-[11px] font-black text-yellow-300">🔑 تغيير كلمة السر</p>
                       <input type="password" value={oldPassword} onChange={e => setOldPassword(e.target.value)} placeholder="كلمة السر الحالية" className="w-full bg-black/60 border border-white/20 rounded-lg px-2 py-1.5 text-xs text-white" />
                       <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="كلمة السر الجديدة" className="w-full bg-black/60 border border-white/20 rounded-lg px-2 py-1.5 text-xs text-white" />
