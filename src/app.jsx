@@ -5193,12 +5193,9 @@ function App() {
 
               <div>
                 <label className="text-amber-200 text-xs font-bold mb-1 block">اسم اللاعب</label>
-                <input className="w-full bg-black/70 border-2 border-amber-500/40 rounded-2xl px-4 py-2 text-white text-base font-bold placeholder-amber-200/40 focus:border-yellow-400 focus:outline-none transition"
-                  placeholder="اكتب اسمك..." maxLength={14} value={playerName} 
-                  onChange={e => {
-                    setPlayerName(e.target.value);
-                    localStorage.setItem('catch_name', e.target.value);
-                  }} />
+                <input readOnly className="w-full bg-black/70 border-2 border-amber-500/40 rounded-2xl px-4 py-2 text-white text-base font-bold opacity-80"
+                  value={playerName} />
+                <p className="text-[10px] text-amber-200/70 font-bold mt-1">تغيير الاسم بكارت تغيير الاسم من المتجر، من الإعدادات</p>
               </div>
 
               <div>
