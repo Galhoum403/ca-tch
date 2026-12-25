@@ -4354,6 +4354,36 @@ function App() {
       voiceChatRef.current.syncPeers(roomState.players, socketRef.current?.id);
     }
   }, [roomState?.players, voiceChatActive]);
+  const playCharMicSound = () => {
+    try {
+      const id = getCharIdFromAvatar(avatar) || 'saeedi';
+      const notes = {
+        saeedi: [90, 70],
+        fan: [523, 659, 784],
+        qahwagy: [220, 196],
+        grandma: [440, 392],
+        pharaoh: [196, 262, 392],
+        kid: [659, 784, 988],
+        nubian: [262, 330, 392],
+        fisherman: [174, 220],
+        girl: [784, 988, 1175],
+        chameleon: [330, 415, 494]
+      }[id] || [330];
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      notes.forEach((f, i) => {
+        const o = ctx.createOscillator(),
+          g = ctx.createGain();
+        o.type = id === 'saeedi' ? 'sawtooth' : 'sine';
+        o.frequency.value = f;
+        g.gain.setValueAtTime(.18, ctx.currentTime + i * .16);
+        g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + i * .16 + .22);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(ctx.currentTime + i * .16);
+        o.stop(ctx.currentTime + i * .16 + .25);
+      });
+    } catch (e) {}
+  };
   const handleToggleVoiceChat = async () => {
     soundFx.init();
     if (!voiceChatActive) {
@@ -4370,12 +4400,14 @@ function App() {
         if (roomState?.players) {
           voiceChatRef.current.syncPeers(roomState.players, socketRef.current?.id);
         }
+        playCharMicSound();
         showVoiceNotice('🎙️ تم تشغيل الشات الصوتي المباشر على الطاولة!');
       }
     } else {
       const nextMute = !voiceMuted;
       setVoiceMuted(nextMute);
       voiceChatRef.current.setMute(nextMute);
+      if (!nextMute) playCharMicSound();
       showVoiceNotice(nextMute ? '🔇 تم كتم المايك' : '🎙️ المايك شغال الآن');
     }
   };
