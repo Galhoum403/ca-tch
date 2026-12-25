@@ -5139,17 +5139,23 @@ function App() {
       className: "bg-gradient-to-l from-purple-900/80 to-black/60 border-2 border-purple-400/60 rounded-2xl p-3 text-center mb-2 shadow-[0_0_18px_rgba(170,80,255,.5)]"
     }, /*#__PURE__*/React.createElement("p", {
       className: "text-sm font-black text-yellow-300"
-    }, "🎭 كارت تغيير الشخصية"), /*#__PURE__*/React.createElement("p", {
+    }, "🎭 كارت الريبورن Reborn"), /*#__PURE__*/React.createElement("p", {
       className: "text-[10px] text-white/70 font-bold mt-1"
-    }, "الشخصية بتتختار مرة واحدة، والتغيير بالكارت ده بس"), /*#__PURE__*/React.createElement("button", {
+    }, "ريبورن: تغيّر شخصيتك وتبدأ بيها، وبينقص 20 ليفل"), /*#__PURE__*/React.createElement("button", {
       onClick: () => {
-        if (gems >= 1200) {
-          const ng = gems - 1200;
+        if (gems >= 500) {
+          const ng = gems - 500;
           setGems(ng);
           localStorage.setItem('catch_gems', ng);
           localStorage.removeItem('catch_char_locked');
-          setErrorMsg('تم شراء كارت تغيير الشخصية 🎭 اختار شخصيتك الجديدة');
-        } else setErrorMsg('محتاج 1200 💎');
+          const exp = parseInt(localStorage.getItem('catch_exp') || '0');
+          const cur = Math.floor(Math.sqrt(exp / 250)) + 1;
+          if (cur > 20) {
+            const lvl = cur - 20;
+            localStorage.setItem('catch_exp', (lvl - 1) * (lvl - 1) * 250);
+          }
+          setErrorMsg('تم الريبورن 🔥 اختار شخصيتك الجديدة، نقصت 20 ليفل');
+        } else setErrorMsg('محتاج 500 💎');
         setTimeout(() => setErrorMsg(''), 2500);
       },
       className: "btn-gold px-4 py-1.5 rounded-xl text-xs font-black mt-2"
@@ -6044,7 +6050,7 @@ function App() {
     }, "⭐ ", coins, " عملة"), /*#__PURE__*/React.createElement("span", {
       className: "text-cyan-300"
     }, "💎 ", gems, " جوهرة")), /*#__PURE__*/React.createElement("button", {
-      onClick: () => {
+      onClick: async () => {
         const cards = parseInt(localStorage.getItem('catch_name_cards') || '0');
         if (cards < 1) {
           setShowSettingsModal(false);
@@ -6056,6 +6062,15 @@ function App() {
         }
         const nn = window.prompt('اكتب اسمك الجديد');
         if (nn && nn.trim()) {
+          try {
+            const r = await fetch('/api/check-name?name=' + encodeURIComponent(nn.trim()));
+            const d = await r.json();
+            if (d.taken) {
+              setErrorMsg('الاسم ده مستخدم في حساب موجود، اختار اسم تاني');
+              setTimeout(() => setErrorMsg(''), 3000);
+              return;
+            }
+          } catch (e) {}
           localStorage.setItem('catch_name_cards', cards - 1);
           localStorage.setItem('catch_name', nn.trim());
           setPlayerName(nn.trim());
@@ -6149,13 +6164,13 @@ function App() {
       className: "text-[10px] text-amber-200/70 font-bold mt-1"
     }, "تغيير الاسم بكارت تغيير الاسم من المتجر، من الإعدادات")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
       className: "text-amber-200 text-xs font-bold mb-1 block"
-    }, "شخصيتك (تتغير بكارت تغيير الشخصية 1200 💎)"), /*#__PURE__*/React.createElement("div", {
+    }, "شخصيتك (تتغير بكارت الريبورن Reborn 1200 💎)"), /*#__PURE__*/React.createElement("div", {
       className: "grid grid-cols-5 gap-1.5 max-h-40 overflow-y-auto p-1"
     }, CARTOON_AVATARS.map(a => /*#__PURE__*/React.createElement("button", {
       key: a.id,
       onClick: () => {
         if (localStorage.getItem('catch_char_locked') && avatar !== a.image) {
-          setErrorMsg('الشخصية مقفولة، التغيير بكارت تغيير الشخصية 1200 💎 من المتجر');
+          setErrorMsg('الشخصية مقفولة، التغيير بكارت الريبورن Reborn 1200 💎 من المتجر');
           setTimeout(() => setErrorMsg(''), 2500);
           return;
         }
