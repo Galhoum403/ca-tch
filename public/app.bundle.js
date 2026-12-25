@@ -5191,7 +5191,7 @@ function App() {
         setTimeout(() => setErrorMsg(''), 2500);
       },
       className: "btn-gold px-4 py-1.5 rounded-xl text-xs font-black mt-2"
-    }, "1200 💎")), /*#__PURE__*/React.createElement("div", {
+    }, "500 💎")), /*#__PURE__*/React.createElement("div", {
       className: "bg-gradient-to-l from-cyan-900/80 to-black/60 border-2 border-cyan-400/60 rounded-2xl p-3 text-center mb-2"
     }, /*#__PURE__*/React.createElement("p", {
       className: "text-sm font-black text-yellow-300"
@@ -5209,7 +5209,7 @@ function App() {
         setTimeout(() => setErrorMsg(''), 2500);
       },
       className: "btn-gold px-4 py-1.5 rounded-xl text-xs font-black mt-2"
-    }, "1200 💎")), /*#__PURE__*/React.createElement("div", {
+    }, "500 💎")), /*#__PURE__*/React.createElement("div", {
       className: "grid grid-cols-2 gap-2"
     }, AVATAR_FRAMES.map(f => /*#__PURE__*/React.createElement("div", {
       key: f.id,
@@ -5221,8 +5221,16 @@ function App() {
       className: "text-xs font-black text-white"
     }, f.name), /*#__PURE__*/React.createElement("button", {
       onClick: () => {
+        if (gems < f.cost) {
+          setErrorMsg(`محتاج ${f.cost} 💎`);
+          setTimeout(() => setErrorMsg(''), 2000);
+          return;
+        }
+        const ng = gems - f.cost;
+        setGems(ng);
+        localStorage.setItem('catch_gems', ng);
         localStorage.setItem('catch_frame', f.id);
-        setErrorMsg(`تم تجهيز ${f.name} 👑`);
+        setErrorMsg(`تم شراء وتجهيز ${f.name} 👑`);
         setTimeout(() => setErrorMsg(''), 2000);
       },
       className: "btn-gold w-full py-1 rounded-xl text-[10px] font-black"
@@ -6196,7 +6204,7 @@ function App() {
       className: "text-[10px] text-amber-200/70 font-bold mt-1"
     }, "تغيير الاسم بكارت تغيير الاسم من المتجر، من الإعدادات")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("label", {
       className: "text-amber-200 text-xs font-bold mb-1 block"
-    }, "شخصيتك (تتغير بكارت الريبورن Reborn 1200 💎)"), /*#__PURE__*/React.createElement("div", {
+    }, "شخصيتك (تتغير بكارت الريبورن Reborn 500 💎)"), /*#__PURE__*/React.createElement("div", {
       className: "grid grid-cols-5 gap-1.5 max-h-40 overflow-y-auto p-1"
     }, CARTOON_AVATARS.map(a => /*#__PURE__*/React.createElement("button", {
       key: a.id,
@@ -6429,11 +6437,11 @@ function App() {
         const unlocked = a && li.level >= a.level;
         return /*#__PURE__*/React.createElement("div", {
           key: a ? a.name : Math.random(),
-          className: `w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`
+          className: `w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse' : 'border-white/15 bg-black/50 opacity-60'}`
         }, /*#__PURE__*/React.createElement("span", {
           className: "text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]"
         }, a ? unlocked ? a.icon : '🔒' : '➕'), /*#__PURE__*/React.createElement("span", {
-          className: "text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight"
+          className: "text-[9px] font-black text-white mt-0.5 px-0.5 text-center leading-tight"
         }, a ? a.name : 'فاضي'), a && /*#__PURE__*/React.createElement("span", {
           className: "text-[7px] text-cyan-300 font-bold"
         }, a.level >= 20 ? 'Super' : a.level >= 10 ? 'Elite' : a.level >= 5 ? 'Unique' : 'Refined', " Lv", a.level));
@@ -6649,11 +6657,11 @@ function App() {
         const unlocked = a && li.level >= a.level;
         return /*#__PURE__*/React.createElement("div", {
           key: a ? a.name : Math.random(),
-          className: `w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`
+          className: `w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse' : 'border-white/15 bg-black/50 opacity-60'}`
         }, /*#__PURE__*/React.createElement("span", {
           className: "text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]"
         }, a ? unlocked ? a.icon : '🔒' : '➕'), /*#__PURE__*/React.createElement("span", {
-          className: "text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight"
+          className: "text-[9px] font-black text-white mt-0.5 px-0.5 text-center leading-tight"
         }, a ? a.name : 'فاضي'), a && /*#__PURE__*/React.createElement("span", {
           className: "text-[7px] text-cyan-300 font-bold"
         }, a.level >= 20 ? 'Super' : a.level >= 10 ? 'Elite' : a.level >= 5 ? 'Unique' : 'Refined', " Lv", a.level));
@@ -7787,11 +7795,11 @@ function App() {
       const unlocked = a && li.level >= a.level;
       return /*#__PURE__*/React.createElement("div", {
         key: a ? a.name : Math.random(),
-        className: `w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`
+        className: `w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse' : 'border-white/15 bg-black/50 opacity-60'}`
       }, /*#__PURE__*/React.createElement("span", {
         className: "text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]"
       }, a ? unlocked ? a.icon : '🔒' : '➕'), /*#__PURE__*/React.createElement("span", {
-        className: "text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight"
+        className: "text-[9px] font-black text-white mt-0.5 px-0.5 text-center leading-tight"
       }, a ? a.name : 'فاضي'), a && /*#__PURE__*/React.createElement("span", {
         className: "text-[7px] text-cyan-300 font-bold"
       }, a.level >= 20 ? 'Super' : a.level >= 10 ? 'Elite' : a.level >= 5 ? 'Unique' : 'Refined', " Lv", a.level));
