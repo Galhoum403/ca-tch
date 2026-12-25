@@ -250,6 +250,7 @@ app.post('/api/login', (req, res) => {
   }
 });
 
+app.get('/api/check-name', (req,res)=>{ const n=(req.query.name||'').trim().toLowerCase(); const taken=(db.getAllPlayersForAdmin()||[]).some(u=>u.username&&u.username.toLowerCase()===n); res.json({taken}); });
 app.post('/api/change-password', (req, res) => {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   const user = db.getUserByToken(token);
