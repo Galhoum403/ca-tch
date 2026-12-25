@@ -42,7 +42,7 @@ const CHARACTER_ACCESSORIES = {
   fan: [{
     icon: '⚽',
     name: 'كورة',
-    level: 2
+    level: 1
   }, {
     icon: '👟',
     name: 'جزمة كورة',
@@ -54,12 +54,12 @@ const CHARACTER_ACCESSORIES = {
   }, {
     icon: '🏆',
     name: 'كاس',
-    level: 20
+    level: 10
   }],
   qahwagy: [{
     icon: '🍵',
     name: 'كوباية شاي',
-    level: 2
+    level: 1
   }, {
     icon: '🦯',
     name: 'عكاز',
@@ -71,29 +71,29 @@ const CHARACTER_ACCESSORIES = {
   }, {
     icon: '🫖',
     name: 'براد دهب',
-    level: 20
+    level: 10
   }],
   saeedi: [{
     icon: '🌴',
-    name: 'نخلة',
-    level: 2
+    name: 'نخلة البلد',
+    level: 1
   }, {
     icon: '🐎',
-    name: 'حصان',
+    name: 'حصان أصيل',
     level: 5
   }, {
     icon: '👳',
     name: 'عمة صعيدي',
     level: 10
   }, {
-    icon: '⚔️',
-    name: 'سيف',
-    level: 20
+    icon: '🔫',
+    name: 'بندقية صعيدي',
+    level: 10
   }],
   grandma: [{
     icon: '🧶',
     name: 'تريكو',
-    level: 2
+    level: 1
   }, {
     icon: '👓',
     name: 'نضارة',
@@ -105,12 +105,12 @@ const CHARACTER_ACCESSORIES = {
   }, {
     icon: '👑',
     name: 'تاج الحاجة',
-    level: 20
+    level: 10
   }],
   pharaoh: [{
     icon: '🔱',
     name: 'صولجان',
-    level: 2
+    level: 1
   }, {
     icon: '🐍',
     name: 'كوبرا',
@@ -122,12 +122,12 @@ const CHARACTER_ACCESSORIES = {
   }, {
     icon: '👑',
     name: 'تاج الفرعون',
-    level: 20
+    level: 10
   }],
   kid: [{
     icon: '🐔',
     name: 'فرخة',
-    level: 2
+    level: 1
   }, {
     icon: '🪀',
     name: 'يويو',
@@ -139,12 +139,12 @@ const CHARACTER_ACCESSORIES = {
   }, {
     icon: '🚀',
     name: 'صاروخ',
-    level: 20
+    level: 10
   }],
   nubian: [{
     icon: '🥁',
     name: 'طبلة',
-    level: 2
+    level: 1
   }, {
     icon: '🎨',
     name: 'ألوان نوبية',
@@ -156,12 +156,12 @@ const CHARACTER_ACCESSORIES = {
   }, {
     icon: '🌟',
     name: 'نجمة النوبة',
-    level: 20
+    level: 10
   }],
   fisherman: [{
     icon: '🎣',
     name: 'صنارة',
-    level: 2
+    level: 1
   }, {
     icon: '🐟',
     name: 'سمكة',
@@ -173,12 +173,12 @@ const CHARACTER_ACCESSORIES = {
   }, {
     icon: '🚢',
     name: 'سفينة',
-    level: 20
+    level: 10
   }],
   girl: [{
     icon: '🎀',
     name: 'فيونكة',
-    level: 2
+    level: 1
   }, {
     icon: '🧸',
     name: 'دبدوب',
@@ -190,12 +190,12 @@ const CHARACTER_ACCESSORIES = {
   }, {
     icon: '💎',
     name: 'ألماسة',
-    level: 20
+    level: 10
   }],
   chameleon: [{
     icon: '🌿',
     name: 'ورقة شجر',
-    level: 2
+    level: 1
   }, {
     icon: '🦎',
     name: 'حرباية صغيرة',
@@ -207,7 +207,7 @@ const CHARACTER_ACCESSORIES = {
   }, {
     icon: '👑',
     name: 'تاج الحرباية',
-    level: 20
+    level: 10
   }]
 };
 const getCharIdFromAvatar = av => {
@@ -6281,7 +6281,7 @@ function App() {
         }
       }, isLast ? 'فهمت، يلا نلعب' : 'التالي'))));
     })(), showAuthModal && /*#__PURE__*/React.createElement("div", {
-      className: "fixed inset-0 z-[400] bg-black/90 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto"
+      className: "fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto"
     }, /*#__PURE__*/React.createElement("div", {
       className: "catch-auth-panel rounded-[28px] p-4 w-full max-w-sm max-h-[94vh] overflow-y-auto text-right space-y-2.5 relative pt-2 my-auto"
     }, /*#__PURE__*/React.createElement("div", {
@@ -6376,7 +6376,84 @@ function App() {
       className: "w-full py-2.5 rounded-2xl text-xs font-black bg-emerald-700/40 hover:bg-emerald-600/60 text-emerald-200 border border-emerald-400/50 transition flex items-center justify-center gap-2 shadow-md hover:scale-[1.01] active:scale-95"
     }, /*#__PURE__*/React.createElement("span", null, "⚡"), /*#__PURE__*/React.createElement("span", null, lang === 'en' ? 'Quick Play as Guest' : 'دخول سريع كزائر (بدون كلمة سر)')), /*#__PURE__*/React.createElement("p", {
       className: "text-[10px] text-amber-200/60 text-center font-bold leading-tight"
-    }, "💡 التسجيل بيحفظ لِمّاتك ورتبتك وكوينزاتك دايماً!"))), renderErrorToast('bottom-14 left-4 right-4'), renderSessionTerminatedModal(), isMatchmaking && /*#__PURE__*/React.createElement(MatchmakingScreen, {
+    }, "💡 التسجيل بيحفظ لِمّاتك ورتبتك وكوينزاتك دايماً!"))), profilePlayer && (() => {
+      const exp = profilePlayer.name === 'محمد1' ? 2401000 : profilePlayer.exp || parseInt(localStorage.getItem('catch_exp') || '0');
+      const li = getLevelInfo(exp);
+      const charId = getCharIdFromAvatar(profilePlayer.avatar);
+      const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
+      const sq = a => {
+        const unlocked = a && li.level >= a.level;
+        return /*#__PURE__*/React.createElement("div", {
+          key: a ? a.name : Math.random(),
+          className: `w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`
+        }, /*#__PURE__*/React.createElement("span", {
+          className: "text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]"
+        }, a ? unlocked ? a.icon : '🔒' : '➕'), /*#__PURE__*/React.createElement("span", {
+          className: "text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight"
+        }, a ? a.name : 'فاضي'), a && /*#__PURE__*/React.createElement("span", {
+          className: "text-[7px] text-cyan-300 font-bold"
+        }, a.level >= 20 ? 'Super' : a.level >= 10 ? 'Elite' : a.level >= 5 ? 'Unique' : 'Refined', " Lv", a.level));
+      };
+      return /*#__PURE__*/React.createElement("div", {
+        className: "fixed inset-0 z-[9999] flex items-center justify-center p-3 bg-black/80",
+        onClick: () => setProfilePlayer(null)
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "w-full max-w-md rounded-[28px] p-4 text-center border-2 border-amber-400/70 shadow-[0_0_50px_rgba(255,190,40,.55)]",
+        style: {
+          background: 'radial-gradient(circle at 50% 30%,#4a1470,#16062e 65%,#0d0318)',
+          color: '#fff'
+        },
+        onClick: e => e.stopPropagation()
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "flex items-center justify-between"
+      }, /*#__PURE__*/React.createElement("span", {
+        className: "text-[10px] font-black bg-amber-400 text-black rounded-full px-2 py-0.5"
+      }, "Lv ", li.level), /*#__PURE__*/React.createElement("p", {
+        className: "text-lg font-black text-yellow-300"
+      }, profilePlayer.name), /*#__PURE__*/React.createElement("button", {
+        onClick: () => setProfilePlayer(null),
+        className: "w-7 h-7 rounded-full bg-red-600 text-white font-black"
+      }, "✕")), /*#__PURE__*/React.createElement("p", {
+        className: "text-[11px] font-black text-cyan-300"
+      }, li.title, " • ", exp, " EXP"), /*#__PURE__*/React.createElement("div", {
+        className: "h-2 bg-white/10 rounded-full mt-1.5 overflow-hidden"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "h-full bg-gradient-to-l from-amber-400 to-yellow-200",
+        style: {
+          width: li.pct + '%'
+        }
+      })), /*#__PURE__*/React.createElement("div", {
+        className: "flex items-stretch justify-center gap-2 mt-3"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "flex flex-col gap-2 justify-center"
+      }, sq(accs[0]), sq(accs[1])), /*#__PURE__*/React.createElement("div", {
+        className: "flex-1 max-w-[210px] rounded-3xl border-2 border-amber-300/60 overflow-hidden shadow-[0_0_30px_rgba(255,190,40,.45)] bg-black/40"
+      }, renderAvatar(charId ? profilePlayer.avatar : './avatars/saeedi.png', 'w-full h-64 object-cover')), /*#__PURE__*/React.createElement("div", {
+        className: "flex flex-col gap-2 justify-center"
+      }, sq(accs[2]), sq(accs[3]))), /*#__PURE__*/React.createElement("div", {
+        className: "grid grid-cols-4 gap-2 mt-3"
+      }, [['🪙', 'العملات', coins], ['💎', 'الجواهر', gems], ['🏆', 'اللمّات', profilePlayer.sets || 0], ['⭐', 'EXP', exp]].map(x => /*#__PURE__*/React.createElement("div", {
+        key: x[1],
+        className: "rounded-xl border border-white/15 bg-black/45 py-1.5"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "text-base"
+      }, x[0]), /*#__PURE__*/React.createElement("div", {
+        className: "text-[9px] font-black text-amber-200"
+      }, x[1]), /*#__PURE__*/React.createElement("div", {
+        className: "text-[11px] font-black text-white"
+      }, x[2])))), /*#__PURE__*/React.createElement("div", {
+        className: "flex gap-2 mt-3"
+      }, /*#__PURE__*/React.createElement("button", {
+        onClick: () => {
+          setProfilePlayer(null);
+          setIsEditingProfile(true);
+        },
+        className: "flex-1 btn-gold py-2 rounded-xl text-xs font-black"
+      }, "تعديل الشخصية"), /*#__PURE__*/React.createElement("button", {
+        onClick: () => setProfilePlayer(null),
+        className: "flex-1 py-2 rounded-xl text-xs font-black bg-white/10 text-white border border-white/20"
+      }, "إغلاق"))));
+    })(), renderErrorToast('bottom-14 left-4 right-4'), renderSessionTerminatedModal(), isMatchmaking && /*#__PURE__*/React.createElement(MatchmakingScreen, {
       matchmakingTime: matchmakingTime,
       matchmakingPlayers: matchmakingPlayers,
       onCancel: handleCancelMatchmaking,
@@ -6528,17 +6605,17 @@ function App() {
         const unlocked = a && li.level >= a.level;
         return /*#__PURE__*/React.createElement("div", {
           key: a ? a.name : Math.random(),
-          className: `w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_14px_rgba(255,190,40,.7)]' : 'border-white/15 bg-black/50 opacity-60'}`
+          className: `w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`
         }, /*#__PURE__*/React.createElement("span", {
-          className: "text-xl leading-none"
+          className: "text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]"
         }, a ? unlocked ? a.icon : '🔒' : '➕'), /*#__PURE__*/React.createElement("span", {
           className: "text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight"
         }, a ? a.name : 'فاضي'), a && /*#__PURE__*/React.createElement("span", {
           className: "text-[7px] text-cyan-300 font-bold"
-        }, "Lv ", a.level));
+        }, a.level >= 20 ? 'Super' : a.level >= 10 ? 'Elite' : a.level >= 5 ? 'Unique' : 'Refined', " Lv", a.level));
       };
       return /*#__PURE__*/React.createElement("div", {
-        className: "fixed inset-0 z-[400] flex items-center justify-center p-3 bg-black/80",
+        className: "fixed inset-0 z-[9999] flex items-center justify-center p-3 bg-black/80",
         onClick: () => setProfilePlayer(null)
       }, /*#__PURE__*/React.createElement("div", {
         className: "w-full max-w-md rounded-[28px] p-4 text-center border-2 border-amber-400/70 shadow-[0_0_50px_rgba(255,190,40,.55)]",
@@ -7666,17 +7743,17 @@ function App() {
       const unlocked = a && li.level >= a.level;
       return /*#__PURE__*/React.createElement("div", {
         key: a ? a.name : Math.random(),
-        className: `w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 shadow-[0_0_14px_rgba(255,190,40,.7)]' : 'border-white/15 bg-black/50 opacity-60'}`
+        className: `w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`
       }, /*#__PURE__*/React.createElement("span", {
-        className: "text-xl leading-none"
+        className: "text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]"
       }, a ? unlocked ? a.icon : '🔒' : '➕'), /*#__PURE__*/React.createElement("span", {
         className: "text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight"
       }, a ? a.name : 'فاضي'), a && /*#__PURE__*/React.createElement("span", {
         className: "text-[7px] text-cyan-300 font-bold"
-      }, "Lv ", a.level));
+      }, a.level >= 20 ? 'Super' : a.level >= 10 ? 'Elite' : a.level >= 5 ? 'Unique' : 'Refined', " Lv", a.level));
     };
     return /*#__PURE__*/React.createElement("div", {
-      className: "fixed inset-0 z-[400] flex items-center justify-center p-3 bg-black/80",
+      className: "fixed inset-0 z-[9999] flex items-center justify-center p-3 bg-black/80",
       onClick: () => setProfilePlayer(null)
     }, /*#__PURE__*/React.createElement("div", {
       className: "w-full max-w-md rounded-[28px] p-4 text-center border-2 border-amber-400/70 shadow-[0_0_50px_rgba(255,190,40,.55)]",
@@ -7946,7 +8023,7 @@ function App() {
     const isTie = topWinners.length > 1;
     const winnerDisplay = isTie ? topWinners.map(w => w.name).join(' و ') : first?.name || '';
     return /*#__PURE__*/React.createElement("div", {
-      className: "fixed inset-0 z-[400] bg-black/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
+      className: "fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
     }, /*#__PURE__*/React.createElement("div", {
       className: "receipt-paper w-full max-w-sm max-h-[94vh] overflow-y-auto rounded-3xl p-4 shadow-2xl relative my-auto border-t-8 border-b-8 border-yellow-400 text-center font-cairo"
     }, /*#__PURE__*/React.createElement("div", {
