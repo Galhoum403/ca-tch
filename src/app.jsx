@@ -4285,19 +4285,19 @@ function App() {
                   <div className="bg-gradient-to-l from-purple-900/80 to-black/60 border-2 border-purple-400/60 rounded-2xl p-3 text-center mb-2 shadow-[0_0_18px_rgba(170,80,255,.5)]">
                     <p className="text-sm font-black text-yellow-300">🎭 كارت الريبورن Reborn</p>
                     <p className="text-[10px] text-white/70 font-bold mt-1">ريبورن: تغيّر شخصيتك وتبدأ بيها، وبينقص 20 ليفل</p>
-                    <button onClick={() => { if (gems >= 500) { const ng=gems-500; setGems(ng); localStorage.setItem('catch_gems',ng); localStorage.removeItem('catch_char_locked'); const exp=parseInt(localStorage.getItem('catch_exp')||'0'); const cur=Math.floor(Math.sqrt(exp/250))+1; if(cur>20){const lvl=cur-20; localStorage.setItem('catch_exp',(lvl-1)*(lvl-1)*250);} setErrorMsg('تم الريبورن 🔥 اختار شخصيتك الجديدة، نقصت 20 ليفل'); } else setErrorMsg('محتاج 500 💎'); setTimeout(()=>setErrorMsg(''),2500); }} className="btn-gold px-4 py-1.5 rounded-xl text-xs font-black mt-2">1200 💎</button>
+                    <button onClick={() => { if (gems >= 500) { const ng=gems-500; setGems(ng); localStorage.setItem('catch_gems',ng); localStorage.removeItem('catch_char_locked'); const exp=parseInt(localStorage.getItem('catch_exp')||'0'); const cur=Math.floor(Math.sqrt(exp/250))+1; if(cur>20){const lvl=cur-20; localStorage.setItem('catch_exp',(lvl-1)*(lvl-1)*250);} setErrorMsg('تم الريبورن 🔥 اختار شخصيتك الجديدة، نقصت 20 ليفل'); } else setErrorMsg('محتاج 500 💎'); setTimeout(()=>setErrorMsg(''),2500); }} className="btn-gold px-4 py-1.5 rounded-xl text-xs font-black mt-2">500 💎</button>
                   </div>
                                     <div className="bg-gradient-to-l from-cyan-900/80 to-black/60 border-2 border-cyan-400/60 rounded-2xl p-3 text-center mb-2">
                     <p className="text-sm font-black text-yellow-300">✏️ كارت تغيير الاسم</p>
                     <p className="text-[10px] text-white/70 font-bold mt-1">اشتريه واستخدمه من الإعدادات، كل كارت بتغيير واحد</p>
-                    <button onClick={() => { if (gems >= 1200) { const ng=gems-1200; setGems(ng); localStorage.setItem('catch_gems',ng); localStorage.setItem('catch_name_cards',(parseInt(localStorage.getItem('catch_name_cards')||'0')+1)); setErrorMsg('تم شراء كارت تغيير الاسم ✏️ استخدمه من الإعدادات'); } else setErrorMsg('محتاج 1200 💎'); setTimeout(()=>setErrorMsg(''),2500); }} className="btn-gold px-4 py-1.5 rounded-xl text-xs font-black mt-2">1200 💎</button>
+                    <button onClick={() => { if (gems >= 1200) { const ng=gems-1200; setGems(ng); localStorage.setItem('catch_gems',ng); localStorage.setItem('catch_name_cards',(parseInt(localStorage.getItem('catch_name_cards')||'0')+1)); setErrorMsg('تم شراء كارت تغيير الاسم ✏️ استخدمه من الإعدادات'); } else setErrorMsg('محتاج 1200 💎'); setTimeout(()=>setErrorMsg(''),2500); }} className="btn-gold px-4 py-1.5 rounded-xl text-xs font-black mt-2">500 💎</button>
                   </div>
 <div className="grid grid-cols-2 gap-2">
                     {AVATAR_FRAMES.map(f => (
                       <div key={f.id} className="bg-black/50 border border-amber-500/20 rounded-2xl p-3 text-center flex flex-col items-center justify-between gap-2">
                         <FrameWrap frameId={f.id} size={56}>{renderAvatar(avatar,'w-14 h-14 object-cover rounded-full')}</FrameWrap>
                         <p className="text-xs font-black text-white">{f.name}</p>
-                        <button onClick={() => { localStorage.setItem('catch_frame', f.id); setErrorMsg(`تم تجهيز ${f.name} 👑`); setTimeout(()=>setErrorMsg(''),2000); }} className="btn-gold w-full py-1 rounded-xl text-[10px] font-black">
+                        <button onClick={() => { if(gems<f.cost){setErrorMsg(`محتاج ${f.cost} 💎`); setTimeout(()=>setErrorMsg(''),2000); return;} const ng=gems-f.cost; setGems(ng); localStorage.setItem('catch_gems',ng); localStorage.setItem('catch_frame', f.id); setErrorMsg(`تم شراء وتجهيز ${f.name} 👑`); setTimeout(()=>setErrorMsg(''),2000); }} className="btn-gold w-full py-1 rounded-xl text-[10px] font-black">
                           {f.cost} 💎 تجهيز
                         </button>
                       </div>
@@ -5200,7 +5200,7 @@ function App() {
               </div>
 
               <div>
-                <label className="text-amber-200 text-xs font-bold mb-1 block">شخصيتك (تتغير بكارت الريبورن Reborn 1200 💎)</label>
+                <label className="text-amber-200 text-xs font-bold mb-1 block">شخصيتك (تتغير بكارت الريبورن Reborn 500 💎)</label>
                 <div className="grid grid-cols-5 gap-1.5 max-h-40 overflow-y-auto p-1">
                   {CARTOON_AVATARS.map(a => (
                     <button key={a.id} onClick={() => {
@@ -5439,9 +5439,9 @@ function App() {
         const charId = getCharIdFromAvatar(profilePlayer.avatar);
         const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
         const sq = (a) => { const unlocked = a && li.level >= a.level; return (
-          <div key={a?a.name:Math.random()} className={`w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
+          <div key={a?a.name:Math.random()} className={`w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse' : 'border-white/15 bg-black/50 opacity-60'}`}>
             <span className="text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
-            <span className="text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
+            <span className="text-[9px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
             {a && <span className="text-[7px] text-cyan-300 font-bold">{a.level>=20?'Super':a.level>=10?'Elite':a.level>=5?'Unique':'Refined'} Lv{a.level}</span>}
           </div> ); };
         return (
@@ -5653,9 +5653,9 @@ function App() {
         const charId = getCharIdFromAvatar(profilePlayer.avatar);
         const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
         const sq = (a) => { const unlocked = a && li.level >= a.level; return (
-          <div key={a?a.name:Math.random()} className={`w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
+          <div key={a?a.name:Math.random()} className={`w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse' : 'border-white/15 bg-black/50 opacity-60'}`}>
             <span className="text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
-            <span className="text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
+            <span className="text-[9px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
             {a && <span className="text-[7px] text-cyan-300 font-bold">{a.level>=20?'Super':a.level>=10?'Elite':a.level>=5?'Unique':'Refined'} Lv{a.level}</span>}
           </div> ); };
         return (
@@ -6810,9 +6810,9 @@ function App() {
         const charId = getCharIdFromAvatar(profilePlayer.avatar);
         const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
         const sq = (a) => { const unlocked = a && li.level >= a.level; return (
-          <div key={a?a.name:Math.random()} className={`w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
+          <div key={a?a.name:Math.random()} className={`w-16 h-[4.5rem] rounded-xl py-1 border-2 flex flex-col items-center justify-center ${unlocked ? 'border-4 bg-black/80 animate-pulse' : 'border-white/15 bg-black/50 opacity-60'}`}>
             <span className="text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
-            <span className="text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
+            <span className="text-[9px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
             {a && <span className="text-[7px] text-cyan-300 font-bold">{a.level>=20?'Super':a.level>=10?'Elite':a.level>=5?'Unique':'Refined'} Lv{a.level}</span>}
           </div> ); };
         return (
