@@ -5435,6 +5435,48 @@ function App() {
           </div>
         )}
 
+      {profilePlayer && (() => {
+        const exp = profilePlayer.name==='محمد1' ? 2401000 : (profilePlayer.exp || parseInt(localStorage.getItem('catch_exp')||'0'));
+        const li = getLevelInfo(exp);
+        const charId = getCharIdFromAvatar(profilePlayer.avatar);
+        const accs = CHARACTER_ACCESSORIES[charId] || CHARACTER_ACCESSORIES['saeedi'];
+        const sq = (a) => { const unlocked = a && li.level >= a.level; return (
+          <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
+            <span className="text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
+            <span className="text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
+            {a && <span className="text-[7px] text-cyan-300 font-bold">{a.level>=20?'Super':a.level>=10?'Elite':a.level>=5?'Unique':'Refined'} Lv{a.level}</span>}
+          </div> ); };
+        return (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 bg-black/80" onClick={() => setProfilePlayer(null)}>
+          <div className="w-full max-w-md rounded-[28px] p-4 text-center border-2 border-amber-400/70 shadow-[0_0_50px_rgba(255,190,40,.55)]" style={{background:'radial-gradient(circle at 50% 30%,#4a1470,#16062e 65%,#0d0318)',color:'#fff'}} onClick={e=>e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-black bg-amber-400 text-black rounded-full px-2 py-0.5">Lv {li.level}</span>
+              <p className="text-lg font-black text-yellow-300">{profilePlayer.name}</p>
+              <button onClick={() => setProfilePlayer(null)} className="w-7 h-7 rounded-full bg-red-600 text-white font-black">✕</button>
+            </div>
+            <p className="text-[11px] font-black text-cyan-300">{li.title} • {exp} EXP</p>
+            <div className="h-2 bg-white/10 rounded-full mt-1.5 overflow-hidden"><div className="h-full bg-gradient-to-l from-amber-400 to-yellow-200" style={{width:li.pct+'%'}} /></div>
+            <div className="flex items-stretch justify-center gap-2 mt-3">
+              <div className="flex flex-col gap-2 justify-center">{sq(accs[0])}{sq(accs[1])}</div>
+              <div className="flex-1 max-w-[210px] rounded-3xl border-2 border-amber-300/60 overflow-hidden shadow-[0_0_30px_rgba(255,190,40,.45)] bg-black/40">
+                {renderAvatar(charId ? profilePlayer.avatar : './avatars/saeedi.png','w-full h-64 object-cover')}
+              </div>
+              <div className="flex flex-col gap-2 justify-center">{sq(accs[2])}{sq(accs[3])}</div>
+            </div>
+            <div className="grid grid-cols-4 gap-2 mt-3">
+              {[['🪙','العملات',coins],['💎','الجواهر',gems],['🏆','اللمّات',profilePlayer.sets||0],['⭐','EXP',exp]].map(x=>(
+                <div key={x[1]} className="rounded-xl border border-white/15 bg-black/45 py-1.5"><div className="text-base">{x[0]}</div><div className="text-[9px] font-black text-amber-200">{x[1]}</div><div className="text-[11px] font-black text-white">{x[2]}</div></div>
+              ))}
+            </div>
+            <div className="flex gap-2 mt-3">
+              <button onClick={() => { setProfilePlayer(null); setIsEditingProfile(true); }} className="flex-1 btn-gold py-2 rounded-xl text-xs font-black">تعديل الشخصية</button>
+              <button onClick={() => setProfilePlayer(null)} className="flex-1 py-2 rounded-xl text-xs font-black bg-white/10 text-white border border-white/20">إغلاق</button>
+            </div>
+          </div>
+        </div> ); })()}
+
+
+
         {renderErrorToast('bottom-14 left-4 right-4')}
 
         {/* SINGLE-DEVICE LOGIN TERMINATION MODAL */}
@@ -5616,7 +5658,7 @@ function App() {
           <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
             <span className="text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
             <span className="text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
-            {a && <span className="text-[7px] text-cyan-300 font-bold">Lv {a.level}</span>}
+            {a && <span className="text-[7px] text-cyan-300 font-bold">{a.level>=20?'Super':a.level>=10?'Elite':a.level>=5?'Unique':'Refined'} Lv{a.level}</span>}
           </div> ); };
         return (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 bg-black/80" onClick={() => setProfilePlayer(null)}>
@@ -6773,7 +6815,7 @@ function App() {
           <div key={a?a.name:Math.random()} className={`w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center ${unlocked ? 'border-amber-400 bg-amber-400/15 animate-pulse scale-105' : 'border-white/15 bg-black/50 opacity-60'}`}>
             <span className="text-2xl leading-none drop-shadow-[0_0_8px_rgba(255,210,60,1)]">{a ? (unlocked ? a.icon : '🔒') : '➕'}</span>
             <span className="text-[7px] font-black text-white mt-0.5 px-0.5 text-center leading-tight">{a ? a.name : 'فاضي'}</span>
-            {a && <span className="text-[7px] text-cyan-300 font-bold">Lv {a.level}</span>}
+            {a && <span className="text-[7px] text-cyan-300 font-bold">{a.level>=20?'Super':a.level>=10?'Elite':a.level>=5?'Unique':'Refined'} Lv{a.level}</span>}
           </div> ); };
         return (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 bg-black/80" onClick={() => setProfilePlayer(null)}>
