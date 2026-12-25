@@ -308,11 +308,26 @@ const FrameWrap = ({
 }) => {
   const f = AVATAR_FRAMES.find(x => x.id === frameId);
   if (!f) return /*#__PURE__*/React.createElement(React.Fragment, null, children);
+  const orn = {
+    gold: '👑',
+    silver: '✨',
+    diamond: '💎',
+    ramadan: '🌙',
+    y2027: '🎆',
+    pharaoh: '𓂀',
+    crown: '👑',
+    dragon: '🐉',
+    ice: '❄️',
+    neon: '⚡',
+    royal: '🟣',
+    falcon: '🦅'
+  }[frameId] || '';
   return /*#__PURE__*/React.createElement("span", {
     style: {
       display: 'inline-flex',
-      padding: 4,
+      padding: 7,
       borderRadius: '50%',
+      position: 'relative',
       background: f.ring,
       boxShadow: f.glow,
       lineHeight: 0
@@ -328,7 +343,16 @@ const FrameWrap = ({
       justifyContent: 'center',
       background: '#1a0b2e'
     }
-  }, children));
+  }, children), /*#__PURE__*/React.createElement("span", {
+    style: {
+      position: 'absolute',
+      top: -12,
+      left: '50%',
+      transform: 'translateX(-50%)',
+      fontSize: 20,
+      filter: 'drop-shadow(0 0 6px gold)'
+    }
+  }, orn));
 };
 const COMIC_MEME_STICKERS = [{
   id: 'adel_catch',
