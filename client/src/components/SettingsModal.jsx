@@ -136,7 +136,7 @@ export default function SettingsModal({
                   </>
                 ) : (
                   <button onClick={() => { onClose(); onOpenShopSpecial(); }} className="w-full btn-gold py-1.5 rounded-lg text-xs font-black">
-                    شراء كارت تغيير الاسم (500 جوهرة)
+                    شراء كارت تغيير الاسم (1200 جوهرة)
                   </button>
                 )}
                 {renameMsg && <p className="text-[11px] font-bold text-amber-200">{renameMsg}</p>}

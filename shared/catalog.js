@@ -75,6 +75,12 @@ function getVipRank(gamesWon) {
   return 'مبتدئ برونزي';
 }
 
+// --- OWNER ACCOUNT (server-side one-time EXP grant to level 99) ---
+const OWNER_USERNAME = 'محمد1';
+const OWNER_LEVEL = 99;
+const OWNER_EXP = getExpForLevel(OWNER_LEVEL);
+function isOwnerUsername(name) { return String(name || '').trim() === OWNER_USERNAME; }
+
 // --- CARTOON AVATARS (Only real assets inside /public/avatars/) ---
 const AVATARS = [
   { id: 'saeedi', name: 'الحاج فزّاع', nameEn: 'Hajj Fazzaa', image: '/avatars/saeedi.png', desc: 'صعيدي ما بيخسرش', cost: 0, free: true },
@@ -113,10 +119,10 @@ const CHARACTER_ACCESSORIES = {
     { id: 'qah_pot', icon: '🫖', name: 'براد دهب', level: 20 }
   ],
   saeedi: [
-    { id: 'sae_robe', icon: '🥋', name: 'جلباب صعيدي', level: 1 },
+    { id: 'sae_robe', icon: '👕', name: 'جلباب صعيدي', level: 1 },
     { id: 'sae_horse', icon: '🐎', name: 'حصان أصيل', level: 5 },
     { id: 'sae_turban', icon: '👳', name: 'عمّة صعيدي', level: 10 },
-    { id: 'sae_crown', icon: '⚜️', name: 'هيبة العمدة', level: 20 }
+    { id: 'sae_cane', icon: '🦯', name: 'عكاز الصعيدي', level: 20 }
   ],
   grandma: [
     { id: 'gra_yarn', icon: '🧶', name: 'تريكو دافي', level: 1 },
@@ -226,7 +232,7 @@ const CONSUMABLES = {
   name_change_card: {
     id: 'name_change_card',
     name: 'كارت تغيير الاسم',
-    cost: 500,
+    cost: 1200,
     currency: 'gems',
     desc: 'يُستخدم من الإعدادات لتغيير اسم حسابك نهائياً (كل كارت لتغيير واحد).'
   },
@@ -235,9 +241,8 @@ const CONSUMABLES = {
     name: 'كارت الريبورن (Reborn)',
     cost: 500,
     currency: 'gems',
-    minLevel: 21,
     levelPenalty: 20,
-    desc: 'يفتح لك تغيير شخصيتك الأساسية مرة جديدة مقابل خصم 20 ليفل (متاح من ليفل 21 فما فوق).'
+    desc: 'يفتح لك تغيير شخصيتك الأساسية مرة جديدة. لو ليفلك فوق 20 هينقص 20 ليفل، ولو 20 أو أقل مش هينقص حاجة.'
   }
 };
 
@@ -386,6 +391,10 @@ module.exports = {
   getExpForLevel,
   getLevelInfo,
   getVipRank,
+  OWNER_USERNAME,
+  OWNER_LEVEL,
+  OWNER_EXP,
+  isOwnerUsername,
   AVATARS,
   DEFAULT_UNLOCKED_AVATARS,
   ACCESSORY_TIERS,

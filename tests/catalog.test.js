@@ -26,10 +26,14 @@ describe('Shared Catalog Integrity', () => {
     }
   });
 
-  it('keeps unified 500-gem consumable prices and reachable accessory tiers', () => {
-    assert.equal(catalog.CONSUMABLES.name_change_card.cost, 500);
+  it('keeps agreed consumable prices and reachable accessory tiers', () => {
+    assert.equal(catalog.CONSUMABLES.name_change_card.cost, 1200);
     assert.equal(catalog.CONSUMABLES.reborn_card.cost, 500);
-    assert.equal(catalog.CONSUMABLES.reborn_card.minLevel, 21);
+    assert.equal(catalog.CONSUMABLES.reborn_card.minLevel, undefined);
+    const saeedi = catalog.CHARACTER_ACCESSORIES.saeedi;
+    assert.equal(saeedi[0].icon, '👕');
+    assert.deepEqual([saeedi[3].id, saeedi[3].icon, saeedi[3].name], ['sae_cane', '🦯', 'عكاز الصعيدي']);
+    assert.equal(catalog.getLevelInfo(catalog.OWNER_EXP).level, 99);
     for (const [charId, accs] of Object.entries(catalog.CHARACTER_ACCESSORIES)) {
       const levels = accs.map(a => a.level);
       assert.deepEqual(levels, [1, 5, 10, 20], `Accessory tiers wrong for ${charId}`);

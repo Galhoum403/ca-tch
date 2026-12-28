@@ -172,7 +172,7 @@ export default function ShopTab({ catalog, currentUser, onRequireAuth, onRequest
 
         {subtab === 'special' && (
           <div className="space-y-3">
-            {/* Name Change Card — Unified 500 gems */}
+            {/* Name Change Card — 1200 gems */}
             <div className="rounded-2xl p-4 bg-gradient-to-l from-cyan-950/90 to-black/70 border-2 border-cyan-400/50 space-y-2 text-right">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-sm font-black text-cyan-200">{catalog.consumables.name_change_card.name}</h4>
@@ -195,12 +195,12 @@ export default function ShopTab({ catalog, currentUser, onRequireAuth, onRequest
               </button>
             </div>
 
-            {/* Reborn Card — Unified 500 gems + strict Lv21+ & locked check */}
+            {/* Reborn Card — 500 gems; no level gate, -20 levels only above level 20 */}
             <div className="rounded-2xl p-4 bg-gradient-to-l from-purple-950/90 to-black/70 border-2 border-purple-400/60 space-y-2 text-right">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-sm font-black text-purple-200">{catalog.consumables.reborn_card.name}</h4>
                 <span className="text-[11px] font-black bg-purple-500/20 text-purple-200 px-2 py-0.5 rounded-full whitespace-nowrap">
-                  ليفل {userLevel} / 21
+                  ليفل {userLevel}
                 </span>
               </div>
               <p className="text-xs text-white/80 leading-relaxed">{catalog.consumables.reborn_card.desc}</p>
@@ -208,29 +208,23 @@ export default function ShopTab({ catalog, currentUser, onRequireAuth, onRequest
                 <p className="text-[11px] font-bold text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 rounded-xl p-2">
                   شخصيتك مفتوحة حالياً! تقدر تختار شخصيتك من تبويب «التخصيص» مجاناً قبل ما تتقفل.
                 </p>
-              ) : userLevel < catalog.consumables.reborn_card.minLevel ? (
-                <p className="text-[11px] font-bold text-amber-200 bg-amber-950/60 border border-amber-500/30 rounded-xl p-2">
-                  مقفول حتى تصل إلى ليفل {catalog.consumables.reborn_card.minLevel} — لن يتم خصم أي جواهر قبل الوصول للّيفل المطلوب.
-                </p>
               ) : null}
               <button
-                disabled={Boolean(currentUser && (!charLocked || userLevel < catalog.consumables.reborn_card.minLevel))}
+                disabled={Boolean(currentUser && !charLocked)}
                 onClick={() => buyOrAuth({
                   type: 'reborn_card',
                   itemId: 'reborn_card',
                   title: catalog.consumables.reborn_card.name,
-                  desc: `سيتم خصم ${catalog.consumables.reborn_card.levelPenalty} ليفل (ستصل إلى ليفل ${Math.max(1, userLevel - 20)}) وفتح اختيار شخصيتك الأساسية مجدداً.`,
+                  desc: userLevel > catalog.consumables.reborn_card.levelPenalty ? `سيتم خصم ${catalog.consumables.reborn_card.levelPenalty} ليفل (ستصل إلى ليفل ${userLevel - 20}) وفتح اختيار شخصيتك الأساسية مجدداً.` : 'ليفلك 20 أو أقل، فمش هينقص ليفلك. هيتفتح اختيار شخصيتك الأساسية مجدداً.',
                   cost: catalog.consumables.reborn_card.cost
                 })}
                 className={`w-full py-2 rounded-xl text-xs font-black transition ${
-                  currentUser && charLocked && userLevel >= catalog.consumables.reborn_card.minLevel
+                  currentUser && charLocked
                     ? 'btn-purple'
                     : 'bg-white/10 text-white/50 border border-white/15 cursor-not-allowed'
                 }`}
               >
-                {userLevel < catalog.consumables.reborn_card.minLevel
-                  ? `🔒 مقفول حتى ليفل ${catalog.consumables.reborn_card.minLevel} (${catalog.consumables.reborn_card.cost} جوهرة)`
-                  : `شراء وتفعيل بـ ${catalog.consumables.reborn_card.cost} جوهرة`}
+                {`شراء وتفعيل بـ ${catalog.consumables.reborn_card.cost} جوهرة`}
               </button>
             </div>
           </div>

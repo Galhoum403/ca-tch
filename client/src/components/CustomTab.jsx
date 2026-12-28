@@ -66,7 +66,7 @@ export default function CustomTab({ catalog, currentUser, onRequireAuth, onReque
           <div className="space-y-2">
             {currentUser && charLocked && (
               <div className="text-[11px] font-bold text-purple-100 bg-purple-950/60 border border-purple-400/40 rounded-xl p-2 text-center">
-                شخصيتك الأساسية مقفولة حالياً. لتبديلها لشخصية أخرى تحتاج كارت الريبورن (500 جوهرة من ليفل 21+).
+                شخصيتك الأساسية مقفولة حالياً. لتبديلها لشخصية أخرى تحتاج كارت الريبورن (500 جوهرة).
               </div>
             )}
             <div className="grid grid-cols-2 gap-2">

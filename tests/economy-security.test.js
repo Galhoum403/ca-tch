@@ -62,7 +62,7 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     assert.equal(adminProbe.status, 404);
   });
 
-  it('enforces server-side prices, ownership, no double-charge, reborn Lv21+ check, and real server rename', async () => {
+  it('enforces server-side prices, ownership, no double-charge, reborn rules, and real server rename', async () => {
     const reg = await req('/api/register', { method: 'POST', body: { username: 'ShopTester', password: 'password123' } });
     const tok = reg.data.token;
     const uid = reg.data.user.id;
@@ -112,26 +112,35 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     const switchLocked = await req('/api/account/equip', { method: 'POST', token: tok, body: { type: 'avatar', itemId: 'saeedi' } });
     assert.equal(switchLocked.status, 400);
 
-    // Reborn MUST fail under Lv 21 (does NOT steal 500 gems!)
-    const badReborn = await req('/api/shop/buy', { method: 'POST', token: tok, body: { type: 'reborn_card', itemId: 'reborn_card' } });
-    assert.equal(badReborn.status, 400);
-    const afterBadReborn = await req('/api/me', { token: tok });
-    assert.equal(afterBadReborn.data.user.gems, 1450);
+    // Reborn at level <= 20 succeeds and does NOT reduce EXP/level
+    const lowReborn = await req('/api/shop/buy', { method: 'POST', token: tok, body: { type: 'reborn_card', itemId: 'reborn_card' } });
+    assert.equal(lowReborn.status, 200);
+    assert.equal(lowReborn.data.user.gems, 950);
+    assert.equal(lowReborn.data.user.level, 1);
+    assert.equal(lowReborn.data.user.exp, 0);
+    assert.equal(lowReborn.data.user.character_locked, false);
 
-    // Award match EXP past Lv 21 directly in DB and verify Reborn subtracts 20 levels & unlocks!
+    // Lock again, award EXP to Lv 25 directly in DB, Reborn subtracts 20 levels & unlocks
+    const relock = await req('/api/account/equip', { method: 'POST', token: tok, body: { type: 'avatar', itemId: 'kid' } });
+    assert.equal(relock.status, 200);
     const uRef = db.state.users.find(u => u.id === uid);
     uRef.exp = catalog.getExpForLevel(25);
     await db.flush();
     const okReborn = await req('/api/shop/buy', { method: 'POST', token: tok, body: { type: 'reborn_card', itemId: 'reborn_card' } });
     assert.equal(okReborn.status, 200);
-    assert.equal(okReborn.data.user.gems, 950);
+    assert.equal(okReborn.data.user.gems, 450);
     assert.equal(okReborn.data.user.level, 5);
     assert.equal(okReborn.data.user.character_locked, false);
 
-    // Name change card costs 500 gems and renames on server atomically
+    // Name change card costs 1200 gems and renames on server atomically
+    const topUp = await req('/api/admin/update-balance', {
+      method: 'POST', token: admLogin.data.token,
+      body: { userId: uid, coins: 1000, gems: 2000 }
+    });
+    assert.equal(topUp.status, 200);
     const buyNameCard = await req('/api/shop/buy', { method: 'POST', token: tok, body: { type: 'name_change_card', itemId: 'name_change_card' } });
     assert.equal(buyNameCard.status, 200);
-    assert.equal(buyNameCard.data.user.gems, 450);
+    assert.equal(buyNameCard.data.user.gems, 800);
     assert.equal(buyNameCard.data.user.name_change_cards, 1);
 
     // Duplicate name rejected
@@ -148,6 +157,13 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     assert.equal(pub.data.profile.coins, undefined);
     assert.equal(pub.data.profile.gems, undefined);
     assert.equal(pub.data.profile.active_frame, 'gold');
+  });
+
+  it('grants owner account محمد1 level 99 EXP on the server at registration', async () => {
+    const reg = await req('/api/register', { method: 'POST', body: { username: 'محمد1', password: 'password123' } });
+    assert.equal(reg.status, 200);
+    assert.equal(reg.data.user.level, 99);
+    assert.equal(reg.data.user.exp, catalog.OWNER_EXP);
   });
 
   it('supports one-time account recovery codes and rejects invalid wheel/streak tokens (401)', async () => {

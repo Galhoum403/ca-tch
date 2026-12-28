@@ -211,7 +211,7 @@ class LocalStore {
         active_card_back: 'classic',
         coins: 500,
         gems: 10,
-        exp: 0,
+        exp: catalog.isOwnerUsername(cleanUsername) ? catalog.OWNER_EXP : 0,
         games_played: 0,
         games_won: 0,
         sets_completed: 0,
@@ -238,8 +238,9 @@ class LocalStore {
       this.state.users.push(newUser);
       const token = this._createSession(id);
       this._appendLedger({
-        userId: id, deltaCoins: 500, deltaGems: 10, deltaExp: 0,
-        coinsAfter: 500, gemsAfter: 10, expAfter: 0, reason: 'register_welcome'
+        userId: id, deltaCoins: 500, deltaGems: 10, deltaExp: newUser.exp,
+        coinsAfter: 500, gemsAfter: 10, expAfter: newUser.exp,
+        reason: catalog.isOwnerUsername(cleanUsername) ? 'owner_level_99_grant' : 'register_welcome'
       });
       await this._persistNow(false);
       return { token, user: H.sanitizeUser(newUser), recoveryCodes };
@@ -269,6 +270,18 @@ class LocalStore {
         throw new Error('تم حظر هذا الحساب من اللعب! يرجى التواصل مع الإدارة.');
       }
       user.last_login = H.nowIso();
+      // Owner account: one-time server-side EXP grant to level 99 (ledger-checked,
+      // so a later Reborn still drops 20 levels normally and is not re-granted).
+      if (catalog.isOwnerUsername(user.username) && (user.exp || 0) < catalog.OWNER_EXP &&
+          !this.state.wallet_ledger.some(e => e.user_id === user.id && e.reason === 'owner_level_99_grant')) {
+        const deltaExp = catalog.OWNER_EXP - (user.exp || 0);
+        user.exp = catalog.OWNER_EXP;
+        this._appendLedger({
+          userId: user.id, deltaCoins: 0, deltaGems: 0, deltaExp,
+          coinsAfter: user.coins, gemsAfter: user.gems, expAfter: user.exp,
+          reason: 'owner_level_99_grant'
+        });
+      }
       const token = this._createSession(user.id);
       await this._persistNow(false);
       return { token, user: H.sanitizeUser(user) };
@@ -457,9 +470,6 @@ class LocalStore {
       } else if (type === 'reborn_card') {
         const cfg = catalog.CONSUMABLES.reborn_card;
         const lvInfo = catalog.getLevelInfo(u.exp || 0);
-        if (lvInfo.level < cfg.minLevel) {
-          throw new Error(`تحتاج الوصول إلى ليفل ${cfg.minLevel} على الأقل لاستخدام كارت الريبورن (ليفل الحالي: ${lvInfo.level})`);
-        }
         if (!u.character_locked) {
           throw new Error('شخصيتك غير مقفولة حالياً! يمكنك اختيار شخصية جديدة مجاناً من خزانة التخصيص.');
         }
@@ -467,8 +477,9 @@ class LocalStore {
         cost = cfg.cost;
         label = cfg.name;
         reason = 'buy_reborn_card';
-        const nextLevel = Math.max(1, lvInfo.level - cfg.levelPenalty);
-        const nextExp = catalog.getExpForLevel(nextLevel);
+        // Above level 20: drop 20 levels. Level 20 or below: keep EXP untouched.
+        const nextLevel = lvInfo.level > cfg.levelPenalty ? lvInfo.level - cfg.levelPenalty : lvInfo.level;
+        const nextExp = lvInfo.level > cfg.levelPenalty ? catalog.getExpForLevel(nextLevel) : (u.exp || 0);
         const deltaExp = nextExp - (u.exp || 0);
         u.gems -= cost;
         u.exp = nextExp;
@@ -478,7 +489,7 @@ class LocalStore {
           coinsAfter: u.coins, gemsAfter: u.gems, expAfter: u.exp, reason, itemId: type
         });
         await this._persistNow(false);
-        return { user: H.sanitizeUser(u), message: `تم تفعيل ${label}! تم فتح تغيير الشخصية ونزولك إلى ليفل ${nextLevel}.` };
+        return { user: H.sanitizeUser(u), message: lvInfo.level > cfg.levelPenalty ? `تم تفعيل ${label}! تم فتح تغيير الشخصية ونزولك إلى ليفل ${nextLevel}.` : `تم تفعيل ${label}! تم فتح تغيير الشخصية من غير ما ينقص ليفلك.` };
       } else {
         throw new Error('نوع العنصر غير صالح');
       }
@@ -506,7 +517,7 @@ class LocalStore {
         }
         const currentAv = catalog.getAvatarByIdOrImage(u.avatar);
         if (u.character_locked && currentAv.id !== av.id) {
-          throw new Error('شخصيتك الأساسية مقفولة! استخدم كارت الريبورن (500 جوهرة، من ليفل 21+) لتغييرها.');
+          throw new Error('شخصيتك الأساسية مقفولة! استخدم كارت الريبورن (500 جوهرة) لتغييرها.');
         }
         u.avatar = av.image;
         u.character_locked = true;
@@ -541,7 +552,7 @@ class LocalStore {
       const u = this._findUserById(userId);
       if (!u || u.is_banned) throw new Error('الحساب غير موجود أو محظور');
       if ((u.name_change_cards || 0) < 1) {
-        throw new Error('لا تملك كارت تغيير الاسم! اشتريه أولاً من المتجر بـ 500 جوهرة.');
+        throw new Error(`لا تملك كارت تغيير الاسم! اشتريه أولاً من المتجر بـ ${catalog.CONSUMABLES.name_change_card.cost} جوهرة.`);
       }
       if (u.username.toLowerCase() === cleanName.toLowerCase()) {
         throw new Error('هذا هو اسمك الحالي بالفعل');

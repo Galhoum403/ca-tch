@@ -134,16 +134,18 @@ class PostgresStore {
     const { plain: recoveryCodes, hashes } = H.generateRecoveryCodes(8);
     try {
       return await this._withTx(async (client) => {
+        const ownerExp = catalog.isOwnerUsername(clean) ? catalog.OWNER_EXP : 0;
         const { rows } = await client.query(
-          `INSERT INTO users (username, username_lower, password_hash, unlocked_avatars, recovery_codes_hash)
-           VALUES ($1,$2,$3,$4::jsonb,$5::jsonb) RETURNING *`,
-          [clean, clean.toLowerCase(), hash, JSON.stringify(catalog.DEFAULT_UNLOCKED_AVATARS), JSON.stringify(hashes)]
+          `INSERT INTO users (username, username_lower, password_hash, exp, unlocked_avatars, recovery_codes_hash)
+           VALUES ($1,$2,$3,$4,$5::jsonb,$6::jsonb) RETURNING *`,
+          [clean, clean.toLowerCase(), hash, ownerExp, JSON.stringify(catalog.DEFAULT_UNLOCKED_AVATARS), JSON.stringify(hashes)]
         );
         const u = rows[0];
         const token = await this._createSession(client, u.id);
         await this._ledger(client, {
-          userId: u.id, deltaCoins: 500, deltaGems: 10, deltaExp: 0,
-          coinsAfter: 500, gemsAfter: 10, expAfter: 0, reason: 'register_welcome'
+          userId: u.id, deltaCoins: 500, deltaGems: 10, deltaExp: ownerExp,
+          coinsAfter: 500, gemsAfter: 10, expAfter: ownerExp,
+          reason: ownerExp ? 'owner_level_99_grant' : 'register_welcome'
         });
         return { token, user: H.sanitizeUser(u), recoveryCodes };
       });
@@ -168,8 +170,29 @@ class PostgresStore {
         [user.id]
       );
       if (!updated[0]) throw new Error('تم حظر هذا الحساب من اللعب!');
+      let current = updated[0];
+      // Owner account: one-time server-side EXP grant to level 99 (ledger-checked,
+      // so a later Reborn still drops 20 levels normally and is not re-granted).
+      if (catalog.isOwnerUsername(current.username) && current.exp < catalog.OWNER_EXP) {
+        const { rows: granted } = await client.query(
+          "SELECT 1 FROM wallet_ledger WHERE user_id = $1 AND reason = 'owner_level_99_grant' LIMIT 1",
+          [current.id]
+        );
+        if (!granted[0]) {
+          const { rows: topped } = await client.query(
+            'UPDATE users SET exp = $1 WHERE id = $2 RETURNING *',
+            [catalog.OWNER_EXP, current.id]
+          );
+          await this._ledger(client, {
+            userId: current.id, deltaExp: catalog.OWNER_EXP - current.exp,
+            coinsAfter: current.coins, gemsAfter: current.gems, expAfter: catalog.OWNER_EXP,
+            reason: 'owner_level_99_grant'
+          });
+          current = topped[0];
+        }
+      }
       const token = await this._createSession(client, user.id);
-      return { token, user: H.sanitizeUser(updated[0]) };
+      return { token, user: H.sanitizeUser(current) };
     });
   }
 
@@ -306,17 +329,17 @@ class PostgresStore {
       } else if (type === 'reborn_card') {
         const cfg = catalog.CONSUMABLES.reborn_card;
         const lvInfo = catalog.getLevelInfo(exp);
-        if (lvInfo.level < cfg.minLevel) {
-          throw new Error(`تحتاج الوصول إلى ليفل ${cfg.minLevel} على الأقل لاستخدام كارت الريبورن (ليفل الحالي: ${lvInfo.level})`);
-        }
         if (!charLocked) throw new Error('شخصيتك غير مقفولة حالياً! يمكنك اختيار شخصية جديدة مجاناً من خزانة التخصيص.');
         cost = cfg.cost; label = cfg.name; reason = 'buy_reborn_card';
-        const nextLevel = Math.max(1, lvInfo.level - cfg.levelPenalty);
-        const nextExp = catalog.getExpForLevel(nextLevel);
+        // Above level 20: drop 20 levels. Level 20 or below: keep EXP untouched.
+        const nextLevel = lvInfo.level > cfg.levelPenalty ? lvInfo.level - cfg.levelPenalty : lvInfo.level;
+        const nextExp = lvInfo.level > cfg.levelPenalty ? catalog.getExpForLevel(nextLevel) : exp;
         deltaExp = nextExp - exp;
         exp = nextExp;
         charLocked = false;
-        msg = `تم تفعيل ${label}! تم فتح تغيير الشخصية ونزولك إلى ليفل ${nextLevel}.`;
+        msg = lvInfo.level > cfg.levelPenalty
+          ? `تم تفعيل ${label}! تم فتح تغيير الشخصية ونزولك إلى ليفل ${nextLevel}.`
+          : `تم تفعيل ${label}! تم فتح تغيير الشخصية من غير ما ينقص ليفلك.`;
       } else {
         throw new Error('نوع العنصر غير صالح');
       }
@@ -349,7 +372,7 @@ class PostgresStore {
         const owned = H.normalizeArray(u.unlocked_avatars, catalog.DEFAULT_UNLOCKED_AVATARS);
         if (!owned.includes(av.id) && !av.free) throw new Error('يجب شراء هذه الشخصية أولاً من المتجر');
         const curAv = catalog.getAvatarByIdOrImage(u.avatar);
-        if (u.character_locked && curAv.id !== av.id) throw new Error('شخصيتك الأساسية مقفولة! استخدم كارت الريبورن (500 جوهرة، من ليفل 21+) لتغييرها.');
+        if (u.character_locked && curAv.id !== av.id) throw new Error('شخصيتك الأساسية مقفولة! استخدم كارت الريبورن (500 جوهرة) لتغييرها.');
         const { rows: upd } = await client.query('UPDATE users SET avatar=$1, character_locked=TRUE WHERE id=$2 RETURNING *', [av.image, u.id]);
         return H.sanitizeUser(upd[0]);
       } else if (type === 'frame') {
@@ -378,7 +401,7 @@ class PostgresStore {
         const { rows } = await client.query('SELECT * FROM users WHERE id = $1 FOR UPDATE', [Number(userId)]);
         const u = rows[0];
         if (!u || u.is_banned) throw new Error('الحساب غير موجود أو محظور');
-        if (u.name_change_cards < 1) throw new Error('لا تملك كارت تغيير الاسم! اشتريه أولاً من المتجر بـ 500 جوهرة.');
+        if (u.name_change_cards < 1) throw new Error(`لا تملك كارت تغيير الاسم! اشتريه أولاً من المتجر بـ ${catalog.CONSUMABLES.name_change_card.cost} جوهرة.`);
         if (u.username_lower === clean.toLowerCase()) throw new Error('هذا هو اسمك الحالي بالفعل');
         const { rows: upd } = await client.query(
           'UPDATE users SET username=$1, username_lower=$2, name_change_cards=name_change_cards-1 WHERE id=$3 RETURNING *',
