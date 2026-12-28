@@ -223,10 +223,12 @@ describe('Game Engine Correctness & Anti-Exploit Tests', () => {
     const res = engine.handlePlayAction(room, p0, p0.hand[0], {});
     assert.equal(res.ok, true);
     assert.equal(p0.immune, true);
-    // Advance through a full round (4 turns): still immune until the round completes
-    for (let i = 0; i < 3; i++) { engine.advanceTurn(room); assert.equal(p0.immune, true, 'immune during round step '+i); }
+    // Full round = every opponent's turn once (currentIdx=1, owner p0):
+    // protected through p1/p2 turns, expires as p3's turn ends.
+    engine.advanceTurn(room); assert.equal(p0.immune, true, 'immune during opponent turn 1');
+    engine.advanceTurn(room); assert.equal(p0.immune, true, 'immune during opponent turn 2');
     engine.advanceTurn(room);
-    assert.equal(p0.immune, false, 'immunity expires after a full round');
+    assert.equal(p0.immune, false, 'immunity expires after one full round');
     // Kefaya: second target does not cancel the first
     room.kefayaTargets.add(1);
     room.kefayaTargets.add(2);
@@ -440,6 +442,89 @@ describe('Safe fixes: transition lock, start lock, bots, kefaya, joker secrecy',
     assert.equal(winnerRow.prizeCoins, 180);
     assert.ok(loserRows.length === 3 && loserRows.every(o => o.prizeCoins === 0));
     assert.ok(seen.reduce((sum, o) => sum + o.prizeCoins, 0) <= room.collectedFees);
+    engine.clearRoomTimers(room);
+  });
+
+  it('kdab lies once per card then is discarded at owner turn; ask takes all copies', () => {
+    const engine = mkEngine(mockDb());
+    const room = humanRoom(engine);
+    room.currentIdx = 0;
+    // Target holds 3 copies of 5 + one kdab; asker holds a 5.
+    room.players[0].hand = [{ id: 'a5', type: 'number', value: 5 }];
+    room.players[1].hand = [
+      { id: 'b5a', type: 'number', value: 5 }, { id: 'b5b', type: 'number', value: 5 },
+      { id: 'b5c', type: 'number', value: 5 }, { id: 'kd1', type: 'kdab' }
+    ];
+    engine.executeLiarLie(room, 0, 1, 5);
+    assert.equal(room.players[1].hand.find(c => c.id === 'kd1').spent, true);
+    // Same spent kdab cannot lie again: next ask goes to truthful transfer of ALL copies.
+    clearTimeout(room.actionTimeout); room.actionTimeout = null;
+    engine.continueNormalAskAfterHatEnta(room, 0, 1, 5);
+    assert.equal(room.players[0].hand.filter(c => c.type === 'number' && c.value === 5).length, 4, 'all copies transferred');
+    assert.equal(room.players[1].hand.filter(c => c.type === 'number').length, 0);
+    // Spent kdab is thrown when owner's turn arrives.
+    room.currentIdx = 0;
+    engine.advanceTurn(room);
+    assert.equal(room.currentIdx, 1);
+    assert.ok(!room.players[1].hand.some(c => c.id === 'kd1'), 'spent kdab discarded at owner turn');
+    assert.ok(room.discardPile.some(c => c.id === 'kd1'));
+    engine.clearRoomTimers(room);
+  });
+
+  it('herbaiya copies hat-enta/kdab as one-use shields and joker as set completer', () => {
+    const engine = mkEngine(mockDb());
+    const room = humanRoom(engine);
+    room.currentIdx = 0;
+    room.discardPile = [{ id: 'g1', type: 'hat_enta' }, { id: 'g2', type: 'kdab' }, { id: 'g3', type: 'joker' }];
+    const p0 = room.players[0];
+    p0.hand = [{ id: 'hb1', type: 'herbaiya' }, { id: 'n1', type: 'number', value: 1 }];
+    assert.equal(engine.handlePlayAction(room, p0, p0.hand[0], { copiedAction: 'hat_enta' }).ok, true);
+    assert.equal(p0.hatShield, true);
+    // Shield reverses one ask, taking all copies, then is gone.
+    p0.hand.push({ id: 'x5', type: 'number', value: 5 });
+    room.players[1].hand = [{ id: 'y5a', type: 'number', value: 5 }, { id: 'y5b', type: 'number', value: 5 }];
+    engine.executeHatEntaCounter(room, 0, 1, 5);
+    assert.equal(p0.hatShield, false);
+    assert.equal(p0.hand.filter(c => c.type === 'number' && c.value === 5).length, 3);
+    // Copied kdab: one lie only.
+    p0.hand.push({ id: 'hb2', type: 'herbaiya' });
+    assert.equal(engine.handlePlayAction(room, p0, p0.hand.find(c => c.id === 'hb2'), { copiedAction: 'kdab' }).ok, true);
+    assert.equal(p0.kdabShield, true);
+    engine.executeLiarLie(room, 1, 0, 5);
+    assert.equal(p0.kdabShield, false);
+    // Copied joker completes a set without leaving a joker card on the ground.
+    clearTimeout(room.actionTimeout); room.actionTimeout = null;
+    p0.hand = [{ id: 'hb3', type: 'herbaiya' },
+      { id: 's7a', type: 'number', value: 7 }, { id: 's7b', type: 'number', value: 7 }, { id: 's7c', type: 'number', value: 7 }];
+    const discardBefore = room.discardPile.filter(c => c.type === 'joker').length;
+    assert.equal(engine.handlePlayAction(room, p0, p0.hand[0], { copiedAction: 'joker', value: 7 }).ok, true);
+    assert.ok(p0.sets.includes(7));
+    assert.equal(room.discardPile.filter(c => c.type === 'joker').length, discardBefore, 'virtual joker not discarded');
+    engine.clearRoomTimers(room);
+  });
+
+  it('immunity blocks od-le7afak and hat-enta, magnet still pierces', () => {
+    const engine = mkEngine(mockDb());
+    const room = humanRoom(engine);
+    room.currentIdx = 0;
+    room.players[1].immune = true;
+    room.players[1].immuneOpponentTurnsLeft = 3;
+    room.players[1].sets = [2];
+    // od_le7afak with hand count 2 after playing it (3 cards -> 2) must not steal from immune.
+    room.players[0].hand = [{ id: 'od1', type: 'od_le7afak' }, { id: 'a', type: 'number', value: 1 }, { id: 'b', type: 'number', value: 2 }];
+    assert.equal(engine.handlePlayAction(room, room.players[0], room.players[0].hand[0], {}).ok, true);
+    assert.deepEqual(room.players[1].sets, [2], 'immune set not stolen');
+    // Hat-enta against an immune asker takes nothing.
+    room.players[0].immune = true;
+    room.players[0].hand = [{ id: 'c5', type: 'number', value: 5 }];
+    room.players[2].hand = [{ id: 'ht1', type: 'hat_enta' }];
+    engine.executeHatEntaCounter(room, 2, 0, 5);
+    assert.ok(room.players[0].hand.some(c => c.id === 'c5'), 'immune asker keeps card');
+    // Magnet pierces immunity.
+    room.players[3].hand = [{ id: 'mg1', type: 'magnatees' }, { id: 'd5', type: 'number', value: 5 }];
+    room.currentIdx = 3;
+    assert.equal(engine.handlePlayAction(room, room.players[3], room.players[3].hand[0], { value: 5 }).ok, true);
+    assert.equal(room.players[3].hand.filter(c => c.type === 'number' && c.value === 5).length, 2, 'magnet took immune player copy too');
     engine.clearRoomTimers(room);
   });
 });

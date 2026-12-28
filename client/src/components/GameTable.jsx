@@ -44,7 +44,7 @@ export default function GameTable({
   const validHerbaiyaActions = useMemo(() => {
     const seen = new Set();
     return (roomState.discardPile || [])
-      .filter(c => c.type !== 'number' && !['herbaiya', 'hat_enta', 'kdab', 'joker'].includes(c.type) && catalog.actionCards[c.type])
+      .filter(c => c.type !== 'number' && c.type !== 'herbaiya' && catalog.actionCards[c.type])
       .filter(c => (seen.has(c.type) ? false : (seen.add(c.type), true)));
   }, [roomState.discardPile, catalog.actionCards]);
 
@@ -110,7 +110,7 @@ export default function GameTable({
     if (type === 'badl_edain') return modalTarget !== null;
     if (type === 'herbaiya') {
       if (!copiedAction) return false;
-      if (['magnatees', 'special'].includes(copiedAction) && modalValue === null) return false;
+      if (['magnatees', 'special', 'joker'].includes(copiedAction) && modalValue === null) return false;
       if (['special', 'bos_bosa', 'sayad', 'msh_shaifak', 'kefaya_3leik', 'badl_edain'].includes(copiedAction) && modalTarget === null) return false;
       return true;
     }
@@ -133,7 +133,7 @@ export default function GameTable({
         socket.emit('play_action_card', { cardId: card.id, targetIdx: modalTarget });
       } else return;
     } else if (type === 'herbaiya' && copiedAction) {
-      const needsValue = ['magnatees', 'special'].includes(copiedAction);
+      const needsValue = ['magnatees', 'special', 'joker'].includes(copiedAction);
       const needsTarget = ['special', 'bos_bosa', 'sayad', 'msh_shaifak', 'kefaya_3leik', 'badl_edain'].includes(copiedAction);
       if (needsValue && modalValue === null) return;
       if (needsTarget && modalTarget === null) return;
@@ -223,6 +223,8 @@ export default function GameTable({
                 <span className="text-emerald-300">{opp.setsCount} لِمّة</span>
               </div>
               {opp.immune && <span className="absolute top-1 right-1 text-[9px] font-black bg-emerald-500 text-black px-1 rounded">مناعة</span>}
+              {opp.hatShield && <span className="absolute bottom-1 right-1 text-[9px] font-black bg-rose-500 text-white px-1 rounded">هات انت</span>}
+              {opp.kdabShield && <span className="absolute bottom-1 left-1 text-[9px] font-black bg-amber-500 text-black px-1 rounded">كداب</span>}
               {opp.skipNext && <span className="absolute top-1 left-1 text-[9px] font-black bg-rose-500 text-white px-1 rounded">تخطي</span>}
             </button>
           );
@@ -373,18 +375,19 @@ export default function GameTable({
               <button
                 key={card.id}
                 onClick={() => handleSelectCard(card)}
-                className={`shrink-0 w-[56px] min-[420px]:w-[62px] sm:w-[68px] aspect-[2/3] rounded-xl overflow-hidden border-2 transition-transform ${
+                className={`relative shrink-0 w-[56px] min-[420px]:w-[62px] sm:w-[68px] aspect-[2/3] rounded-xl overflow-hidden border-2 transition-transform ${
                   isSel ? '-translate-y-3 border-amber-300 shadow-[0_0_18px_rgba(251,191,36,0.9)]' : 'border-white/25'
                 }`}
               >
-                <img src={getCardImage(card)} alt={card.type} className="w-full h-full object-cover" />
+                <img src={getCardImage(card)} alt={card.type} className={`w-full h-full object-cover ${card.spent ? 'opacity-50 grayscale' : ''}`} />
+                {card.spent && <span className="absolute inset-x-0 bottom-0 bg-black/75 text-[9px] font-black text-amber-200 py-0.5">مستعمل — هيترمي في دورك</span>}
               </button>
             );
           })}
         </div>
 
         <div className="flex items-center justify-between text-[11px] font-bold text-amber-100/90 px-1">
-          <span className="font-black text-amber-300 truncate max-w-[38%]">أنا: {me?.name || ''}</span>
+          <span className="font-black text-amber-300 truncate max-w-[38%]">أنا: {me?.name || ''}{me?.hatShield ? ' • هات انت جاهزة' : ''}{me?.kdabShield ? ' • كداب جاهز' : ''}</span>
           <span>لِمّاتي: {me?.setsCount || 0}</span>
           <span>أوراقي: {myHand.length}</span>
           <span className="text-emerald-300">الاتجاه {roomState.direction === 1 ? '↻ مع عقارب الساعة' : '↺ عكس عقارب الساعة'}</span>
@@ -452,7 +455,7 @@ export default function GameTable({
         <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
           <div className="glass-card border-2 border-amber-400 rounded-3xl p-5 w-full max-w-xs text-center space-y-3">
             <h3 className="text-base font-black text-amber-300">معاك كارت «كداب»!</h3>
-            <p className="text-xs text-white">{liarPrompt.askerName} طلب رقم [{cardNumberLabel(liarPrompt.requestedNumber)}] — تكذب ولا تديهوله؟</p>
+            <p className="text-xs text-white">{liarPrompt.askerName} طلب رقم [{cardNumberLabel(liarPrompt.requestedNumber)}]{liarPrompt.count > 1 ? ` ومعاك منه ${liarPrompt.count} كروت هياخدهم كلهم` : ''} — تكذب ولا تديهوله؟</p>
             <div className="flex gap-2">
               <button onClick={() => { socket.emit('liar_decision', { lie: true }); setLiarPrompt(null); }} className="flex-1 btn-ruby py-2.5 rounded-xl text-xs">اكذب (+15 EXP)</button>
               <button onClick={() => { socket.emit('liar_decision', { lie: false }); setLiarPrompt(null); }} className="flex-1 btn-emerald py-2.5 rounded-xl text-xs">قول الحقيقة</button>
@@ -579,6 +582,18 @@ export default function GameTable({
                     ))}
                   </div>
                 )}
+                {copiedAction === 'joker' && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {myUniqueNumbers.filter(v => (mySetCounts[v] || 0) >= 3).length === 0 && (
+                      <p className="text-xs font-bold text-amber-200">الجوكر بيكمل لِمّة بس لو معاك 3 كروت من نفس الرقم — لسه معندكش.</p>
+                    )}
+                    {myUniqueNumbers.filter(v => (mySetCounts[v] || 0) >= 3).map(v => (
+                      <button key={v} onClick={() => setModalValue(v)} className={`px-3 py-1.5 rounded-xl text-xs font-black ${modalValue === v ? 'bg-amber-400 text-[#1c1002]' : 'bg-black/55 text-white border border-white/20'}`}>{cardNumberLabel(v)}</button>
+                    ))}
+                  </div>
+                )}
+                {copiedAction === 'hat_enta' && <p className="text-[11px] font-bold text-purple-200">هتتجهز كدرع رد فعل: أول ما حد يطلب منك رقم تقدر تعكس الطلب عليه مرة واحدة.</p>}
+                {copiedAction === 'kdab' && <p className="text-[11px] font-bold text-purple-200">هيتجهز كدرع رد فعل: تقدر تكذب مرة واحدة لما حد يطلب رقم معاك.</p>}
                 {['special', 'bos_bosa', 'sayad', 'msh_shaifak', 'kefaya_3leik', 'badl_edain'].includes(copiedAction) && (
                   <div className="grid grid-cols-2 gap-1.5">
                     {opponents.map(o => {

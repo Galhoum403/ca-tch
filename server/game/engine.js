@@ -134,7 +134,9 @@ class GameEngine {
       hand: [],
       sets: [],
       immune: false,
-      immuneTurnsLeft: 0,
+      immuneOpponentTurnsLeft: 0,
+      hatShield: false,
+      kdabShield: false,
       skipNext: false,
       extraTurns: 0,
       successCount: 0,
@@ -275,7 +277,9 @@ class GameEngine {
       hand: [],
       sets: [],
       immune: false,
-      immuneTurnsLeft: 0,
+      immuneOpponentTurnsLeft: 0,
+      hatShield: false,
+      kdabShield: false,
       skipNext: false,
       extraTurns: 0,
       successCount: 0,
@@ -458,6 +462,8 @@ class GameEngine {
           sets: (isSelf || room.status === 'gameover' || room.status === 'tiebreaker') ? p.sets : p.sets.map(() => '?'),
           score: getPlayerSetsScore(p),
           immune: p.immune,
+          hatShield: Boolean(p.hatShield),
+          kdabShield: Boolean(p.kdabShield),
           skipNext: p.skipNext,
           hand: isSelf ? p.hand : undefined
         };
@@ -489,7 +495,9 @@ class GameEngine {
       p.hand = participant ? room.deck.splice(0, 5) : [];
       if (participant) p.sets = [];
       p.immune = false;
-      p.immuneTurnsLeft = 0;
+      p.immuneOpponentTurnsLeft = 0;
+      p.hatShield = false;
+      p.kdabShield = false;
       p.skipNext = false;
       p.extraTurns = 0;
       p.successCount = 0;
@@ -675,12 +683,6 @@ class GameEngine {
       if (room.turnTimerInterval) { clearInterval(room.turnTimerInterval); room.turnTimerInterval = null; }
       if (room.actionTimeout) { clearTimeout(room.actionTimeout); room.actionTimeout = null; }
 
-      for (const pl of room.players) {
-        if (pl.immune && pl.immuneTurnsLeft > 0) {
-          pl.immuneTurnsLeft -= 1;
-          if (pl.immuneTurnsLeft <= 0) pl.immune = false;
-        }
-      }
       const curP = room.players[room.currentIdx];
       if (curP && curP.extraTurns > 0) {
         curP.extraTurns -= 1;
@@ -714,6 +716,19 @@ class GameEngine {
         nextIdx = nextTurnIndex(nextIdx, room.direction, n);
       }
 
+      // Immunity lasts one full round: it blocks each opponent's turn
+      // once, expiring as the last opponent's turn ends. (Extra turns of
+      // the immune player and skipped turns do not consume it.)
+      for (const pl of room.players) {
+        if (pl.immune && pl !== curP) {
+          pl.immuneOpponentTurnsLeft -= 1;
+          if (pl.immuneOpponentTurnsLeft <= 0) {
+            pl.immune = false;
+            pl.immuneOpponentTurnsLeft = 0;
+            this.pushLog(room, `انتهت مناعة ${pl.name} بعد راوند كامل.`);
+          }
+        }
+      }
       // Kefaya expires when its target's turn ENDS, not when it begins:
       // a proactive kefaya played before their turn must still cap it.
       room.kefayaTargets.delete(room.currentIdx);
@@ -722,11 +737,12 @@ class GameEngine {
       nextP.successCount = 0;
 
       if (nextP.mustDiscardKdab) {
-        const kIdx = nextP.hand.findIndex(c => c.type === 'kdab');
-        if (kIdx !== -1) {
-          const [card] = nextP.hand.splice(kIdx, 1);
-          room.discardPile.push(card);
-          room.lastPlayedCard = card;
+        const spent = nextP.hand.filter(c => c.type === 'kdab' && c.spent);
+        if (spent.length) {
+          const spentIds = new Set(spent.map(c => c.id));
+          nextP.hand = nextP.hand.filter(c => !spentIds.has(c.id));
+          room.discardPile.push(...spent);
+          room.lastPlayedCard = spent[spent.length - 1];
           this.pushLog(room, `سقط كارت الكداب من يد ${nextP.name} على الأرض!`);
         }
         nextP.mustDiscardKdab = false;
@@ -1162,7 +1178,7 @@ class GameEngine {
     }
 
     const hatCard = target.hand.find(c => c.type === 'hat_enta');
-    if (hatCard) {
+    if (hatCard || target.hatShield) {
       if (target.isBot) {
         if (Math.random() < 0.5) {
           this.executeHatEntaCounter(room, targetIdx, askerIdx, requestedNumber);
@@ -1197,15 +1213,15 @@ class GameEngine {
 
     const matching = target.hand.filter(c => c.type === 'number' && c.value === requestedNumber);
     if (matching.length > 0) {
-      const kdabCard = target.hand.find(c => c.type === 'kdab');
-      if (kdabCard) {
+      const kdabCard = target.hand.find(c => c.type === 'kdab' && !c.spent);
+      if (kdabCard || target.kdabShield) {
         if (target.isBot) {
           if (Math.random() < 0.6) { this.executeLiarLie(room, askerIdx, targetIdx, requestedNumber); return; }
         } else {
           if (target.pendingLiarPrompt) return;
-          const liarPrompt = { askerIdx, requestedNumber, count: 1 };
+          const liarPrompt = { askerIdx, requestedNumber, count: matching.length };
           target.pendingLiarPrompt = liarPrompt;
-          this.emitToPlayer(target.id, 'liar_decision_prompt', { askerName: asker.name, requestedNumber, count: 1 });
+          this.emitToPlayer(target.id, 'liar_decision_prompt', { askerName: asker.name, requestedNumber, count: matching.length });
           this.broadcastRoomState(room);
           if (room.liarTimer) clearTimeout(room.liarTimer);
           room.liarTimer = setTimeout(() => {
@@ -1242,21 +1258,24 @@ class GameEngine {
   executeTruthfulTransfer(room, askerIdx, targetIdx, requestedNumber) {
     const asker = room.players[askerIdx];
     const target = room.players[targetIdx];
-    const cIdx = target.hand.findIndex(c => c.type === 'number' && c.value === requestedNumber);
-    if (cIdx === -1) return this.executeCatchDraw(room, askerIdx, targetIdx, requestedNumber);
+    const matching = target.hand.filter(c => c.type === 'number' && c.value === requestedNumber);
+    if (!matching.length) return this.executeCatchDraw(room, askerIdx, targetIdx, requestedNumber);
 
-    const [card] = target.hand.splice(cIdx, 1);
-    asker.hand.push(card);
+    // Official rule: a successful ask takes ALL copies the target holds
+    // of that number, and the asker continues asking.
+    const matchIds = new Set(matching.map(c => c.id));
+    target.hand = target.hand.filter(c => !matchIds.has(c.id));
+    asker.hand.push(...matching);
     asker.successCount = (asker.successCount || 0) + 1;
     room.emptyDeckPassCount = 0;
 
     const lbl = numLabel(requestedNumber);
-    this.pushLog(room, `${asker.name} طلب [${lbl}] من ${target.name} ونجح!`);
-    this._emitCardTransfer(room, targetIdx, askerIdx, requestedNumber, 1);
+    this.pushLog(room, `${asker.name} طلب [${lbl}] من ${target.name} ونجح وخد ${matching.length} كارت!`);
+    this._emitCardTransfer(room, targetIdx, askerIdx, requestedNumber, matching.length);
     this.emitToRoom(room.code, 'ask_showdown_anim', {
       askerIdx, targetIdx, askerName: asker.name, targetName: target.name,
       askerAvatar: asker.avatar, targetAvatar: target.avatar,
-      askerId: asker.id, targetId: target.id, cardValue: requestedNumber, success: true, count: 1
+      askerId: asker.id, targetId: target.id, cardValue: requestedNumber, success: true, count: matching.length
     });
     this.updateBotMemoryOnSuccess(room, askerIdx, targetIdx, requestedNumber);
     this.applySetCheck(room, asker);
@@ -1279,21 +1298,31 @@ class GameEngine {
     const asker = room.players[askerIdx];
     if (!target || !asker) return;
     const hIdx = target.hand.findIndex(c => c.type === 'hat_enta');
-    if (hIdx === -1) return;
+    if (hIdx === -1 && !target.hatShield) return;
 
     if (room.hatEntaTimer) { clearTimeout(room.hatEntaTimer); room.hatEntaTimer = null; }
     target.pendingHatEntaPrompt = null;
-    const [card] = target.hand.splice(hIdx, 1);
-    room.discardPile.push(card);
-    room.lastPlayedCard = card;
-    const cIdx = asker.hand.findIndex(c => c.type === 'number' && c.value === requestedNumber);
-    const gotCard = cIdx !== -1;
+    if (target.hatShield) {
+      // Herbaya-copied hat-enta: one reversal, then the shield is gone.
+      target.hatShield = false;
+    } else {
+      const [card] = target.hand.splice(hIdx, 1);
+      room.discardPile.push(card);
+      room.lastPlayedCard = card;
+    }
+    // Immunity protects from every action/ask except the magnet, including
+    // a reversed hat-enta ask.
+    const matching = asker.immune ? [] : asker.hand.filter(c => c.type === 'number' && c.value === requestedNumber);
+    const gotCard = matching.length > 0;
+    if (asker.immune) this.pushLog(room, `${asker.name} محمي بالمناعة! هات انت ما خدتش منه حاجة.`);
     if (gotCard) {
       room.emptyDeckPassCount = 0;
-      target.hand.push(asker.hand.splice(cIdx, 1)[0]);
-      this._emitCardTransfer(room, askerIdx, targetIdx, requestedNumber, 1);
+      const matchIds = new Set(matching.map(c => c.id));
+      asker.hand = asker.hand.filter(c => !matchIds.has(c.id));
+      target.hand.push(...matching);
+      this._emitCardTransfer(room, askerIdx, targetIdx, requestedNumber, matching.length);
       this.updateBotMemoryOnSuccess(room, targetIdx, askerIdx, requestedNumber);
-    } else {
+    } else if (!asker.immune) {
       this.updateBotMemoryOnCatch(room, askerIdx, requestedNumber);
     }
 
@@ -1301,7 +1330,7 @@ class GameEngine {
     this.emitToRoom(room.code, 'ask_showdown_anim', {
       askerIdx: targetIdx, targetIdx: askerIdx, askerName: target.name, targetName: asker.name,
       askerAvatar: target.avatar, targetAvatar: asker.avatar,
-      askerId: target.id, targetId: asker.id, cardValue: requestedNumber, success: gotCard, count: gotCard ? 1 : 0
+      askerId: target.id, targetId: asker.id, cardValue: requestedNumber, success: gotCard, count: matching.length
     });
 
     // Turn continues normally with the asker (Mohamed's rule) — Hat Enta reverses the ask, it does not steal the turn.
@@ -1317,7 +1346,16 @@ class GameEngine {
     const target = room.players[targetIdx];
     if (room.liarTimer) { clearTimeout(room.liarTimer); room.liarTimer = null; }
     target.pendingLiarPrompt = null;
-    target.mustDiscardKdab = true;
+    if (target.kdabShield) {
+      // Herbaya-copied kdab: exactly one lie, then the shield is gone.
+      target.kdabShield = false;
+    } else {
+      // Official rule: one lie per kdab card. The spent card can never
+      // lie again and is thrown on the ground when its owner's turn comes.
+      const kdabCard = target.hand.find(c => c.type === 'kdab' && !c.spent);
+      if (kdabCard) kdabCard.spent = true;
+      target.mustDiscardKdab = true;
+    }
     target.kdabBluffs = (target.kdabBluffs || 0) + 1;
     this.pushLog(room, `${target.name} كذب مستخدماً كارت الكداب!`);
     this.executeCatchDraw(room, askerIdx, targetIdx, requestedNumber);
@@ -1372,7 +1410,7 @@ class GameEngine {
     this.scheduleActionTimeout(room, () => this.advanceTurn(room), 2400);
   }
 
-  executeJokerSet(room, player, jokerCard, rawVal) {
+  executeJokerSet(room, player, jokerCard, rawVal, { virtual = false } = {}) {
     if (this.isTransitionLocked(room)) return { ok: false, error: 'استنى لحظة، الدور بيتنقل دلوقتي!' };
     const val = Number(rawVal);
     if (!isValidCardNumber(val)) return { ok: false, error: 'رقم غير صالح' };
@@ -1384,7 +1422,7 @@ class GameEngine {
     player.hand = player.hand.filter(c => !removeIds.has(c.id));
     player.sets.push(val);
     room.emptyDeckPassCount = 0;
-    room.discardPile.push(jokerCard);
+    if (!virtual) room.discardPile.push(jokerCard);
     // Joker secrecy: do not surface the joker as lastPlayedCard, and keep the
     // public log/animation identical to a natural set.
     room.jokerUsers.push({
@@ -1431,6 +1469,15 @@ class GameEngine {
         if (!isValidPlayerIdx(room, tIdx) || tIdx === pIdx) return { ok: false, error: 'اختر لاعباً مستهدفاً صالحاً' };
       }
     }
+    if (type === 'joker') {
+      const num = Number(extraData.value);
+      if (!isValidCardNumber(num)) return { ok: false, error: 'اختر رقم اللِمّة اللي الجوكر هيكملها' };
+      if (player.hand.filter(c => c.type === 'number' && c.value === num).length < 3) {
+        return { ok: false, error: `لازم يكون معاك 3 كروت على الأقل من رقم [${numLabel(num)}] عشان تقفله بالجوكر!` };
+      }
+    }
+    if (type === 'hat_enta' && player.hatShield) return { ok: false, error: 'معاك هات انت جاهزة أصلاً من الحرباية!' };
+    if (type === 'kdab' && player.kdabShield) return { ok: false, error: 'معاك كداب جاهز أصلاً من الحرباية!' };
     if (requireExplicitTarget && ['sayad', 'msh_shaifak', 'kefaya_3leik'].includes(type)) {
       const tIdx = Number(extraData.targetIdx);
       if (!isValidPlayerIdx(room, tIdx) || tIdx === pIdx) return { ok: false, error: 'اختر لاعباً مستهدفاً صالحاً' };
@@ -1453,10 +1500,10 @@ class GameEngine {
     }
 
     // Validate before mutating hand/discard!
-    if (card.type === 'kdab' || card.type === 'hat_enta') {
+    if ((card.type === 'kdab' || card.type === 'hat_enta') && !isChameleonSub) {
       return { ok: false, error: `كارت «${catalog.ACTION_CARDS_META[card.type].name}» هو كارت رد فعل دفاعي تلقائي عند تعرضك للطلب!` };
     }
-    if (card.type === 'joker') {
+    if (card.type === 'joker' && !isChameleonSub) {
       return this.executeJokerSet(room, player, card, extraData.value);
     }
     if (card.type === 'herbaiya') {
@@ -1466,9 +1513,9 @@ class GameEngine {
       if (!isValidHerbaiyaTarget(room, copiedType)) {
         return { ok: false, error: 'اختر كارت أكشن موجود فعلاً على الأرض (ما عدا الحرباية).' };
       }
-      if (['hat_enta', 'kdab', 'joker'].includes(copiedType)) {
-        return { ok: false, error: 'لا يمكن تقليد هذا الكارت الدفاعي بالحرباية.' };
-      }
+      // Official rule: herbaiya copies ANY action card actually on the
+      // ground, including hat-enta / kdab (armed as one-use reaction
+      // shields) and joker (completes a set of 3 + copied joker).
       // Validate the copied action's target/number BEFORE eating the herbaiya,
       // so a missing choice never consumes the card and then fails.
       const copyCheck = this.validateActionRequirements(room, player, copiedType, extraData, true);
@@ -1536,6 +1583,31 @@ class GameEngine {
     }
 
     switch (card.type) {
+      case 'hat_enta': {
+        player.hatShield = true;
+        this.broadcastActionAnnouncement(room, {
+          cardType: 'hat_enta', title: 'هات انت جاهزة!', actorName: player.name, actorAvatar: player.avatar,
+          desc: `${player.name} جهّز هات انت بالحرباية — أول طلب عليه هيتعكس!`, sound: 'impact', duration: 2200
+        });
+        this.startTurnTimer(room);
+        this.broadcastRoomState(room);
+        if (player.isBot) this.scheduleBotTurn(room);
+        return { ok: true };
+      }
+      case 'kdab': {
+        player.kdabShield = true;
+        this.broadcastActionAnnouncement(room, {
+          cardType: 'kdab', title: 'كداب جاهز!', actorName: player.name, actorAvatar: player.avatar,
+          desc: `${player.name} جهّز كداب بالحرباية — يقدر يكذب مرة واحدة!`, sound: 'impact', duration: 2200
+        });
+        this.startTurnTimer(room);
+        this.broadcastRoomState(room);
+        if (player.isBot) this.scheduleBotTurn(room);
+        return { ok: true };
+      }
+      case 'joker': {
+        return this.executeJokerSet(room, player, { type: 'joker', id: card.id }, extraData.value, { virtual: true });
+      }
       case 'el3ab_tani': {
         player.extraTurns = (player.extraTurns || 0) + 1;
         this.broadcastActionAnnouncement(room, {
@@ -1549,7 +1621,7 @@ class GameEngine {
       }
       case 'mana3a': {
         player.immune = true;
-        player.immuneTurnsLeft = this.tiebreakerParticipants(room).length;
+        player.immuneOpponentTurnsLeft = Math.max(1, this.tiebreakerParticipants(room).length - 1);
         this.broadcastActionAnnouncement(room, {
           cardType: 'mana3a', title: 'مناعة!', actorName: player.name, actorAvatar: player.avatar,
           desc: `${player.name} محمي راوند كامل (إلا المغناطيس)!`, sound: 'impact', duration: 2200
@@ -1634,6 +1706,7 @@ class GameEngine {
           if (i === pIdx) continue;
           const victim = room.players[i];
           if (!this.isTiebreakerParticipant(room, victim)) continue;
+          if (victim.immune) continue; // immunity blocks every action except magnet
           const sIdx = victim.sets.indexOf(handCount);
           if (sIdx !== -1) {
             victim.sets.splice(sIdx, 1);

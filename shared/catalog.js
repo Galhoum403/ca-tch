@@ -381,10 +381,10 @@ const ACTION_CARDS_META = {
   kefaya_3leik: { name: 'كفاية عليك', count: 2, color: 'ruby', desc: 'يوقف سلسلة لاعب بعد أول طلب ناجح' },
   joker:        { name: 'جوكر', count: 2, color: 'gold', desc: '3 كروت بنفس الرقم + جوكر = لِمّة سرية (احذر مواجهة الكارت اليتيم!)' },
   msh_shaifak:  { name: 'مش شايفك', count: 2, color: 'ruby', desc: 'تخطي الدور القادم للاعب مستهدف' },
-  kdab:         { name: 'كداب', count: 2, color: 'ruby', desc: 'رد فعل دفاعي: لما حد يطلب رقم معاك تقدر تكذب وتلبّسه CATCH' },
-  mana3a:       { name: 'مناعة', count: 2, color: 'ruby', desc: 'حماية راوند كامل من الطلبات والأكشن (إلا المغناطيس)' },
+  kdab:         { name: 'كداب', count: 2, color: 'ruby', desc: 'رد فعل دفاعي: كذبة واحدة بس لكل كارت كداب، وبعدها يترمي على الأرض في دورك' },
+  mana3a:       { name: 'مناعة', count: 2, color: 'ruby', desc: 'حماية راوند كامل (دور كل خصم مرة) من كل طلب وأكشن إلا المغناطيس' },
   lef_w_erga3:  { name: 'لف وارجع', count: 2, color: 'ruby', desc: 'اعكس اتجاه اللعب' },
-  herbaiya:     { name: 'الحرباية', count: 2, color: 'purple', desc: 'قلّد أي كارت أكشن نزل فعلاً على الأرض (ما عدا الحرباية)' }
+  herbaiya:     { name: 'الحرباية', count: 2, color: 'purple', desc: 'قلّد أي كارت أكشن نزل فعلاً على الأرض — بما فيه هات انت وكداب وجوكر (ما عدا الحرباية)' }
 };
 
 // Note: hat_enta & kdab are strictly reactive prompts (not arbitrary out-of-turn steals!)
