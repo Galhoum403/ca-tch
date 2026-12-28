@@ -155,7 +155,7 @@ export default function GameTable({
           {isMyTurn ? `دورك • ${turnTimer}ث` : `دور ${roomState.players[roomState.currentIdx]?.name || '...'} • ${turnTimer}ث`}
         </div>
         <div className="flex gap-1.5">
-          <button onClick={onPlayCharEmote} className="px-2 py-1 rounded-xl text-xs font-bold bg-amber-500/25 border border-amber-400/50 text-amber-100" title="صوت شخصيتك">♪</button>
+          <button onClick={onPlayCharEmote} className="px-2 py-1 rounded-xl text-xs font-bold bg-amber-500/25 border border-amber-400/50 text-amber-100" title="صوت شخصيتك">♪ نغمة</button>
           {voiceActive && (
             <button onClick={onToggleMute} className={`px-2 py-1 rounded-xl text-xs font-bold border ${voiceMuted ? 'bg-rose-600 text-white border-rose-300' : 'bg-black/55 text-white border-white/20'}`} title={voiceMuted ? 'إلغاء الكتم' : 'كتم'}>
               {voiceMuted ? 'مكتوم 🔇' : 'كتم'}
@@ -264,15 +264,22 @@ export default function GameTable({
       </div>
 
       {/* Helper Prompt */}
-      {selectedCard && (
+      {selectedCard ? (
         <div className="text-center text-xs font-black text-[#1c1002] bg-amber-300 rounded-xl py-1 px-2 shadow">
+          {selectedCard.type !== 'number' && catalog.actionCards[selectedCard.type] && (
+            <span className="block">{catalog.actionCards[selectedCard.type].name}: {catalog.actionCards[selectedCard.type].desc}</span>
+          )}
           {isTargetable
             ? 'اضغط على اللاعب المستهدف فوق لتنفيذ الكارت!'
             : !isMyTurn
               ? 'استنى دورك (أو استخدم كروت الرد الدفاعي وقت الطلب)'
               : 'اختر خيار الكارت'}
         </div>
-      )}
+      ) : isMyTurn && myUniqueNumbers.length === 0 ? (
+        <div className="text-center text-xs font-black text-[#1c1002] bg-amber-300 rounded-xl py-1 px-2 shadow">
+          معندكش أرقام تطلبها — اسحب كارت من الديك في النص
+        </div>
+      ) : null}
 
       {speechBubbles[myId] && (
         <div className="self-center z-30 bg-white text-[#1c1002] text-[11px] font-black rounded-xl px-2.5 py-1 shadow-lg max-w-[85%] truncate">
@@ -312,13 +319,14 @@ export default function GameTable({
                   <button
                     key={s.id}
                     onClick={() => {
-                      if (locked) { onNotify?.('الملصق ده مقفول — هتلاقيه في المتجر بعد الجولة، مش هنخرجك من الجيم.'); return; }
+                      if (locked) { onNotify?.(`الملصق ده من باكدج «${catalog.stickerPacks.find(p => p.id === s.packId)?.name || ''}» المقفولة — هتلاقيها في المتجر بعد الجولة، مش هنخرجك من الجيم.`); return; }
                       socket.emit('send_meme_sticker', { stickerId: s.id });
                       setShowTray(false);
                     }}
                     className={`w-12 shrink-0 rounded-xl p-1 border relative ${locked ? 'bg-black/70 border-white/10 opacity-60' : 'bg-black/45 border-amber-400/30'}`}
                   >
                     <img src={s.image} alt={s.actor} className="w-10 h-10 object-contain mx-auto" />
+                    <span className="block text-[9px] font-bold text-white/85 leading-tight truncate">{s.actor}</span>
                     {locked && <span className="absolute inset-0 flex items-center justify-center text-sm bg-black/50 rounded-xl">🔒</span>}
                   </button>
                 );
@@ -340,6 +348,7 @@ export default function GameTable({
 
         {/* My Hand */}
         <div className="flex items-end justify-start gap-1 overflow-x-auto no-scrollbar pb-1 pt-2 px-0.5">
+          {myHand.length === 0 && <p className="w-full text-center text-xs font-bold text-white/70 py-6">إيدك فاضية — {isMyTurn ? 'اسحب من الديك' : 'استنى دورك'}</p>}
           {myHand.map(card => {
             const isSel = selectedCardId === card.id;
             return (
@@ -376,7 +385,7 @@ export default function GameTable({
               <p className={`text-sm font-black ${askShowdown.success ? 'text-emerald-300' : 'text-rose-300'}`}>
                 {askShowdown.success ? 'طلب ناجح!' : 'CATCH!'}
               </p>
-              <p className="text-xs font-bold text-white">رقم [{cardNumberLabel(askShowdown.cardValue)}]</p>
+              <p className="text-xs font-bold text-white">رقم [{cardNumberLabel(askShowdown.cardValue)}]{askShowdown.success && askShowdown.count ? ` × ${askShowdown.count}` : ''}</p>
             </div>
             <div className="flex flex-col items-center gap-1 max-w-[92px]">
               <AvatarWithFrame src={askShowdown.targetAvatar} name={askShowdown.targetName} frames={catalog.frames} size={46} showCrest={false} />
@@ -457,6 +466,9 @@ export default function GameTable({
 
             {['magnatees', 'joker'].includes(activeModal.type) && (
               <div className="flex flex-wrap gap-1.5">
+                {myUniqueNumbers.filter(v => activeModal.type !== 'joker' || (mySetCounts[v] || 0) >= 3).length === 0 && (
+                  <p className="text-xs font-bold text-amber-200">{activeModal.type === 'joker' ? 'الجوكر بيكمل لِمّة بس لو معاك 3 كروت من نفس الرقم — لسه معندكش.' : 'معندكش أرقام في إيدك تطلبها بالمغناطيس.'}</p>
+                )}
                 {myUniqueNumbers
                   .filter(v => activeModal.type !== 'joker' || (mySetCounts[v] || 0) >= 3)
                   .map(v => (
@@ -528,6 +540,9 @@ export default function GameTable({
                   </div>
                 ) : (
                   <p className="text-xs text-amber-200">لم ينزل أي كارت أكشن قابل للتقليد على الأرض بعد!</p>
+                )}
+                {copiedAction && catalog.actionCards[copiedAction] && (
+                  <p className="text-[11px] font-bold text-purple-200">{catalog.actionCards[copiedAction].name}: {catalog.actionCards[copiedAction].desc}</p>
                 )}
                 {copiedAction === 'magnatees' && (
                   <div className="flex flex-wrap gap-1.5">
@@ -621,9 +636,9 @@ export default function GameTable({
             )}
 
             <div className="space-y-1 text-xs">
-              {roomState.players.slice().sort((a, b) => b.score - a.score).map(p => (
-                <div key={p.id} className="flex items-center justify-between bg-black/40 px-3 py-1.5 rounded-xl border border-white/10">
-                  <span className="font-black text-white">{p.name}</span>
+              {roomState.players.slice().sort((a, b) => b.score - a.score).map((p, i) => (
+                <div key={p.id} className={`flex items-center justify-between px-3 py-1.5 rounded-xl border ${p.id === myId ? 'bg-amber-500/20 border-amber-300' : 'bg-black/40 border-white/10'}`}>
+                  <span className="font-black text-white">{['🥇', '🥈', '🥉'][i] || `#${i + 1}`} {p.name}{p.id === myId ? ' (انت)' : ''}</span>
                   <span className="font-black text-amber-300">{p.score} لِمّة</span>
                 </div>
               ))}

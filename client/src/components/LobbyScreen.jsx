@@ -128,8 +128,9 @@ export default function LobbyScreen({
           </button>
         </div>
       ) : (
-        <div className="glass-card rounded-2xl p-3 text-center text-xs font-bold text-amber-200">
-          في انتظار المضيف لبدء الجولة...
+        <div className="glass-card rounded-2xl p-3 text-center text-xs font-bold text-amber-200 space-y-1">
+          <p>في انتظار المضيف لبدء الجولة...</p>
+          <p className="text-[11px] text-white/75">سرعة الدور: {{ fast: 'سريع (20ث)', normal: 'متوازن (45ث)', relaxed: 'رايق (60ث)' }[roomState.turnSpeed] || roomState.turnSpeed} • الفوز: {roomState.winTarget === 'first_to_3' ? 'أول 3 لِمّات' : 'إنهاء الديك'} • الطاولة {roomState.players.length}/{roomState.maxPlayers || 8}</p>
         </div>
       )}
     </div>
