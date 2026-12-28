@@ -10,7 +10,7 @@ export default function GameTable({
   speakingPlayers, speechBubbles, activeMeme, askShowdown,
   liarPrompt, setLiarPrompt, hatEntaPrompt, setHatEntaPrompt,
   bosBosaChoose, setBosBosaChoose, peekData, setPeekData,
-  matchRewards, onOpenShopStickers
+  matchRewards, onOpenShopStickers, onNotify, onNotify
 }) {
   const [selectedCardId, setSelectedCardId] = useState(null);
   const [handSorted, setHandSorted] = useState(true);
@@ -97,6 +97,36 @@ export default function GameTable({
       setSelectedCardId(null);
     }
   }
+
+  const modalReady = (() => {
+    if (!activeModal) return false;
+    const { type } = activeModal;
+    if (type === 'magnatees' || type === 'joker') return modalValue !== null;
+    if (type === 'special') return modalValue !== null && modalTarget !== null;
+    if (type === 'badl_edain') return modalTarget !== null;
+    if (type === 'herbaiya') {
+      if (!copiedAction) return false;
+      if (['magnatees', 'special'].includes(copiedAction) && modalValue === null) return false;
+      if (['special', 'bos_bosa', 'sayad', 'msh_shaifak', 'kefaya_3leik', 'badl_edain'].includes(copiedAction) && modalTarget === null) return false;
+      return true;
+    }
+    return false;
+  })();
+
+  const modalReady = (() => {
+    if (!activeModal) return false;
+    const { type } = activeModal;
+    if (type === 'magnatees' || type === 'joker') return modalValue !== null;
+    if (type === 'special') return modalValue !== null && modalTarget !== null;
+    if (type === 'badl_edain') return modalTarget !== null;
+    if (type === 'herbaiya') {
+      if (!copiedAction) return false;
+      if (['magnatees', 'special'].includes(copiedAction) && modalValue === null) return false;
+      if (['special', 'bos_bosa', 'sayad', 'msh_shaifak', 'kefaya_3leik', 'badl_edain'].includes(copiedAction) && modalTarget === null) return false;
+      return true;
+    }
+    return false;
+  })();
 
   function submitActionModal() {
     if (!activeModal) return;
@@ -218,7 +248,7 @@ export default function GameTable({
         >
           <CardBackPreview skinId={myCardBack} cardBacks={catalog.cardBacks} className="w-16 h-24 shadow-2xl" />
           <span className="text-[10px] font-black bg-black/65 px-2 py-0.5 rounded-full text-amber-200 border border-amber-400/30">
-            الديك: {roomState.deckCount}
+            {isMyTurn ? 'اسحب من الديك' : 'الديك'}: {roomState.deckCount}
           </span>
         </button>
 
@@ -297,7 +327,7 @@ export default function GameTable({
                   <button
                     key={s.id}
                     onClick={() => {
-                      if (locked) { setShowTray(false); onOpenShopStickers(); return; }
+                      if (locked) { onNotify?.('الملصق ده مقفول — هتلاقيه في المتجر بعد الجولة، مش هنخرجك من الجيم.'); return; }
                       socket.emit('send_meme_sticker', { stickerId: s.id });
                       setShowTray(false);
                     }}
@@ -316,7 +346,7 @@ export default function GameTable({
                   onClick={() => { socket.emit('quick_chat', { text: c.text, emoji: c.emoji }); setShowTray(false); }}
                   className="px-2.5 py-1 rounded-xl bg-white/10 text-[10px] font-bold text-white whitespace-nowrap shrink-0"
                 >
-                  {c.text}
+                  {c.emoji} {c.text}
                 </button>
               ))}
             </div>
@@ -342,9 +372,10 @@ export default function GameTable({
         </div>
 
         <div className="flex items-center justify-between text-[11px] font-bold text-amber-100/90 px-1">
+          <span className="font-black text-amber-300 truncate max-w-[38%]">أنا: {me?.name || ''}</span>
           <span>لِمّاتي: {me?.setsCount || 0}</span>
           <span>أوراقي: {myHand.length}</span>
-          <span className="text-emerald-300">الاتجاه: {roomState.direction === 1 ? '↻' : '↺'}</span>
+          <span className="text-emerald-300">الاتجاه {roomState.direction === 1 ? '↻ مع عقارب الساعة' : '↺ عكس عقارب الساعة'}</span>
         </div>
       </div>
 
@@ -398,6 +429,7 @@ export default function GameTable({
           <div className="glass-card border-2 border-cyan-400 rounded-3xl p-5 max-w-xs text-center space-y-3" onClick={e => e.stopPropagation()}>
             <h3 className="text-sm font-black text-cyan-300">كارت #{(peekData.cardIndex || 0) + 1} عند {peekData.targetName}</h3>
             <img src={getCardImage(peekData.card)} alt="" className="w-28 h-40 mx-auto rounded-2xl border-2 border-amber-300 shadow-2xl object-cover" />
+            <p className="text-xs font-black text-white">{peekData.card?.type === 'number' ? `رقم ${cardNumberLabel(peekData.card.value)}` : (catalog.actionCards[peekData.card?.type]?.name || '')}</p>
             <button onClick={() => setPeekData(null)} className="btn-gold w-full py-2 rounded-xl text-xs font-black">تمام</button>
           </div>
         </div>
@@ -436,6 +468,7 @@ export default function GameTable({
         <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onClick={() => setActiveModal(null)}>
           <div className="glass-card border-2 border-amber-400 rounded-3xl p-4 w-full max-w-sm space-y-3 text-right" onClick={e => e.stopPropagation()}>
             <h3 className="text-base font-black text-amber-300">{catalog.actionCards[activeModal.type]?.name}</h3>
+            <p className="text-xs text-white/80 leading-relaxed">{catalog.actionCards[activeModal.type]?.desc}</p>
 
             {['magnatees', 'joker'].includes(activeModal.type) && (
               <div className="flex flex-wrap gap-1.5">
@@ -489,11 +522,12 @@ export default function GameTable({
                         }}
                         className={`py-2 px-2 rounded-xl text-xs font-black ${picked ? 'bg-purple-500 text-white border border-white' : 'bg-black/55 text-white border border-white/20'}`}
                       >
-                        {o.name}
+                        {modalTarget === idx ? '① ' : modalTarget2 === idx ? '② ' : ''}{o.name}
                       </button>
                     );
                   })}
                 </div>
+                <p className="text-[11px] text-white/70">{modalTarget === null ? 'اختر لاعباً واحداً للتبديل معك، أو لاعبين للتبديل بينهما.' : modalTarget2 === null ? 'هيتبدل معاك. اختر لاعباً ثانياً لو عايز تبدّل بين اتنين غيرك.' : 'هيتبدلوا مع بعض، وإيدك زي ما هي.'}</p>
               </div>
             )}
 
@@ -545,7 +579,7 @@ export default function GameTable({
             )}
 
             <div className="flex gap-2">
-              <button onClick={submitActionModal} className="flex-1 btn-gold py-2 rounded-xl text-xs font-black">تنفيذ</button>
+              <button disabled={!modalReady} onClick={submitActionModal} className={`flex-1 py-2 rounded-xl text-xs font-black ${modalReady ? 'btn-gold' : 'bg-white/10 text-white/40 cursor-not-allowed'}`}>{modalReady ? 'تنفيذ' : 'اختر الأول'}</button>
               <button onClick={() => setActiveModal(null)} className="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 text-white">إلغاء</button>
             </div>
           </div>
@@ -618,6 +652,7 @@ export default function GameTable({
               )}
               <button onClick={onLeave} className="flex-1 bg-white/15 py-2.5 rounded-xl text-xs font-black text-white">الرئيسية</button>
             </div>
+            {roomState.players[0]?.id !== myId && <p className="text-[11px] font-bold text-white/70">المضيف هو اللي يقدر يبدأ ريماتش.</p>}
           </div>
         </div>
       )}
@@ -630,6 +665,7 @@ export default function GameTable({
             <button onClick={() => setShowLog(false)} className="w-8 h-8 rounded-full bg-rose-600 text-white font-black">✕</button>
           </div>
           <div className="flex-1 overflow-y-auto space-y-1.5 text-xs">
+            {!(roomState.logs || []).length && <p className="text-white/60 text-center py-6">لسه مفيش أحداث.</p>}
             {(roomState.logs || []).slice().reverse().map((l, i) => (
               <p key={i} className="bg-white/5 rounded-xl px-2.5 py-1.5 text-amber-100">{l}</p>
             ))}

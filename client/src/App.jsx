@@ -534,6 +534,7 @@ export default function App() {
           peekData={peekData} setPeekData={setPeekData}
           matchRewards={matchRewards}
           onOpenShopStickers={() => { socketRef.current?.emit('leave_room'); setActiveTab('shop'); }}
+          onNotify={notify}
         />
         <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} />
         {toast && <div className="fixed bottom-4 inset-x-4 max-w-sm mx-auto z-[600] bg-amber-400 text-[#1c1002] font-black text-xs text-center py-2.5 px-4 rounded-2xl shadow-2xl">{toast}</div>}
