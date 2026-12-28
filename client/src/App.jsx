@@ -39,6 +39,10 @@ export default function App() {
   const [wheelBusy, setWheelBusy] = useState(false);
   const [wheelAngle, setWheelAngle] = useState(0);
   const [wheelReward, setWheelReward] = useState(null);
+  const [wheelDragging, setWheelDragging] = useState(false);
+  const [wheelSpinMs, setWheelSpinMs] = useState(3000);
+  const wheelAngleRef = useRef(0);
+  const wheelDragRef = useRef(null);
   const [showStreak, setShowStreak] = useState(false);
   const [streakInfo, setStreakInfo] = useState(null);
 
@@ -360,21 +364,69 @@ export default function App() {
     notify(`مبروك! +${data.reward.amount} ${data.reward.type === 'gems' ? 'جوهرة' : 'عملة'} +${data.reward.exp} EXP${levelUpText(data.reward.levelUpRewards)}`);
   }
 
-  async function handleSpinWheel() {
+  async function handleSpinWheel(flick = null) {
     if (!currentUser) return requireAuth('سجّل حساباً مجانياً للف عجلة الحظ!');
-    if (wheelBusy) return;
+    if (wheelBusy || currentUser.has_spun_today) return;
     setWheelBusy(true);
     setWheelReward(null);
     const { ok, data } = await apiFetch('/api/wheel/spin', { method: 'POST' });
     if (!ok || !data.success) { setWheelBusy(false); notify(data.error || 'لا يمكن اللف الآن'); return; }
     const targetMod = (360 - (data.sliceIndex * 45 + 22.5)) % 360;
-    setWheelAngle(a => a - (a % 360) + 360 * 5 + targetMod);
+    const dir = flick && flick.velocity < 0 ? -1 : 1;
+    const speed = flick ? Math.min(Math.abs(flick.velocity), 2.5) : 1;
+    const turns = flick ? Math.round(3 + speed * 1.6) : 5;
+    const duration = flick ? Math.round(2600 + speed * 500) : 3000;
+    const a = wheelAngleRef.current;
+    const delta = dir > 0
+      ? turns * 360 + (((targetMod - a) % 360) + 360) % 360
+      : -(turns * 360 + (((a - targetMod) % 360) + 360) % 360);
+    const finalAngle = a + delta;
+    wheelAngleRef.current = finalAngle;
+    setWheelSpinMs(duration);
+    requestAnimationFrame(() => setWheelAngle(finalAngle));
     setTimeout(() => {
       setWheelBusy(false);
       setWheelReward(data.reward);
       setCurrentUser(data.user);
       soundFx.play('celebration');
-    }, 3200);
+    }, duration + 200);
+  }
+
+  function wheelPointerAngle(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
+  }
+
+  function onWheelPointerDown(e) {
+    if (wheelBusy || currentUser?.has_spun_today) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    wheelDragRef.current = { last: wheelPointerAngle(e), time: performance.now(), velocity: 0, moved: 0 };
+    setWheelDragging(true);
+  }
+
+  function onWheelPointerMove(e) {
+    const d = wheelDragRef.current;
+    if (!d) return;
+    const now = performance.now();
+    const ang = wheelPointerAngle(e);
+    let delta = ang - d.last;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    const dt = Math.max(now - d.time, 1);
+    d.velocity = d.velocity * 0.7 + (delta / dt) * 0.3;
+    d.moved += Math.abs(delta);
+    d.last = ang;
+    d.time = now;
+    wheelAngleRef.current += delta;
+    setWheelAngle(wheelAngleRef.current);
+  }
+
+  function onWheelPointerUp() {
+    const d = wheelDragRef.current;
+    wheelDragRef.current = null;
+    setWheelDragging(false);
+    if (!d) return;
+    if (d.moved > 25 && Math.abs(d.velocity) > 0.12) handleSpinWheel({ velocity: d.velocity });
   }
 
   async function handleClaimStreak() {
@@ -844,8 +896,13 @@ export default function App() {
             <div className="relative w-44 h-44 mx-auto">
               <div className="absolute left-1/2 -translate-x-1/2 -top-1.5 z-10 w-0 h-0 border-l-[10px] border-r-[10px] border-t-[16px] border-l-transparent border-r-transparent border-t-amber-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]" />
               <div
-                className="w-44 h-44 rounded-full border-4 border-amber-300 shadow-2xl transition-transform duration-[3000ms] ease-out relative"
+                onPointerDown={onWheelPointerDown}
+                onPointerMove={onWheelPointerMove}
+                onPointerUp={onWheelPointerUp}
+                onPointerCancel={onWheelPointerUp}
+                className={`w-44 h-44 rounded-full border-4 border-amber-300 shadow-2xl relative touch-none select-none ${wheelDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
                 style={{
+                  transition: wheelDragging ? 'none' : `transform ${wheelSpinMs}ms cubic-bezier(0.12, 0.8, 0.08, 1)`,
                   transform: `rotate(${wheelAngle}deg)`,
                   background: `conic-gradient(${(catalog.wheelSlices || []).map((sl, i) => `${sl.color} ${i * 45}deg ${(i + 1) * 45}deg`).join(',')})`
                 }}
@@ -862,8 +919,9 @@ export default function App() {
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-[#1a092a] border-2 border-amber-300 flex items-center justify-center text-xs font-black">CATCH</div>
               </div>
             </div>
+            {!wheelReward && !currentUser?.has_spun_today && <p className="text-[11px] font-bold text-amber-100/70">اسحب العجلة بصباعك وسيبها، أو دوس زر اللف</p>}
             {wheelReward && <p className="text-sm font-black text-emerald-300">ربحت: {wheelReward.label}!</p>}
-            <button disabled={wheelBusy || currentUser?.has_spun_today} onClick={handleSpinWheel} className={`w-full py-2.5 rounded-xl text-xs font-black ${wheelBusy || currentUser?.has_spun_today ? 'bg-white/10 text-white/40' : 'btn-gold'}`}>
+            <button disabled={wheelBusy || currentUser?.has_spun_today} onClick={() => handleSpinWheel()} className={`w-full py-2.5 rounded-xl text-xs font-black ${wheelBusy || currentUser?.has_spun_today ? 'bg-white/10 text-white/40' : 'btn-gold'}`}>
               {currentUser?.has_spun_today ? 'استخدمت لفة اليوم ✓' : wheelBusy ? 'جاري اللف...' : 'لف العجلة الآن!'}
             </button>
           </div>
