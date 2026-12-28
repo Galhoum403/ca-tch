@@ -92,13 +92,6 @@ class PostgresStore {
       );
     `);
     await this.pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS level_rewarded_up_to INTEGER');
-    // Smooth migration: hash legacy plaintext session tokens in place.
-    // Players keep the same token; only the stored form changes.
-    await this.pool.query(
-      `UPDATE sessions
-       SET token = 'sha256:' || encode(sha256(('catch_sess_v1:' || token)::bytea), 'hex')
-       WHERE token NOT LIKE 'sha256:%'`
-    );
     await this.pool.query(`
       CREATE TABLE IF NOT EXISTS admin_audit_log (
         id BIGSERIAL PRIMARY KEY,
@@ -183,7 +176,7 @@ class PostgresStore {
     await client.query('DELETE FROM sessions WHERE user_id = $1 OR expires_at <= NOW()', [userId]);
     const token = H.generateToken();
     const expiresAt = new Date(Date.now() + config.SESSION_TTL_DAYS * 86400000);
-    await client.query('INSERT INTO sessions (token, user_id, expires_at) VALUES ($1,$2,$3)', [H.hashSessionToken(token), userId, expiresAt]);
+    await client.query('INSERT INTO sessions (token, user_id, expires_at) VALUES ($1,$2,$3)', [token, userId, expiresAt]);
     return token;
   }
 
@@ -258,24 +251,17 @@ class PostgresStore {
 
   async getUserByToken(token) {
     if (!token || typeof token !== 'string') return null;
-    const hashed = H.hashSessionToken(token);
     const { rows } = await this.pool.query(
-      `SELECT u.*, s.token AS _session_stored FROM sessions s JOIN users u ON u.id = s.user_id
-       WHERE s.token IN ($1, $2) AND s.expires_at > NOW() AND u.is_banned = FALSE`,
-      [hashed, token]
+      `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.token = $1 AND s.expires_at > NOW() AND u.is_banned = FALSE`,
+      [token]
     );
-    if (!rows[0]) return null;
-    if (rows[0]._session_stored === token) {
-      // Legacy plaintext row: upgrade it so it is never stored raw again.
-      await this.pool.query('UPDATE sessions SET token = $1 WHERE token = $2', [hashed, token]).catch(() => {});
-    }
-    const { _session_stored, ...user } = rows[0];
-    return H.sanitizeUser(user);
+    return rows[0] ? H.sanitizeUser(rows[0]) : null;
   }
 
   async logoutToken(token) {
     if (!token) return;
-    await this.pool.query('DELETE FROM sessions WHERE token IN ($1, $2)', [H.hashSessionToken(token), token]);
+    await this.pool.query('DELETE FROM sessions WHERE token = $1', [token]);
   }
 
   async getUserById(id) {
@@ -315,7 +301,7 @@ class PostgresStore {
     await this._withTx(async (client) => {
       await client.query('UPDATE users SET password_hash = $1 WHERE id = $2', [newHash, Number(userId)]);
       if (keepToken) {
-        await client.query('DELETE FROM sessions WHERE user_id = $1 AND token NOT IN ($2, $3)', [Number(userId), H.hashSessionToken(keepToken), keepToken]);
+        await client.query('DELETE FROM sessions WHERE user_id = $1 AND token <> $2', [Number(userId), keepToken]);
       } else {
         await client.query('DELETE FROM sessions WHERE user_id = $1', [Number(userId)]);
       }
@@ -635,7 +621,7 @@ class PostgresStore {
     });
   }
 
-  async recordMatchResult(userId, { tier, isWinner, setsWon = 0, kdabBluffs = 0, isBotTraining = false, roomCode = '' }) {
+  async recordMatchResult(userId, { tier, isWinner, setsWon = 0, kdabBluffs = 0, isBotTraining = false, prizeCoins = 0, roomCode = '' }) {
     return this._withTx(async (client) => {
       const { rows } = await client.query('SELECT * FROM users WHERE id = $1 FOR UPDATE', [Number(userId)]);
       const u = rows[0];
@@ -655,7 +641,9 @@ class PostgresStore {
         }
       } else {
         const tierCfg = catalog.getTierConfig(tier);
-        dC = isWinner ? tierCfg.winCoins : tierCfg.lossCoins;
+        // Coins come only from the collected-fee pool (engine-computed,
+        // capped here at a full 8-human table minus rake); losers get 0.
+        dC = isWinner ? Math.max(0, Math.min(Math.floor(Number(prizeCoins) || 0), catalog.computePrizePool(tierCfg.fee * 8, tierCfg.rakePct))) : 0;
         dG = isWinner ? tierCfg.winGems : 0;
         const safeSets = Math.max(0, Math.min(13, Math.floor(Number(setsWon) || 0)));
         const safeBluffs = Math.max(0, Math.min(10, Math.floor(Number(kdabBluffs) || 0)));

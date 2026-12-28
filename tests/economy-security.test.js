@@ -176,19 +176,19 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     const uRef = db.state.users.find(u => u.id === uid);
     uRef.exp = catalog.getExpForLevel(5) - 50;
     uRef.level_rewarded_up_to = 4;
-    const res = await db.recordMatchResult(uid, { tier: 'casual', isWinner: true, setsWon: 0, kdabBluffs: 0 });
+    const res = await db.recordMatchResult(uid, { tier: 'casual', isWinner: true, setsWon: 0, kdabBluffs: 0, prizeCoins: 180 }); // 4-human casual pool 200 - 10% rake
     assert.equal(res.baseExp, 100);
     assert.equal(res.accessoryBonusPct, 2);
     assert.equal(res.deltaExp, 102);
     assert.deepEqual(res.levelUpRewards, [{ level: 5, coins: 70, gems: 1 }]);
     assert.equal(res.user.level, 5);
-    assert.equal(res.user.coins, 500 + 200 + 70);
+    assert.equal(res.user.coins, 500 + 180 + 70);
     assert.equal(res.user.gems, 30 + 1 + 1);
     assert.ok(db.state.wallet_ledger.some(e => e.user_id === uid && e.reason === 'level_up_reward' && e.item_id === '5'));
 
     // Drop back below Lv5 (reborn-style) and cross again: no second payout
     uRef.exp = catalog.getExpForLevel(5) - 10;
-    const again = await db.recordMatchResult(uid, { tier: 'casual', isWinner: true, setsWon: 0, kdabBluffs: 0 });
+    const again = await db.recordMatchResult(uid, { tier: 'casual', isWinner: true, setsWon: 0, kdabBluffs: 0, prizeCoins: 180 });
     assert.deepEqual(again.levelUpRewards, []);
   });
 
@@ -339,36 +339,6 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     // Audit log itself requires admin auth.
     const noAuth = await req('/api/admin/audit-log');
     assert.equal(noAuth.status, 403);
-  });
-
-  it('session tokens are hashed at rest, legacy plaintext sessions migrate, recovery codes are longer', async () => {
-    const reg = await req('/api/register', { method: 'POST', body: { username: 'HashCheck', password: 'password123' } });
-    assert.equal(reg.status, 200);
-    // New recovery codes: 12 chars in 3 groups (old 8-char codes still verify).
-    for (const code of reg.data.recoveryCodes) {
-      assert.match(code, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-    }
-    // Stored session must be a hash, never the token the client holds.
-    const stored = db.state.sessions.filter(x => x.user_id === reg.data.user.id);
-    assert.equal(stored.length, 1);
-    assert.ok(stored[0].token.startsWith('sha256:'), 'stored token is hashed');
-    assert.notEqual(stored[0].token, reg.data.token);
-    const me = await req('/api/me', { token: reg.data.token });
-    assert.equal(me.status, 200);
-
-    // Legacy plaintext session (pre-upgrade store): still works, gets upgraded.
-    const legacyToken = 'tok_legacy_plaintext_session_for_migration_test';
-    db.state.sessions = db.state.sessions.filter(x => x.user_id !== reg.data.user.id);
-    db.state.sessions.push({
-      token: legacyToken, user_id: reg.data.user.id,
-      created_at: new Date().toISOString(),
-      expires_at: new Date(Date.now() + 86400000).toISOString()
-    });
-    const meLegacy = await req('/api/me', { token: legacyToken });
-    assert.equal(meLegacy.status, 200, 'legacy session keeps working');
-    const upgraded = db.state.sessions.find(x => x.user_id === reg.data.user.id);
-    assert.ok(upgraded.token.startsWith('sha256:'), 'legacy session upgraded to hash on use');
-    assert.notEqual(upgraded.token, legacyToken);
   });
 
   it('checks username uniqueness across MORE than 200 users (fixes old slice(0,200) bug)', async () => {

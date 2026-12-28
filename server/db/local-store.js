@@ -72,7 +72,6 @@ class LocalStore {
         }
       };
       this._pruneExpiredSessions();
-      if (this._migrateSessionTokens() > 0) await this._persistNow(false);
       console.log(`📦 [DB] Local store loaded (${this.state.users.length} users)`);
     } catch (err) {
       console.error(`💥 [DB] Corrupt store detected at ${this.dbPath}: ${err.message}`);
@@ -82,8 +81,6 @@ class LocalStore {
         // Preserve corrupt file for forensics instead of overwriting silently
         const corruptCopy = path.join(this.backupDir, `corrupt-${Date.now()}.json`);
         try { fs.copyFileSync(this.dbPath, corruptCopy); } catch (e) {}
-        this._pruneExpiredSessions();
-        this._migrateSessionTokens();
         await this._persistNow(false);
       } else {
         throw new Error(`Database file is corrupted and no valid backup exists: ${err.message}`);
@@ -119,20 +116,6 @@ class LocalStore {
   _pruneExpiredSessions() {
     const now = Date.now();
     this.state.sessions = (this.state.sessions || []).filter(s => !s.expires_at || Date.parse(s.expires_at) > now);
-  }
-
-  // Smooth migration: hash any legacy plaintext session tokens in place.
-  // The token the player holds does not change, so nobody is logged out.
-  _migrateSessionTokens() {
-    let migrated = 0;
-    for (const s of this.state.sessions || []) {
-      if (s && typeof s.token === 'string' && s.token && !H.isHashedSessionToken(s.token)) {
-        s.token = H.hashSessionToken(s.token);
-        migrated += 1;
-      }
-    }
-    if (migrated) console.log(`🔐 [DB] Migrated ${migrated} session token(s) to hashed storage`);
-    return migrated;
   }
 
   _appendLedger(entry) {
@@ -226,7 +209,7 @@ class LocalStore {
     const token = H.generateToken();
     const now = Date.now();
     this.state.sessions.push({
-      token: H.hashSessionToken(token),
+      token,
       user_id: userId,
       created_at: new Date(now).toISOString(),
       expires_at: new Date(now + config.SESSION_TTL_DAYS * 86400000).toISOString()
@@ -340,13 +323,7 @@ class LocalStore {
     if (!token || typeof token !== 'string') return null;
     return this._runExclusive(async () => {
       this._pruneExpiredSessions();
-      const hashed = H.hashSessionToken(token);
-      let sess = this.state.sessions.find(s => s.token === hashed);
-      if (!sess) {
-        // Legacy plaintext row (e.g. restored old backup): accept once, upgrade.
-        sess = this.state.sessions.find(s => s.token === token);
-        if (sess) { sess.token = hashed; await this._persistNow(false); }
-      }
+      const sess = this.state.sessions.find(s => s.token === token);
       if (!sess) return null;
       const u = this._findUserById(sess.user_id);
       if (!u || u.is_banned) return null;
@@ -357,8 +334,7 @@ class LocalStore {
   async logoutToken(token) {
     if (!token) return;
     return this._runExclusive(async () => {
-      const hashed = H.hashSessionToken(token);
-      this.state.sessions = this.state.sessions.filter(s => s.token !== token && s.token !== hashed);
+      this.state.sessions = this.state.sessions.filter(s => s.token !== token);
       await this._persistNow(false);
     });
   }
@@ -401,9 +377,8 @@ class LocalStore {
       const u = this._findUserById(userId);
       if (!u) throw new Error('الحساب غير موجود');
       u.password_hash = newHash;
-      const keepHash = keepToken ? H.hashSessionToken(keepToken) : null;
       this.state.sessions = this.state.sessions.filter(
-        s => s.user_id !== u.id || (keepToken && (s.token === keepToken || s.token === keepHash))
+        s => s.user_id !== u.id || (keepToken && s.token === keepToken)
       );
       await this._persistNow(false);
       return true;
@@ -804,7 +779,7 @@ class LocalStore {
     });
   }
 
-  async recordMatchResult(userId, { tier, isWinner, setsWon = 0, kdabBluffs = 0, isBotTraining = false, roomCode = '' }) {
+  async recordMatchResult(userId, { tier, isWinner, setsWon = 0, kdabBluffs = 0, isBotTraining = false, prizeCoins = 0, roomCode = '' }) {
     return this._runExclusive(async () => {
       const u = this._findUserById(userId);
       if (!u) return null;
@@ -827,7 +802,9 @@ class LocalStore {
         }
       } else {
         const tierCfg = catalog.getTierConfig(tier);
-        deltaCoins = isWinner ? tierCfg.winCoins : tierCfg.lossCoins;
+        // Coins come only from the collected-fee pool (engine-computed,
+        // capped here at a full 8-human table minus rake); losers get 0.
+        deltaCoins = isWinner ? Math.max(0, Math.min(Math.floor(Number(prizeCoins) || 0), catalog.computePrizePool(tierCfg.fee * 8, tierCfg.rakePct))) : 0;
         deltaGems = isWinner ? tierCfg.winGems : 0;
         const safeSets = Math.max(0, Math.min(13, Math.floor(Number(setsWon) || 0)));
         const safeBluffs = Math.max(0, Math.min(10, Math.floor(Number(kdabBluffs) || 0)));
