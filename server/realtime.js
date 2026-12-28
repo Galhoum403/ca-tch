@@ -352,6 +352,14 @@ function createRealtime({ io, server, db, engine }) {
       const room = engine.findRoomBySocket(socket);
       const targetCode = room?.code || String(roomCode || '').toUpperCase().trim();
       if (!fId || !targetCode || !engine.rooms.has(targetCode)) return;
+      const targetRoom = engine.rooms.get(targetCode);
+      if (targetRoom.status !== 'lobby') { socket.emit('error_message', 'الجولة بدأت بالفعل، الدعوة متاحة قبل بدء الجولة بس.'); return; }
+      if (targetRoom.players.length >= targetRoom.maxPlayers) { socket.emit('error_message', 'الغرفة ممتلئة!'); return; }
+      const friendsData = await db.getFriendsData(user.id);
+      if (!(friendsData.friends || []).some(f => Number(f.id) === fId)) {
+        socket.emit('error_message', 'تقدر تدعو أصدقاءك بس من قائمة الأصدقاء.');
+        return;
+      }
       emitToUser(fId, 'table_invite_received', {
         roomCode: targetCode,
         tier: engine.rooms.get(targetCode).tier,

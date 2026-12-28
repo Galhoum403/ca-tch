@@ -185,6 +185,7 @@ class GameEngine {
       hatEntaTimer: null,
       liarTimer: null,
       bosBosaTimer: null,
+      jokerTimer: null,
       lastActionTime: 0,
       isAdvancing: false,
       emptyDeckPassCount: 0,
@@ -211,6 +212,7 @@ class GameEngine {
     if (room.hatEntaTimer) { clearTimeout(room.hatEntaTimer); room.hatEntaTimer = null; }
     if (room.liarTimer) { clearTimeout(room.liarTimer); room.liarTimer = null; }
     if (room.bosBosaTimer) { clearTimeout(room.bosBosaTimer); room.bosBosaTimer = null; }
+    if (room.jokerTimer) { clearTimeout(room.jokerTimer); room.jokerTimer = null; }
     for (const t of room.timers) {
       clearTimeout(t);
     }
@@ -733,6 +735,17 @@ class GameEngine {
     });
     this.broadcastRoomState(room);
 
+    if (!holder.isBot) {
+      // Human holder AFK must not freeze the table forever in joker_showdown.
+      if (room.jokerTimer) clearTimeout(room.jokerTimer);
+      room.jokerTimer = setTimeout(() => {
+        room.jokerTimer = null;
+        if (room.status === 'joker_showdown' && room.activeJokerChallenge === active) {
+          this.pushLog(room, `انتهى وقت تخمين الجوكر عند ${holder.name}.`);
+          this.resolveJokerChallenge(room, null);
+        }
+      }, 30000);
+    }
     if (holder.isBot) {
       this.scheduleManaged(room, () => {
         if (room.status !== 'joker_showdown' || room.activeJokerChallenge !== active) return;
@@ -748,6 +761,7 @@ class GameEngine {
 
   resolveJokerChallenge(room, targetPlayerId) {
     if (!room.activeJokerChallenge) return;
+    if (room.jokerTimer) { clearTimeout(room.jokerTimer); room.jokerTimer = null; }
     const { holder, orphanValue, jokerEntry } = room.activeJokerChallenge;
     const actualId = jokerEntry.playerId;
     const lbl = numLabel(orphanValue);
