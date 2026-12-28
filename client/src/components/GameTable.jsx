@@ -614,7 +614,7 @@ export default function GameTable({
             <h3 className="text-base font-black text-amber-300">مواجهة الجوكر!</h3>
             <p className="text-xs text-white">
               {roomState.jokerChallenge.isChallengerMe
-                ? `معاك الكارت اليتيم [${cardNumberLabel(roomState.jokerChallenge.orphanValue)}] — خمّن مين استخدم الجوكر:`
+                ? `معاك الكارت اليتيم [${cardNumberLabel(roomState.jokerChallenge.orphanValue)}] — خمّن مين استخدم الجوكر (معاك 30 ثانية):`
                 : `${roomState.jokerChallenge.challengerName} يخمن الآن صاحب الجوكر...`}
             </p>
             {roomState.jokerChallenge.isChallengerMe && (
@@ -657,12 +657,18 @@ export default function GameTable({
             )}
 
             <div className="space-y-1 text-xs">
-              {roomState.players.slice().sort((a, b) => b.score - a.score).map((p, i) => (
-                <div key={p.id} className={`flex items-center justify-between px-3 py-1.5 rounded-xl border ${p.id === myId ? 'bg-amber-500/20 border-amber-300' : 'bg-black/40 border-white/10'}`}>
-                  <span className="font-black text-white">{['🥇', '🥈', '🥉'][i] || `#${i + 1}`} {p.name}{p.id === myId ? ' (انت)' : ''}</span>
-                  <span className="font-black text-amber-300">{p.score} لِمّة</span>
-                </div>
-              ))}
+              {(() => {
+                const sorted = roomState.players.slice().sort((a, b) => b.score - a.score);
+                return sorted.map((p) => {
+                  const rank = sorted.findIndex(x => x.score === p.score);
+                  return (
+                    <div key={p.id} className={`flex items-center justify-between px-3 py-1.5 rounded-xl border ${p.id === myId ? 'bg-amber-500/20 border-amber-300' : 'bg-black/40 border-white/10'}`}>
+                      <span className="font-black text-white">{['🥇', '🥈', '🥉'][rank] || `#${rank + 1}`} {p.name}{p.id === myId ? ' (انت)' : ''}</span>
+                      <span className="font-black text-amber-300">{p.score} لِمّة{p.score > p.setsCount ? ' (منها +1 كا+تش)' : ''}</span>
+                    </div>
+                  );
+                });
+              })()}
             </div>
 
             <div className="flex gap-2">

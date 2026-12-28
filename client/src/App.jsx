@@ -307,6 +307,10 @@ export default function App() {
     if (currentUser) refreshStreak();
   }, [currentUser?.id, refreshStreak]);
 
+  useEffect(() => {
+    if (roomState?.status === 'lobby' && currentUser) refreshFriends();
+  }, [roomState?.status, roomState?.code, currentUser?.id, refreshFriends]);
+
   function handleAuthenticated(authData) {
     setToken(authData.token);
     setCurrentUser(authData.user);
@@ -505,6 +509,11 @@ export default function App() {
           voiceMuted={voiceMuted}
           onToggleMute={handleToggleMute}
           onPlayCharEmote={() => socketRef.current?.emit('char_voice_emote')}
+          friends={friends}
+          onInviteFriend={(friendId, friendName) => {
+            socketRef.current?.emit('invite_friend_to_room', { friendId, roomCode: roomState.code });
+            notify(`اتبعتت دعوة الطاولة لـ ${friendName}`);
+          }}
         />
         <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} onEditSelf={() => { socketRef.current?.emit('leave_room'); setActiveTab('custom'); }} />
         {toast && <div className="fixed bottom-4 inset-x-4 max-w-sm mx-auto z-[600] bg-amber-400 text-[#1c1002] font-black text-xs text-center py-2.5 px-4 rounded-2xl shadow-2xl">{toast}</div>}

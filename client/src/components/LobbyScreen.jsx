@@ -3,7 +3,8 @@ import AvatarWithFrame from './AvatarWithFrame';
 
 export default function LobbyScreen({
   roomState, myId, catalog, onLeave, onStart, onAddBot, onRemoveBot,
-  onUpdateSettings, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, onToggleMute, onPlayCharEmote
+  onUpdateSettings, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, onToggleMute, onPlayCharEmote,
+  friends = [], onInviteFriend
 }) {
   const isHost = roomState.players[0]?.id === myId;
   const shareUrl = `${window.location.origin}/?room=${roomState.code}`;
@@ -61,6 +62,29 @@ export default function LobbyScreen({
           <button onClick={handleCopyCode} className="btn-emerald px-3.5 py-2.5 rounded-xl text-xs">{copied ? 'اتنسخ ✓' : 'نسخ'}</button>
           <button onClick={handleShare} className="px-3.5 py-2.5 rounded-xl text-xs font-black bg-white/10 border border-white/20 text-white">مشاركة</button>
         </div>
+      </div>
+
+      <div className="glass-card rounded-2xl p-2.5 space-y-1.5">
+        <p className="text-[11px] font-black text-amber-200">دعوة الأصدقاء للطاولة</p>
+        {friends.length ? (
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+            {friends.map(f => {
+              const alreadyIn = roomState.players.some(pl => pl.userId === f.id);
+              return (
+                <button
+                  key={f.id}
+                  disabled={alreadyIn || roomState.players.length >= (roomState.maxPlayers || 8)}
+                  onClick={() => onInviteFriend && onInviteFriend(f.id, f.username)}
+                  className={`shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-black border ${alreadyIn ? 'bg-white/5 border-white/10 text-white/40' : 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'}`}
+                >
+                  {alreadyIn ? `${f.username} ✓ في الطاولة` : `ادعُ ${f.username}${f.isOnline ? ' 🟢' : ''}`}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-[11px] font-bold text-white/60">مفيش أصدقاء لسه — ضيف صحابك من تبويب الأصدقاء أو ابعتلهم كود الدعوة.</p>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto grid grid-cols-2 gap-2.5 content-start">
