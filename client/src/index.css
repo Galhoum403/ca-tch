@@ -105,3 +105,24 @@
 /* Readability floor for tiny labels */
 .text-\[9px\] { font-size: 10px !important; }
 .text-white\/60, .text-white\/70 { color: rgba(255,255,255,0.82) !important; }
+
+/* --- Table fit: safe areas, touch targets, short/narrow screens --- */
+.table-safe {
+  padding-top: max(0.625rem, env(safe-area-inset-top));
+  padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+  padding-left: max(0.625rem, env(safe-area-inset-left));
+  padding-right: max(0.625rem, env(safe-area-inset-right));
+}
+/* Bigger touch targets inside the table (WCAG-ish 40px floor) */
+.table-felt-bg button { min-height: 40px; }
+.table-felt-bg button.hand-card { min-height: 0; }
+button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 2px;
+}
+@media (max-height: 640px) {
+  .table-felt-bg button.hand-card { width: 46px !important; }
+}
+@media (max-width: 340px) {
+  .table-felt-bg button.hand-card { width: 50px !important; }
+}

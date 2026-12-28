@@ -148,14 +148,14 @@ export default function GameTable({
   }
 
   return (
-    <div className="w-full h-[100dvh] max-w-[480px] mx-auto table-felt-bg flex flex-col justify-between p-2.5 select-none relative overflow-hidden">
+    <div className="w-full h-[100dvh] max-w-[480px] mx-auto table-felt-bg table-safe flex flex-col justify-between select-none relative overflow-hidden">
       {/* Top Bar */}
       <div className="flex items-center justify-between gap-2 z-10">
         <div className="flex gap-1.5">
           <button onClick={onLeave} className="btn-ruby px-2.5 py-1 rounded-xl text-[11px]">خروج</button>
           <button onClick={() => setShowLog(true)} className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-black/55 border border-white/20 text-amber-200">السجل</button>
         </div>
-        <div className={`px-3 py-1 rounded-full text-xs font-black border ${isMyTurn ? 'bg-amber-400 text-[#1c1002] border-white animate-pulse' : 'bg-black/55 text-amber-200 border-amber-400/30'}`}>
+        <div role="status" aria-live="polite" className={`px-3 py-1 rounded-full text-xs font-black border ${isMyTurn ? 'bg-amber-400 text-[#1c1002] border-white animate-pulse' : 'bg-black/55 text-amber-200 border-amber-400/30'}`}>
           {isMyTurn ? `دورك • ${turnTimer}ث` : `دور ${roomState.players[roomState.currentIdx]?.name || '...'} • ${turnTimer}ث`}
         </div>
         <div className="flex gap-1.5">
@@ -172,7 +172,7 @@ export default function GameTable({
       </div>
 
       {/* Timer Bar */}
-      <div className="w-full h-1.5 bg-black/40 rounded-full overflow-hidden my-1">
+      <div className="w-full h-1.5 bg-black/40 rounded-full overflow-hidden my-1" role="progressbar" aria-label="وقت الدور المتبقي" aria-valuemin={0} aria-valuemax={turnTimerTotal} aria-valuenow={turnTimer}>
         <div
           className={`h-full transition-all duration-700 ${turnTimer <= 10 ? 'bg-rose-500' : 'bg-amber-400'}`}
           style={{ width: `${Math.min(100, Math.round((turnTimer / Math.max(1, turnTimerTotal)) * 100))}%` }}
@@ -180,7 +180,7 @@ export default function GameTable({
       </div>
 
       {/* Opponents Ring — seated around the table relative to my seat (me at bottom) */}
-      <div className="relative w-full h-[300px] min-[420px]:h-[330px] z-10 shrink-0">
+      <div className="relative w-full flex-1 min-h-[200px] max-h-[340px] z-10">
         <div className="absolute inset-x-6 inset-y-8 rounded-[50%] border-2 border-amber-400/25 bg-black/20 pointer-events-none" />
         {opponents.map((opp, oi) => {
           const total = roomState.players.length;
@@ -194,8 +194,9 @@ export default function GameTable({
             <button
               key={opp.id}
               onClick={() => handleOpponentClick(opp)}
-              style={{ left: `${seatLeft}%`, top: `${seatTop}%`, transform: 'translate(-50%, -50%)' }}
-              className={`absolute z-20 w-[78px] min-[420px]:w-[88px] rounded-2xl p-1.5 flex flex-col items-center gap-0.5 border transition ${
+              style={{ left: `clamp(36px, ${seatLeft}%, calc(100% - 36px))`, top: `clamp(48px, ${seatTop}%, calc(100% - 48px))`, transform: 'translate(-50%, -50%)' }}
+              aria-label={`${opp.name}، ${opp.cardCount} ورقة، ${opp.setsCount} لمة${isTurn ? '، دوره الآن' : ''}${isTargetable ? '، اضغط للاستهداف' : ''}`}
+              className={`absolute z-20 w-[68px] min-[380px]:w-[78px] min-[420px]:w-[88px] rounded-2xl p-1 min-[380px]:p-1.5 flex flex-col items-center gap-0.5 border transition ${
                 isTargetable
                   ? 'bg-amber-500/25 border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.5)] animate-pulse'
                   : isTurn
@@ -234,6 +235,7 @@ export default function GameTable({
       <div className="absolute inset-0 flex items-center justify-center gap-5 z-0 pointer-events-none">
         <button
           disabled={!isMyTurn || myUniqueNumbers.length > 0}
+          aria-label={`الديك، باقي ${roomState.deckCount} كارت${isMyTurn && myUniqueNumbers.length === 0 ? '، اضغط للسحب' : ''}`}
           onClick={() => socket.emit('draw_card')}
           className="pointer-events-auto flex flex-col items-center gap-1 active:scale-95 transition"
         >
@@ -375,11 +377,13 @@ export default function GameTable({
               <button
                 key={card.id}
                 onClick={() => handleSelectCard(card)}
-                className={`relative shrink-0 w-[56px] min-[420px]:w-[62px] sm:w-[68px] aspect-[2/3] rounded-xl overflow-hidden border-2 transition-transform ${
+                aria-pressed={isSel}
+                aria-label={card.type === 'number' ? `كارت رقم ${cardNumberLabel(card.value)}` : (catalog.actionCards[card.type]?.name || card.type)}
+                className={`hand-card relative shrink-0 w-[56px] min-[420px]:w-[62px] sm:w-[68px] aspect-[2/3] rounded-xl overflow-hidden border-2 transition-transform ${
                   isSel ? '-translate-y-3 border-amber-300 shadow-[0_0_18px_rgba(251,191,36,0.9)]' : 'border-white/25'
                 }`}
               >
-                <img src={getCardImage(card)} alt={card.type} className={`w-full h-full object-cover ${card.spent ? 'opacity-50 grayscale' : ''}`} />
+                <img src={getCardImage(card)} alt="" className={`w-full h-full object-cover ${card.spent ? 'opacity-50 grayscale' : ''}`} />
                 {card.spent && <span className="absolute inset-x-0 bottom-0 bg-black/75 text-[9px] font-black text-amber-200 py-0.5">مستعمل — هيترمي في دورك</span>}
               </button>
             );
@@ -703,7 +707,7 @@ export default function GameTable({
                   const rank = sorted.findIndex(x => x.score === p.score);
                   return (
                     <div key={p.id} className={`flex items-center justify-between px-3 py-1.5 rounded-xl border ${p.id === myId ? 'bg-amber-500/20 border-amber-300' : 'bg-black/40 border-white/10'}`}>
-                      <span className="font-black text-white">{['🥇', '🥈', '🥉'][rank] || `#${rank + 1}`} {p.name}{p.id === myId ? ' (انت)' : ''}{(roomState.rematchReadyIds || []).includes(p.id) ? ' ✅ جاهز' : ''}</span>
+                      <span className="font-black text-white">{['🥇', '🥈', '🥉'][rank] || `#${rank + 1}`} {p.name}{p.id === myId ? ' (انت)' : ''}</span>
                       <span className="font-black text-amber-300">{p.score} لِمّة{p.score > p.setsCount ? ' (منها +1 كا+تش)' : ''}</span>
                     </div>
                   );
@@ -711,34 +715,15 @@ export default function GameTable({
               })()}
             </div>
 
-            {(() => {
-              const humans = roomState.players.filter(p => !p.isBot && p.connected);
-              const readyIds = roomState.rematchReadyIds || [];
-              const readyCount = humans.filter(p => readyIds.includes(p.id)).length;
-              const iAmReady = readyIds.includes(myId);
-              const iAmHuman = humans.some(p => p.id === myId);
-              const hasBots = roomState.players.some(p => p.isBot && !p.userId);
-              const fee = catalog.tableTiers?.find(t => t.id === roomState.tier)?.fee || 0;
-              return (
-                <div className="space-y-2">
-                  <p className="text-[11px] font-bold text-white/80">
-                    الريماتش بيبدأ لما كل اللاعبين يوافقوا ({readyCount}/{humans.length} جاهز)
-                    {hasBots || roomState.isBotTraining ? ' — طاولة بوتات: الدخول مجاني.' : ` — هيتخصم ${formatNumber(fee)} عملة من كل لاعب بعد موافقة الكل بس.`}
-                  </p>
-                  <div className="flex gap-2">
-                    {iAmHuman && (
-                      <button
-                        onClick={() => socket.emit(iAmReady ? 'rematch_cancel' : 'rematch', { ready: !iAmReady })}
-                        className={`flex-1 py-2.5 rounded-xl text-xs font-black ${iAmReady ? 'bg-emerald-500 text-black' : 'btn-gold'}`}
-                      >
-                        {iAmReady ? 'جاهز ✅ (اضغط للإلغاء)' : 'جاهز للريماتش'}
-                      </button>
-                    )}
-                    <button onClick={onLeave} className="flex-1 bg-white/15 py-2.5 rounded-xl text-xs font-black text-white">الرئيسية</button>
-                  </div>
-                </div>
-              );
-            })()}
+            <div className="flex gap-2">
+              {roomState.players[0]?.id === myId && (
+                <button onClick={() => socket.emit('rematch')} className="flex-1 btn-gold py-2.5 rounded-xl text-xs font-black">
+                  ريماتش جديد
+                </button>
+              )}
+              <button onClick={onLeave} className="flex-1 bg-white/15 py-2.5 rounded-xl text-xs font-black text-white">الرئيسية</button>
+            </div>
+            {roomState.players[0]?.id !== myId && <p className="text-[11px] font-bold text-white/70">المضيف هو اللي يقدر يبدأ ريماتش.</p>}
           </div>
         </div>
       )}
@@ -748,7 +733,7 @@ export default function GameTable({
         <div className="fixed inset-y-0 left-0 w-72 max-w-[85vw] z-50 bg-[#120424]/95 border-r border-amber-400/40 p-3 flex flex-col gap-2">
           <div className="flex items-center justify-between border-b border-white/10 pb-2">
             <h3 className="text-sm font-black text-amber-300">سجل الأحداث</h3>
-            <button onClick={() => setShowLog(false)} className="w-8 h-8 rounded-full bg-rose-600 text-white font-black">✕</button>
+            <button onClick={() => setShowLog(false)} aria-label="قفل السجل" className="w-10 h-10 rounded-full bg-rose-600 text-white font-black">✕</button>
           </div>
           <div className="flex-1 overflow-y-auto space-y-1.5 text-xs">
             {!(roomState.logs || []).length && <p className="text-white/60 text-center py-6">لسه مفيش أحداث.</p>}
