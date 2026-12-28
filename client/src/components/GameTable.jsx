@@ -25,7 +25,12 @@ export default function GameTable({
   const me = roomState.players.find(p => p.id === myId);
   const myHand = useMemo(() => handSorted ? sortHandCards(me?.hand || []) : (me?.hand || []), [me?.hand, handSorted]);
   const selectedCard = myHand.find(c => c.id === selectedCardId) || null;
-  const opponents = roomState.players.filter(p => p.id !== myId);
+  const myIdx = roomState.players.findIndex(p => p.id === myId);
+  const opponents = roomState.players
+    .map((p, i) => ({ p, step: (i - myIdx + roomState.players.length) % roomState.players.length }))
+    .filter(x => x.step !== 0)
+    .sort((a, b) => a.step - b.step)
+    .map(x => x.p);
   const isMyTurn = roomState.isMyTurn;
   const myCardBack = currentUser?.active_card_back || me?.activeCardBack || 'classic';
   const ownedPacks = currentUser?.unlocked_packs || ['free'];
@@ -155,16 +160,23 @@ export default function GameTable({
         />
       </div>
 
-      {/* Opponents Ring */}
-      <div className="grid grid-cols-3 gap-1.5 py-1 z-10">
-        {opponents.map(opp => {
+      {/* Opponents Ring — seated around the table relative to my seat (me at bottom) */}
+      <div className="relative w-full h-[300px] min-[420px]:h-[330px] z-10 shrink-0">
+        <div className="absolute inset-x-6 inset-y-8 rounded-[50%] border-2 border-amber-400/25 bg-black/20 pointer-events-none" />
+        {opponents.map((opp, oi) => {
+          const total = roomState.players.length;
+          const step = oi + 1;
+          const angle = (90 + (step * 360) / total) * (Math.PI / 180);
+          const seatLeft = 50 + 42 * Math.cos(angle);
+          const seatTop = 50 + 40 * Math.sin(angle);
           const isTurn = roomState.players[roomState.currentIdx]?.id === opp.id;
           const bubble = speechBubbles[opp.id];
           return (
             <button
               key={opp.id}
               onClick={() => handleOpponentClick(opp)}
-              className={`relative rounded-2xl p-1.5 flex flex-col items-center gap-0.5 border transition ${
+              style={{ left: `${seatLeft}%`, top: `${seatTop}%`, transform: 'translate(-50%, -50%)' }}
+              className={`absolute w-[78px] min-[420px]:w-[88px] rounded-2xl p-1.5 flex flex-col items-center gap-0.5 border transition ${
                 isTargetable
                   ? 'bg-amber-500/25 border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.5)] animate-pulse'
                   : isTurn
@@ -182,7 +194,7 @@ export default function GameTable({
                 name={opp.name}
                 frameId={opp.activeFrame || 'none'}
                 frames={catalog.frames}
-                size={42}
+                size={38}
                 showCrest={true}
                 levelBadge={opp.level || 1}
               />
@@ -196,10 +208,9 @@ export default function GameTable({
             </button>
           );
         })}
-      </div>
 
       {/* Table Center: Real Card Back Deck + Last Played Card */}
-      <div className="flex items-center justify-center gap-6 my-auto py-2 relative z-10">
+      <div className="absolute inset-0 flex items-center justify-center gap-5 z-0">
         <button
           disabled={!isMyTurn}
           onClick={() => socket.emit('draw_card')}
@@ -234,6 +245,7 @@ export default function GameTable({
             </div>
           </div>
         )}
+      </div>
       </div>
 
       {/* Helper Prompt */}
