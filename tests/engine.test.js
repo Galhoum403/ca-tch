@@ -207,4 +207,32 @@ describe('Game Engine Correctness & Anti-Exploit Tests', () => {
     engine.clearRoomTimers(room);
     fs.rmSync(tmp, { recursive: true, force: true });
   });
+
+  it('mana3a immunity lasts a full round and kefaya targets stack', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'catch-immune-'));
+    const db = createDatabase({ forceLocal: true, dataDir: tmp });
+    await db.init();
+    const { engine } = makeTestEngine(db);
+    const room = engine.createRoom({ hostSocketId: 's0', guestName: 'P0', isBotTraining: true });
+    engine.addBotToRoom(room); engine.addBotToRoom(room); engine.addBotToRoom(room);
+    room.status = 'playing'; room.currentIdx = 1;
+    room.deck = Array.from({length: 20}, (_, i) => ({ id: 'd'+i, type: 'number', value: i % 11 }));
+    room.players.forEach((pl, i) => { pl.hand = [{ id: 'x'+i, type: 'number', value: i }]; });
+    const p0 = room.players[0];
+    p0.hand = [{ id: 'mn1', type: 'mana3a' }, { id: 'n1', type: 'number', value: 1 }];
+    const res = engine.handlePlayAction(room, p0, p0.hand[0], {});
+    assert.equal(res.ok, true);
+    assert.equal(p0.immune, true);
+    // Advance through a full round (4 turns): still immune until the round completes
+    for (let i = 0; i < 3; i++) { engine.advanceTurn(room); assert.equal(p0.immune, true, 'immune during round step '+i); }
+    engine.advanceTurn(room);
+    assert.equal(p0.immune, false, 'immunity expires after a full round');
+    // Kefaya: second target does not cancel the first
+    room.kefayaTargets.add(1);
+    room.kefayaTargets.add(2);
+    assert.equal(room.kefayaTargets.has(1), true);
+    assert.equal(room.kefayaTargets.has(2), true);
+    engine.clearRoomTimers(room);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
 });

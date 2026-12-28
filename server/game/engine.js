@@ -134,6 +134,7 @@ class GameEngine {
       hand: [],
       sets: [],
       immune: false,
+      immuneTurnsLeft: 0,
       skipNext: false,
       extraTurns: 0,
       successCount: 0,
@@ -187,7 +188,7 @@ class GameEngine {
       lastActionTime: 0,
       isAdvancing: false,
       emptyDeckPassCount: 0,
-      kefayaTarget: null,
+      kefayaTargets: new Set(),
       jokerUsers: [],
       pendingJokerChallenges: [],
       activeJokerChallenge: null,
@@ -263,6 +264,7 @@ class GameEngine {
       hand: [],
       sets: [],
       immune: false,
+      immuneTurnsLeft: 0,
       skipNext: false,
       extraTurns: 0,
       successCount: 0,
@@ -445,7 +447,7 @@ class GameEngine {
     room.currentIdx = 0;
     room.direction = 1;
     room.emptyDeckPassCount = 0;
-    room.kefayaTarget = null;
+    room.kefayaTargets = new Set();
     room.jokerUsers = [];
     room.pendingJokerChallenges = [];
     room.activeJokerChallenge = null;
@@ -459,6 +461,7 @@ class GameEngine {
       p.hand = room.deck.splice(0, 5);
       p.sets = [];
       p.immune = false;
+      p.immuneTurnsLeft = 0;
       p.skipNext = false;
       p.extraTurns = 0;
       p.successCount = 0;
@@ -593,11 +596,17 @@ class GameEngine {
       if (room.turnTimerInterval) { clearInterval(room.turnTimerInterval); room.turnTimerInterval = null; }
       if (room.actionTimeout) { clearTimeout(room.actionTimeout); room.actionTimeout = null; }
 
+      for (const pl of room.players) {
+        if (pl.immune && pl.immuneTurnsLeft > 0) {
+          pl.immuneTurnsLeft -= 1;
+          if (pl.immuneTurnsLeft <= 0) pl.immune = false;
+        }
+      }
       const curP = room.players[room.currentIdx];
       if (curP && curP.extraTurns > 0) {
         curP.extraTurns -= 1;
         curP.successCount = 0;
-        if (room.kefayaTarget === room.currentIdx) room.kefayaTarget = null;
+        room.kefayaTargets.delete(room.currentIdx);
         this.pushLog(room, `دور إضافي لـ ${curP.name} (العب تاني)!`);
         if (this.checkGameOver(room)) { this.broadcastRoomState(room); return; }
         this.broadcastRoomState(room);
@@ -624,9 +633,8 @@ class GameEngine {
 
       room.currentIdx = nextIdx;
       const nextP = room.players[nextIdx];
-      nextP.immune = false;
       nextP.successCount = 0;
-      if (room.kefayaTarget === nextIdx) room.kefayaTarget = null;
+      room.kefayaTargets.delete(nextIdx);
 
       if (nextP.mustDiscardKdab) {
         const kIdx = nextP.hand.findIndex(c => c.type === 'kdab');
@@ -1066,9 +1074,9 @@ class GameEngine {
     this.updateBotMemoryOnSuccess(room, askerIdx, targetIdx, requestedNumber);
     this.applySetCheck(room, asker);
 
-    if (room.kefayaTarget === askerIdx && asker.successCount >= 1) {
+    if (room.kefayaTargets.has(askerIdx) && asker.successCount >= 1) {
       this.pushLog(room, `كفاية عليك! انتهى دور ${asker.name}.`);
-      room.kefayaTarget = null;
+      room.kefayaTargets.delete(askerIdx);
       this.advanceTurn(room);
       return;
     }
@@ -1091,8 +1099,6 @@ class GameEngine {
     const [card] = target.hand.splice(hIdx, 1);
     room.discardPile.push(card);
     room.lastPlayedCard = card;
-    room.kefayaTarget = null;
-
     const cIdx = asker.hand.findIndex(c => c.type === 'number' && c.value === requestedNumber);
     const gotCard = cIdx !== -1;
     if (gotCard) {
@@ -1336,6 +1342,7 @@ class GameEngine {
       }
       case 'mana3a': {
         player.immune = true;
+        player.immuneTurnsLeft = room.players.length;
         this.broadcastActionAnnouncement(room, {
           cardType: 'mana3a', title: 'مناعة!', actorName: player.name, actorAvatar: player.avatar,
           desc: `${player.name} محمي لدور كامل (إلا المغناطيس)!`, sound: 'impact', duration: 2200
@@ -1380,7 +1387,7 @@ class GameEngine {
         const target = room.players[tIdx];
         if (target.immune) this.pushLog(room, `${target.name} محمي بالمناعة!`);
         else {
-          room.kefayaTarget = tIdx;
+          room.kefayaTargets.add(tIdx);
           if (tIdx === room.currentIdx && target.successCount > 0) {
             this.pushLog(room, `كفاية عليك! انتهى دور ${target.name} فوراً.`);
             this.advanceTurn(room);
