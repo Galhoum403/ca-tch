@@ -109,12 +109,16 @@ function createServerApp({ db }) {
   const adminLimiter = createRateLimiter({ max: 40, windowMs: 15 * 60 * 1000 });
 
   // Health & Config
-  app.get('/health', (req, res) => res.status(200).json({
-    ok: true,
-    db: db?.adapterName || 'unknown',
-    adminConfigured: Boolean(config.HAS_ADMIN_KEY),
-    adminPathConfigured: Boolean(config.ADMIN_PATH)
-  }));
+  app.get('/health', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({
+      ok: true,
+      commit: process.env.RAILWAY_GIT_COMMIT_SHA || process.env.GIT_COMMIT_SHA || process.env.COMMIT_SHA || 'unknown',
+      db: db?.adapterName || 'unknown',
+      adminConfigured: Boolean(config.HAS_ADMIN_KEY),
+      adminPathConfigured: Boolean(config.ADMIN_PATH)
+    });
+  });
   app.get('/api/catalog', async (req, res) => {
     try {
       const wheelSlices = await db.getWheelSlices();
@@ -436,8 +440,12 @@ function createServerApp({ db }) {
     setHeaders(res, filePath) {
       if (filePath.endsWith('.html') || filePath.endsWith('sw.js')) {
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-      } else if (/\/assets\/.+-[a-f0-9_-]{6,}\.(js|css)$/i.test(filePath.replace(/\\/g, '/'))) {
+      } else if (/\/assets\//.test(filePath.replace(/\\/g, '/'))) {
+        // Vite emits content-hashed bundles under /assets/: cache forever.
+        // index.html (no-store above) always points at the current hash.
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else if (/\.(js|css|png|jpg|jpeg|webp|svg|ico|woff2?)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=86400');
       }
     }
   }));
