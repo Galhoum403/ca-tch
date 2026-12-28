@@ -841,14 +841,26 @@ export default function App() {
         <div className="fixed inset-0 z-[480] bg-black/85 flex items-center justify-center p-4" onClick={() => setShowWheel(false)}>
           <div className="glass-card border-2 border-amber-400 rounded-3xl p-5 w-full max-w-xs text-center space-y-3" onClick={e => e.stopPropagation()}>
             <h3 className="text-base font-black text-amber-300">عجلة الحظ اليومية</h3>
-            <div
-              className="w-44 h-44 mx-auto rounded-full border-4 border-amber-300 shadow-2xl transition-transform duration-[3000ms] ease-out flex items-center justify-center"
-              style={{
-                transform: `rotate(${wheelAngle}deg)`,
-                background: 'conic-gradient(#f59e0b 0 45deg,#10b981 45deg 90deg,#0284c7 90deg 135deg,#8b5cf6 135deg 180deg,#ec4899 180deg 225deg,#ea580c 225deg 270deg,#475569 270deg 315deg,#eab308 315deg 360deg)'
-              }}
-            >
-              <div className="w-12 h-12 rounded-full bg-[#1a092a] border-2 border-amber-300 flex items-center justify-center text-xs font-black">CATCH</div>
+            <div className="relative w-44 h-44 mx-auto">
+              <div className="absolute left-1/2 -translate-x-1/2 -top-1.5 z-10 w-0 h-0 border-l-[10px] border-r-[10px] border-t-[16px] border-l-transparent border-r-transparent border-t-amber-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]" />
+              <div
+                className="w-44 h-44 rounded-full border-4 border-amber-300 shadow-2xl transition-transform duration-[3000ms] ease-out relative"
+                style={{
+                  transform: `rotate(${wheelAngle}deg)`,
+                  background: `conic-gradient(${(catalog.wheelSlices || []).map((sl, i) => `${sl.color} ${i * 45}deg ${(i + 1) * 45}deg`).join(',')})`
+                }}
+              >
+                {(catalog.wheelSlices || []).map((sl, i) => (
+                  <span
+                    key={sl.id}
+                    className="absolute left-1/2 top-1/2 text-[10px] font-black text-white bg-black/40 rounded-full px-1.5 py-0.5 whitespace-nowrap"
+                    style={{ transform: `translate(-50%,-50%) rotate(${i * 45 + 22.5}deg) translateY(-64px) rotate(${-(i * 45 + 22.5)}deg)`, textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}
+                  >
+                    {sl.label}
+                  </span>
+                ))}
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-[#1a092a] border-2 border-amber-300 flex items-center justify-center text-xs font-black">CATCH</div>
+              </div>
             </div>
             {wheelReward && <p className="text-sm font-black text-emerald-300">ربحت: {wheelReward.label}!</p>}
             <button disabled={wheelBusy || currentUser?.has_spun_today} onClick={handleSpinWheel} className={`w-full py-2.5 rounded-xl text-xs font-black ${wheelBusy || currentUser?.has_spun_today ? 'bg-white/10 text-white/40' : 'btn-gold'}`}>

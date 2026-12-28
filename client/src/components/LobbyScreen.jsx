@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import AvatarWithFrame from './AvatarWithFrame';
 
 export default function LobbyScreen({
@@ -8,14 +8,30 @@ export default function LobbyScreen({
   const isHost = roomState.players[0]?.id === myId;
   const shareUrl = `${window.location.origin}/?room=${roomState.code}`;
 
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopyCode() {
+    try {
+      await navigator.clipboard.writeText(roomState.code);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = roomState.code;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
   function handleShare() {
     const text = `تعال العب معايا كاتش أونلاين على طاولة [${roomState.code}]!\n${shareUrl}`;
     if (navigator.share) {
       navigator.share({ title: 'CATCH VIP', text, url: shareUrl }).catch(() => {});
       return;
     }
-    navigator.clipboard?.writeText(shareUrl).catch(() => {});
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+    handleCopyCode();
   }
 
   return (
@@ -39,10 +55,11 @@ export default function LobbyScreen({
       <div className="glass-card rounded-2xl p-3 text-center space-y-2">
         <p className="text-xs text-amber-100/80 font-bold">كود الدعوة لصحابك</p>
         <div className="flex items-center justify-center gap-2">
-          <span className="text-3xl font-black tracking-[0.25em] text-amber-300 bg-black/60 px-5 py-1.5 rounded-2xl border border-amber-400/50" dir="ltr">
+          <button onClick={handleCopyCode} title="اضغط لنسخ الكود" className="text-3xl font-black tracking-[0.25em] text-amber-300 bg-black/60 px-5 py-1.5 rounded-2xl border border-amber-400/50" dir="ltr">
             {roomState.code}
-          </span>
-          <button onClick={handleShare} className="btn-emerald px-3.5 py-2.5 rounded-xl text-xs">مشاركة</button>
+          </button>
+          <button onClick={handleCopyCode} className="btn-emerald px-3.5 py-2.5 rounded-xl text-xs">{copied ? 'اتنسخ ✓' : 'نسخ'}</button>
+          <button onClick={handleShare} className="px-3.5 py-2.5 rounded-xl text-xs font-black bg-white/10 border border-white/20 text-white">مشاركة</button>
         </div>
       </div>
 
