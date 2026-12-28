@@ -1,0 +1,19 @@
+# Railway service config (config-as-code).
+# Docs: https://docs.railway.com/reference/config-as-code
+# NOTE: the "Wait for CI" deploy gate is NOT settable from this file;
+# enable it once in Railway: service -> Settings -> Deploy -> Wait for CI.
+# See docs/DEPLOYMENT.md.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+# New deployments must answer /health before receiving traffic.
+healthcheckPath = "/health"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
+# Single replica: game rooms and the local JSON store live in one process.
+# Do not raise this before the database/session layer is shared.
+numReplicas = 1
