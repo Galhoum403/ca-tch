@@ -17,6 +17,8 @@ export default function SettingsModal({
   const [busy, setBusy] = useState(false);
   const [codesCopied, setCodesCopied] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [confirmRename, setConfirmRename] = useState(false);
+  const [confirmRegen, setConfirmRegen] = useState(false);
 
   if (!isOpen) return null;
 
@@ -128,7 +130,14 @@ export default function SettingsModal({
                       placeholder="الاسم الجديد (3-20 حرف)"
                       className="w-full bg-black/60 border border-white/20 rounded-lg px-2.5 py-1.5 text-xs text-white"
                     />
-                    <button disabled={busy} onClick={handleRename} className="w-full btn-blue py-1.5 rounded-lg text-xs font-black">تغيير الاسم الآن</button>
+                    {confirmRename ? (
+                      <div className="flex gap-2">
+                        <button disabled={busy} onClick={() => { setConfirmRename(false); handleRename(); }} className="flex-1 btn-blue py-1.5 rounded-lg text-xs font-black">أيوه، استهلك كارت وغيّر الاسم</button>
+                        <button onClick={() => setConfirmRename(false)} className="px-3 bg-white/15 border border-white/25 py-1.5 rounded-lg text-xs font-black text-white">إلغاء</button>
+                      </div>
+                    ) : (
+                      <button disabled={busy || newName.trim().length < 3} onClick={() => setConfirmRename(true)} className="w-full btn-blue py-1.5 rounded-lg text-xs font-black">تغيير الاسم الآن (بيستهلك كارت واحد)</button>
+                    )}
                   </>
                 ) : (
                   <button onClick={() => { onClose(); onOpenShopSpecial(); }} className="w-full btn-gold py-1.5 rounded-lg text-xs font-black">
@@ -155,9 +164,16 @@ export default function SettingsModal({
                 </div>
                 <input type="password" value={regenPwd} onChange={e => setRegenPwd(e.target.value)} placeholder="اكتب كلمة مرورك لتوليد أكواد جديدة" className="w-full bg-black/60 border border-white/20 rounded-lg px-2.5 py-1.5 text-xs text-white" />
                 <p className="text-[10px] font-bold text-rose-300">تحذير: توليد أكواد جديدة بيلغي كل الأكواد القديمة فوراً.</p>
-                <button disabled={busy || !regenPwd} onClick={handleRegenCodes} className="w-full py-1.5 rounded-lg text-xs font-black bg-emerald-700/70 text-white border border-emerald-400/40">
-                  توليد 8 أكواد جديدة
-                </button>
+                {confirmRegen ? (
+                  <div className="flex gap-2">
+                    <button disabled={busy} onClick={() => { setConfirmRegen(false); handleRegenCodes(); }} className="flex-1 py-1.5 rounded-lg text-xs font-black bg-rose-700 text-white border border-rose-400/50">أيوه، ألغي القديمة وولّد جديدة</button>
+                    <button onClick={() => setConfirmRegen(false)} className="px-3 bg-white/15 border border-white/25 py-1.5 rounded-lg text-xs font-black text-white">إلغاء</button>
+                  </div>
+                ) : (
+                  <button disabled={busy || !regenPwd} onClick={() => setConfirmRegen(true)} className="w-full py-1.5 rounded-lg text-xs font-black bg-emerald-700/70 text-white border border-emerald-400/40">
+                    توليد 8 أكواد جديدة
+                  </button>
+                )}
                 {newCodes && (
                   <>
                     <div className="grid grid-cols-2 gap-1 bg-black/60 p-2 rounded-lg font-mono text-[10px] text-amber-300 text-center" dir="ltr">

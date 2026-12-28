@@ -21,6 +21,8 @@ export default function GameTable({
   const [modalTarget, setModalTarget] = useState(null);
   const [modalTarget2, setModalTarget2] = useState(null);
   const [copiedAction, setCopiedAction] = useState(null);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [confirmRematch, setConfirmRematch] = useState(false);
 
   const me = roomState.players.find(p => p.id === myId);
   const myHand = useMemo(() => handSorted ? sortHandCards(me?.hand || []) : (me?.hand || []), [me?.hand, handSorted]);
@@ -34,6 +36,10 @@ export default function GameTable({
   const isMyTurn = roomState.isMyTurn;
   const myCardBack = currentUser?.active_card_back || me?.activeCardBack || 'classic';
   const ownedPacks = currentUser?.unlocked_packs || ['free'];
+  const rematchFee = (roomState.isBotTraining || roomState.players.some(p => p.isBot && !p.userId))
+    ? 0
+    : (catalog.tableTiers?.find(t => t.id === roomState.tier)?.fee || 0);
+  const inActivePlay = ['playing', 'joker_showdown', 'tiebreaker'].includes(roomState.status);
 
   const isTargetable = Boolean(selectedCard && (
     (isMyTurn && selectedCard.type === 'number') ||
@@ -152,7 +158,7 @@ export default function GameTable({
       {/* Top Bar */}
       <div className="flex items-center justify-between gap-2 z-10">
         <div className="flex gap-1.5">
-          <button onClick={onLeave} className="btn-ruby px-2.5 py-1 rounded-xl text-[11px]">خروج</button>
+          <button onClick={() => (inActivePlay ? setConfirmLeave(true) : onLeave())} className="btn-ruby px-2.5 py-1 rounded-xl text-[11px]">خروج</button>
           <button onClick={() => setShowLog(true)} className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-black/55 border border-white/20 text-amber-200">السجل</button>
         </div>
         <div role="status" aria-live="polite" className={`px-3 py-1 rounded-full text-xs font-black border ${isMyTurn ? 'bg-amber-400 text-[#1c1002] border-white animate-pulse' : 'bg-black/55 text-amber-200 border-amber-400/30'}`}>
@@ -716,14 +722,41 @@ export default function GameTable({
             </div>
 
             <div className="flex gap-2">
-              {roomState.players[0]?.id === myId && (
-                <button onClick={() => socket.emit('rematch')} className="flex-1 btn-gold py-2.5 rounded-xl text-xs font-black">
-                  ريماتش جديد
+              {roomState.players[0]?.id === myId && !confirmRematch && (
+                <button onClick={() => setConfirmRematch(true)} className="flex-1 btn-gold py-2.5 rounded-xl text-xs font-black">
+                  ريماتش جديد{rematchFee > 0 ? ` (${formatNumber(rematchFee)} عملة)` : ' (مجاني)'}
                 </button>
               )}
               <button onClick={onLeave} className="flex-1 bg-white/15 py-2.5 rounded-xl text-xs font-black text-white">الرئيسية</button>
             </div>
+            {confirmRematch && roomState.players[0]?.id === myId && (
+              <div className="bg-black/50 rounded-2xl p-3 border border-amber-400/40 space-y-2">
+                <p className="text-xs font-black text-amber-200">
+                  {rematchFee > 0
+                    ? `الريماتش هيخصم رسم دخول ${formatNumber(rematchFee)} عملة من كل لاعب بشري على الطاولة. متأكد؟`
+                    : 'الريماتش ده مجاني (طاولة بوتات/تدريب). تبدأ؟'}
+                </p>
+                <div className="flex gap-2">
+                  <button onClick={() => { setConfirmRematch(false); socket.emit('rematch'); }} className="flex-1 btn-gold py-2 rounded-xl text-xs font-black">أيوه، ابدأ الريماتش</button>
+                  <button onClick={() => setConfirmRematch(false)} className="flex-1 bg-white/15 py-2 rounded-xl text-xs font-black text-white">إلغاء</button>
+                </div>
+              </div>
+            )}
             {roomState.players[0]?.id !== myId && <p className="text-[11px] font-bold text-white/70">المضيف هو اللي يقدر يبدأ ريماتش.</p>}
+          </div>
+        </div>
+      )}
+
+      {/* Leave confirmation during active play */}
+      {confirmLeave && (
+        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" role="alertdialog" aria-label="تأكيد الخروج من الجولة">
+          <div className="glass-card border-2 border-rose-400 rounded-3xl p-5 w-full max-w-xs text-center space-y-3">
+            <h3 className="text-base font-black text-rose-300">تخرج من الجولة؟</h3>
+            <p className="text-xs text-white/85">الجولة شغالة دلوقتي، وخروجك هيسيب مكانك فيها ومش هتقدر ترجع لنفس الجولة.</p>
+            <div className="flex gap-2">
+              <button onClick={() => { setConfirmLeave(false); onLeave(); }} className="flex-1 btn-ruby py-2.5 rounded-xl text-xs">أيوه، اخرج</button>
+              <button onClick={() => setConfirmLeave(false)} className="flex-1 btn-emerald py-2.5 rounded-xl text-xs">كمّل لعب</button>
+            </div>
           </div>
         </div>
       )}
