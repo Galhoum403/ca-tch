@@ -15,6 +15,7 @@ export default function SettingsModal({
   const [regenPwd, setRegenPwd] = useState('');
   const [newCodes, setNewCodes] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [codesCopied, setCodesCopied] = useState(false);
 
   if (!isOpen) return null;
 
@@ -152,13 +153,19 @@ export default function SettingsModal({
                   <span className="text-white/80">المتبقي: {currentUser.recovery_codes_remaining || 0}</span>
                 </div>
                 <input type="password" value={regenPwd} onChange={e => setRegenPwd(e.target.value)} placeholder="اكتب كلمة مرورك لتوليد أكواد جديدة" className="w-full bg-black/60 border border-white/20 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                <p className="text-[10px] font-bold text-rose-300">تحذير: توليد أكواد جديدة بيلغي كل الأكواد القديمة فوراً.</p>
                 <button disabled={busy || !regenPwd} onClick={handleRegenCodes} className="w-full py-1.5 rounded-lg text-xs font-black bg-emerald-700/70 text-white border border-emerald-400/40">
                   توليد 8 أكواد جديدة
                 </button>
                 {newCodes && (
-                  <div className="grid grid-cols-2 gap-1 bg-black/60 p-2 rounded-lg font-mono text-[10px] text-amber-300 text-center" dir="ltr">
-                    {newCodes.map(c => <span key={c} className="bg-white/10 rounded py-0.5">{c}</span>)}
-                  </div>
+                  <>
+                    <div className="grid grid-cols-2 gap-1 bg-black/60 p-2 rounded-lg font-mono text-[10px] text-amber-300 text-center" dir="ltr">
+                      {newCodes.map(c => <span key={c} className="bg-white/10 rounded py-0.5">{c}</span>)}
+                    </div>
+                    <button onClick={async () => { try { await navigator.clipboard.writeText(newCodes.join('\n')); } catch { const ta=document.createElement('textarea'); ta.value=newCodes.join('\n'); document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } setCodesCopied(true); setTimeout(() => setCodesCopied(false), 2000); }} className="w-full py-1.5 rounded-lg text-xs font-black bg-white/15 text-white border border-white/20">
+                      {codesCopied ? 'اتنسخ ✓' : 'نسخ الأكواد الجديدة'}
+                    </button>
+                  </>
                 )}
               </div>
 

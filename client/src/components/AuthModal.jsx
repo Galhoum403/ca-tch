@@ -10,6 +10,7 @@ export default function AuthModal({ isOpen, onClose, onAuthenticated, onGuestPla
   const [error, setError] = useState('');
   const [savedCodes, setSavedCodes] = useState(null);
   const [pendingAuth, setPendingAuth] = useState(null);
+  const [codesCopied, setCodesCopied] = useState(false);
 
   useEffect(() => {
     setError('');
@@ -71,10 +72,10 @@ export default function AuthModal({ isOpen, onClose, onAuthenticated, onGuestPla
             ))}
           </div>
           <button
-            onClick={() => navigator.clipboard?.writeText(savedCodes.join('\n')).catch(() => {})}
+            onClick={async () => { try { await navigator.clipboard.writeText(savedCodes.join('\n')); } catch { const ta=document.createElement('textarea'); ta.value=savedCodes.join('\n'); document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } setCodesCopied(true); setTimeout(() => setCodesCopied(false), 2000); }}
             className="w-full py-2 rounded-xl text-xs font-black bg-white/15 hover:bg-white/25 border border-white/20 text-white"
           >
-            نسخ جميع الأكواد
+            {codesCopied ? 'اتنسخ ✓' : 'نسخ جميع الأكواد'}
           </button>
           <button
             onClick={() => { const auth = pendingAuth; setSavedCodes(null); setPendingAuth(null); onAuthenticated(auth); }}
