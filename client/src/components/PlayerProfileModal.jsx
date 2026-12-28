@@ -44,6 +44,15 @@ export default function PlayerProfileModal({ player, currentUser, catalog, onClo
   const match = avatarSrc.match(/avatars\/([a-z0-9_]+)\.png/i);
   const charId = (match && catalog.accessories?.[match[1]]) ? match[1] : 'saeedi';
   const accessories = catalog.accessories?.[charId] || [];
+  const accessoryBonusPct = accessories
+    .filter(acc => levelInfo.level >= acc.level)
+    .reduce((sum, acc) => sum + (catalog.accessoryTiers?.[acc.level]?.expBonusPct || 0), 0);
+  const nextRewardCfg = catalog.levelUpReward;
+  const nextLevelReward = nextRewardCfg ? {
+    level: levelInfo.level + 1,
+    coins: Math.min(nextRewardCfg.maxCoins, nextRewardCfg.baseCoins + nextRewardCfg.coinsPerLevel * (levelInfo.level - 1)),
+    gems: Math.min(nextRewardCfg.maxGems, nextRewardCfg.baseGems + Math.floor((levelInfo.level - 1) / nextRewardCfg.gemsEveryLevels))
+  } : null;
 
   const setsCount = typeof player.setsCount === 'number'
     ? player.setsCount
@@ -74,6 +83,7 @@ export default function PlayerProfileModal({ player, currentUser, catalog, onClo
         >
           {tier.label} Lv{acc.level}
         </span>
+        <span className="text-[10px] font-black text-emerald-300 mt-0.5">+{tier.expBonusPct || 0}% EXP</span>
       </div>
     );
   };
@@ -108,6 +118,10 @@ export default function PlayerProfileModal({ player, currentUser, catalog, onClo
           </div>
           <p className="text-[11px] font-bold text-emerald-300">
             باقي {formatNumber(levelInfo.expRemaining)} EXP للوصول إلى ليفل {levelInfo.level + 1}
+          </p>
+          <p className="text-[11px] font-bold text-amber-200">
+            كمالياتك: +{accessoryBonusPct}% EXP من الجولات
+            {nextLevelReward ? ` • مكافأة ليفل ${nextLevelReward.level}: ${formatNumber(nextLevelReward.coins)} عملة + ${nextLevelReward.gems} جوهرة` : ''}
           </p>
         </div>
 

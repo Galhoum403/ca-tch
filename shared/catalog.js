@@ -97,12 +97,31 @@ const AVATARS = [
 
 const DEFAULT_UNLOCKED_AVATARS = AVATARS.filter(a => a.free).map(a => a.id);
 
+// --- LEVEL-UP REWARDS (once per level, server ledger; deliberately modest) ---
+// Level 2: 40 coins + 1 gem, +10 coins per level up to 500, +1 gem every 15 levels up to 5.
+// Existing/owner accounts are baselined at their current level, so no retroactive payout.
+const LEVEL_UP_REWARD = {
+  baseCoins: 40, coinsPerLevel: 10, maxCoins: 500,
+  baseGems: 1, gemsEveryLevels: 15, maxGems: 5
+};
+
+function getLevelUpReward(level) {
+  const l = Math.floor(Number(level) || 0);
+  if (l < 2) return { level: l, coins: 0, gems: 0 };
+  return {
+    level: l,
+    coins: Math.min(LEVEL_UP_REWARD.maxCoins, LEVEL_UP_REWARD.baseCoins + LEVEL_UP_REWARD.coinsPerLevel * (l - 2)),
+    gems: Math.min(LEVEL_UP_REWARD.maxGems, LEVEL_UP_REWARD.baseGems + Math.floor((l - 2) / LEVEL_UP_REWARD.gemsEveryLevels))
+  };
+}
+
 // --- CHARACTER ACCESSORIES (Reachable milestones: Lv1 Refined, Lv5 Unique, Lv10 Elite, Lv20 Super) ---
+// Each unlocked piece adds a fixed match-EXP bonus; pieces stack: Lv1 +2%, Lv5 +7%, Lv10 +17%, Lv20 +37%.
 const ACCESSORY_TIERS = {
-  1: { key: 'refined', label: 'Refined', labelAr: 'مميّز', color: '#34d399', border: 'rgba(52,211,153,0.85)', glow: '0 0 14px rgba(52,211,153,0.55)', bg: 'linear-gradient(145deg, rgba(6,78,59,0.85), rgba(6,40,34,0.92))' },
-  5: { key: 'unique', label: 'Unique', labelAr: 'نادر', color: '#38bdf8', border: 'rgba(56,189,248,0.9)', glow: '0 0 16px rgba(56,189,248,0.65)', bg: 'linear-gradient(145deg, rgba(12,74,110,0.85), rgba(8,47,73,0.92))' },
-  10: { key: 'elite', label: 'Elite', labelAr: 'نخبة', color: '#c084fc', border: 'rgba(192,132,252,0.92)', glow: '0 0 18px rgba(192,132,252,0.72)', bg: 'linear-gradient(145deg, rgba(88,28,135,0.88), rgba(46,16,101,0.94))' },
-  20: { key: 'super', label: 'Super', labelAr: 'أسطوري', color: '#fbbf24', border: 'rgba(251,191,36,0.98)', glow: '0 0 22px rgba(251,191,36,0.85)', bg: 'linear-gradient(145deg, rgba(146,64,14,0.9), rgba(69,26,3,0.95))' }
+  1: { key: 'refined', label: 'Refined', labelAr: 'مميّز', expBonusPct: 2, color: '#34d399', border: 'rgba(52,211,153,0.85)', glow: '0 0 14px rgba(52,211,153,0.55)', bg: 'linear-gradient(145deg, rgba(6,78,59,0.85), rgba(6,40,34,0.92))' },
+  5: { key: 'unique', label: 'Unique', labelAr: 'نادر', expBonusPct: 5, color: '#38bdf8', border: 'rgba(56,189,248,0.9)', glow: '0 0 16px rgba(56,189,248,0.65)', bg: 'linear-gradient(145deg, rgba(12,74,110,0.85), rgba(8,47,73,0.92))' },
+  10: { key: 'elite', label: 'Elite', labelAr: 'نخبة', expBonusPct: 10, color: '#c084fc', border: 'rgba(192,132,252,0.92)', glow: '0 0 18px rgba(192,132,252,0.72)', bg: 'linear-gradient(145deg, rgba(88,28,135,0.88), rgba(46,16,101,0.94))' },
+  20: { key: 'super', label: 'Super', labelAr: 'أسطوري', expBonusPct: 20, color: '#fbbf24', border: 'rgba(251,191,36,0.98)', glow: '0 0 22px rgba(251,191,36,0.85)', bg: 'linear-gradient(145deg, rgba(146,64,14,0.9), rgba(69,26,3,0.95))' }
 };
 
 const CHARACTER_ACCESSORIES = {
@@ -167,6 +186,20 @@ const CHARACTER_ACCESSORIES = {
     { id: 'cha_crown', icon: '👑', name: 'تاج الحرباية', level: 20 }
   ]
 };
+
+function getAccessoryExpBonusPct(level) {
+  const l = Math.max(1, Math.floor(Number(level) || 1));
+  return Object.entries(ACCESSORY_TIERS)
+    .filter(([unlockLevel]) => l >= Number(unlockLevel))
+    .reduce((sum, [, tier]) => sum + tier.expBonusPct, 0);
+}
+
+function applyAccessoryExpBonus(baseExp, level) {
+  const base = Math.max(0, Math.floor(Number(baseExp) || 0));
+  const bonusPct = getAccessoryExpBonusPct(level);
+  const bonusExp = Math.floor(base * bonusPct / 100);
+  return { baseExp: base, bonusPct, bonusExp, totalExp: base + bonusExp };
+}
 
 // --- AVATAR FRAMES (Bespoke luminous tiers with SVG crest accents, not plain emoji circles) ---
 const FRAMES = [
@@ -374,6 +407,7 @@ function getPublicCatalog() {
     wheelSlices: WHEEL_SLICES,
     streakRewards: STREAK_REWARDS,
     expRewards: EXP_REWARDS,
+    levelUpReward: LEVEL_UP_REWARD,
     levelTitles: LEVEL_TITLES,
     actionCards: ACTION_CARDS_META,
     outOfTurnCards: OUT_OF_TURN_ACTION_CARDS,
@@ -388,6 +422,10 @@ module.exports = {
   getCairoYesterdayStr,
   LEVEL_TITLES,
   EXP_REWARDS,
+  LEVEL_UP_REWARD,
+  getLevelUpReward,
+  getAccessoryExpBonusPct,
+  applyAccessoryExpBonus,
   getExpForLevel,
   getLevelInfo,
   getVipRank,

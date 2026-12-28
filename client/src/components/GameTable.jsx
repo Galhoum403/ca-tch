@@ -592,6 +592,12 @@ export default function GameTable({
                   {matchRewards.coins > 0 && <span className="text-amber-300">+{formatNumber(matchRewards.coins)} عملة</span>}
                   {matchRewards.gems > 0 && <span className="text-cyan-300">+{formatNumber(matchRewards.gems)} جوهرة</span>}
                 </div>
+                {matchRewards.accessoryBonusExp > 0 && (
+                  <p className="text-[11px] font-bold text-emerald-300">منها +{formatNumber(matchRewards.accessoryBonusExp)} EXP مكافأة كماليات (+{matchRewards.accessoryBonusPct}%)</p>
+                )}
+                {(matchRewards.levelUpRewards || []).map(r => (
+                  <p key={r.level} className="text-[11px] font-black text-amber-200">🎉 ليفل {r.level}: +{formatNumber(r.coins)} عملة + {r.gems} جوهرة</p>
+                ))}
               </div>
             )}
 

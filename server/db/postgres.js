@@ -35,6 +35,7 @@ class PostgresStore {
         coins INTEGER NOT NULL DEFAULT 500 CHECK (coins >= 0),
         gems INTEGER NOT NULL DEFAULT 10 CHECK (gems >= 0),
         exp INTEGER NOT NULL DEFAULT 0 CHECK (exp >= 0),
+        level_rewarded_up_to INTEGER,
         games_played INTEGER NOT NULL DEFAULT 0,
         games_won INTEGER NOT NULL DEFAULT 0,
         sets_completed INTEGER NOT NULL DEFAULT 0,
@@ -89,6 +90,7 @@ class PostgresStore {
         ended_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
     `);
+    await this.pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS level_rewarded_up_to INTEGER');
     console.log('🐘 [DB] PostgreSQL adapter connected and schema verified');
   }
 
@@ -119,6 +121,38 @@ class PostgresStore {
     );
   }
 
+  // Level-up coins/gems: once per level ever (level_rewarded_up_to high-water mark,
+  // so Reborn cannot re-farm). Pre-existing accounts (NULL, incl. owner Lv99) are
+  // baselined at their pre-gain level: no retroactive payout. u = post-gain row.
+  async _grantLevelUpRewards(client, u, levelBefore, levelAfter) {
+    const rewards = [];
+    const baseline = u.level_rewarded_up_to == null ? levelBefore : u.level_rewarded_up_to;
+    const start = Math.max(baseline, levelBefore);
+    let current = u;
+    for (let level = start + 1; level <= levelAfter; level++) {
+      const reward = catalog.getLevelUpReward(level);
+      const { rows } = await client.query(
+        'UPDATE users SET coins=coins+$1, gems=gems+$2, level_rewarded_up_to=$3 WHERE id=$4 RETURNING *',
+        [reward.coins, reward.gems, level, u.id]
+      );
+      current = rows[0];
+      await this._ledger(client, {
+        userId: u.id, deltaCoins: reward.coins, deltaGems: reward.gems, deltaExp: 0,
+        coinsAfter: current.coins, gemsAfter: current.gems, expAfter: current.exp,
+        reason: 'level_up_reward', itemId: String(level)
+      });
+      rewards.push(reward);
+    }
+    const highWater = Math.max(baseline, levelAfter);
+    if (current.level_rewarded_up_to !== highWater) {
+      const { rows } = await client.query(
+        'UPDATE users SET level_rewarded_up_to=$1 WHERE id=$2 RETURNING *', [highWater, u.id]
+      );
+      current = rows[0];
+    }
+    return { rewards, user: current };
+  }
+
   async _createSession(client, userId) {
     await client.query('DELETE FROM sessions WHERE user_id = $1 OR expires_at <= NOW()', [userId]);
     const token = H.generateToken();
@@ -136,9 +170,9 @@ class PostgresStore {
       return await this._withTx(async (client) => {
         const ownerExp = catalog.isOwnerUsername(clean) ? catalog.OWNER_EXP : 0;
         const { rows } = await client.query(
-          `INSERT INTO users (username, username_lower, password_hash, exp, unlocked_avatars, recovery_codes_hash)
-           VALUES ($1,$2,$3,$4,$5::jsonb,$6::jsonb) RETURNING *`,
-          [clean, clean.toLowerCase(), hash, ownerExp, JSON.stringify(catalog.DEFAULT_UNLOCKED_AVATARS), JSON.stringify(hashes)]
+          `INSERT INTO users (username, username_lower, password_hash, exp, level_rewarded_up_to, unlocked_avatars, recovery_codes_hash)
+           VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb) RETURNING *`,
+          [clean, clean.toLowerCase(), hash, ownerExp, ownerExp ? catalog.OWNER_LEVEL : 1, JSON.stringify(catalog.DEFAULT_UNLOCKED_AVATARS), JSON.stringify(hashes)]
         );
         const u = rows[0];
         const token = await this._createSession(client, u.id);
@@ -180,8 +214,8 @@ class PostgresStore {
         );
         if (!granted[0]) {
           const { rows: topped } = await client.query(
-            'UPDATE users SET exp = $1 WHERE id = $2 RETURNING *',
-            [catalog.OWNER_EXP, current.id]
+            'UPDATE users SET exp = $1, level_rewarded_up_to = $3 WHERE id = $2 RETURNING *',
+            [catalog.OWNER_EXP, current.id, catalog.OWNER_LEVEL]
           );
           await this._ledger(client, {
             userId: current.id, deltaExp: catalog.OWNER_EXP - current.exp,
@@ -439,6 +473,7 @@ class PostgresStore {
         if (prog < q.target) throw new Error(`لم تكمل المهمة بعد (${prog}/${q.target})`);
         qData.claimed[q.id] = true;
       }
+      const levelBefore = catalog.getLevelInfo(u.exp || 0).level;
       const addCoins = q.rewardType === 'coins' ? q.rewardAmount : 0;
       const addGems = q.rewardType === 'gems' ? q.rewardAmount : 0;
       const addExp = q.expReward || 0;
@@ -450,7 +485,8 @@ class PostgresStore {
         userId: u.id, deltaCoins: addCoins, deltaGems: addGems, deltaExp: addExp,
         coinsAfter: upd[0].coins, gemsAfter: upd[0].gems, expAfter: upd[0].exp, reason: `quest_${q.id}`
       });
-      return { user: H.sanitizeUser(upd[0]), reward: { type: q.rewardType, amount: q.rewardAmount, exp: addExp } };
+      const granted = await this._grantLevelUpRewards(client, upd[0], levelBefore, catalog.getLevelInfo(upd[0].exp).level);
+      return { user: H.sanitizeUser(granted.user), reward: { type: q.rewardType, amount: q.rewardAmount, exp: addExp, levelUpRewards: granted.rewards } };
     });
   }
 
@@ -499,6 +535,7 @@ class PostgresStore {
       const addCoins = reward.type === 'coins' ? reward.amount : (reward.coins || 0);
       const addGems = reward.type === 'gems' ? reward.amount : (reward.gems || 0);
       const addExp = catalog.EXP_REWARDS.dailyStreak;
+      const levelBefore = catalog.getLevelInfo(u.exp || 0).level;
       const { rows: upd } = await client.query(
         'UPDATE users SET coins=coins+$1, gems=gems+$2, exp=exp+$3, login_streak=$4, last_streak_claim_date=$5 WHERE id=$6 RETURNING *',
         [addCoins, addGems, addExp, nextStreak, today, u.id]
@@ -507,7 +544,8 @@ class PostgresStore {
         userId: u.id, deltaCoins: addCoins, deltaGems: addGems, deltaExp: addExp,
         coinsAfter: upd[0].coins, gemsAfter: upd[0].gems, expAfter: upd[0].exp, reason: `streak_day_${nextStreak}`
       });
-      return { streak: nextStreak, reward: { ...reward, exp: addExp }, info: H.computeStreakInfo(upd[0]), user: H.sanitizeUser(upd[0]) };
+      const granted = await this._grantLevelUpRewards(client, upd[0], levelBefore, catalog.getLevelInfo(upd[0].exp).level);
+      return { streak: nextStreak, reward: { ...reward, exp: addExp, levelUpRewards: granted.rewards }, info: H.computeStreakInfo(granted.user), user: H.sanitizeUser(granted.user) };
     });
   }
 
@@ -545,6 +583,7 @@ class PostgresStore {
       const u = rows[0];
       if (!u) return null;
       const today = catalog.getCairoDateStr();
+      const levelBefore = catalog.getLevelInfo(u.exp || 0).level;
       let dC = 0, dG = 0, dE = 0;
       let gamesPlayed = u.games_played, gamesWon = u.games_won, setsCompleted = u.sets_completed;
       let qData = H.normalizeObj(u.quest_data);
@@ -569,6 +608,11 @@ class PostgresStore {
         if (safeSets > 0) qData.progress.q2 = (Number(qData.progress.q2) || 0) + safeSets;
       }
 
+      // Accessory pieces unlocked at the pre-match level add a fixed EXP bonus.
+      const accessoryBonus = catalog.applyAccessoryExpBonus(dE, levelBefore);
+      const baseExp = dE;
+      dE = accessoryBonus.totalExp;
+
       const { rows: upd } = await client.query(
         `UPDATE users SET coins=coins+$1, gems=gems+$2, exp=exp+$3, games_played=$4, games_won=$5,
          sets_completed=$6, quest_data=$7::jsonb, bot_exp_date=$8, bot_exp_count=$9 WHERE id=$10 RETURNING *`,
@@ -580,7 +624,12 @@ class PostgresStore {
         reason: isBotTraining ? 'bot_training' : (isWinner ? `match_win_${tier}` : `match_finish_${tier}`),
         itemId: roomCode || null
       });
-      return { user: H.sanitizeUser(upd[0]), deltaCoins: dC, deltaGems: dG, deltaExp: dE };
+      const granted = await this._grantLevelUpRewards(client, upd[0], levelBefore, catalog.getLevelInfo(upd[0].exp).level);
+      return {
+        user: H.sanitizeUser(granted.user), deltaCoins: dC, deltaGems: dG, deltaExp: dE, baseExp,
+        accessoryBonusPct: accessoryBonus.bonusPct, accessoryBonusExp: accessoryBonus.bonusExp,
+        levelUpRewards: granted.rewards
+      };
     });
   }
 

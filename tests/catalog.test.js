@@ -40,6 +40,21 @@ describe('Shared Catalog Integrity', () => {
     }
   });
 
+  it('accessory tiers stack to a fixed match-EXP bonus and level-up rewards stay modest', () => {
+    assert.equal(catalog.getAccessoryExpBonusPct(1), 2);
+    assert.equal(catalog.getAccessoryExpBonusPct(5), 7);
+    assert.equal(catalog.getAccessoryExpBonusPct(10), 17);
+    assert.equal(catalog.getAccessoryExpBonusPct(20), 37);
+    assert.equal(catalog.getAccessoryExpBonusPct(99), 37);
+    assert.deepEqual(catalog.applyAccessoryExpBonus(100, 20), { baseExp: 100, bonusPct: 37, bonusExp: 37, totalExp: 137 });
+    assert.deepEqual(catalog.getLevelUpReward(1), { level: 1, coins: 0, gems: 0 });
+    assert.deepEqual(catalog.getLevelUpReward(2), { level: 2, coins: 40, gems: 1 });
+    assert.deepEqual(catalog.getLevelUpReward(20), { level: 20, coins: 220, gems: 2 });
+    assert.deepEqual(catalog.getLevelUpReward(99), { level: 99, coins: 500, gems: 5 });
+    assert.equal(catalog.getPublicCatalog().levelUpReward.maxCoins, 500);
+    assert.equal(catalog.getPublicCatalog().accessoryTiers[20].expBonusPct, 20);
+  });
+
   it('computes accurate EXP/level formulas and Cairo dates', () => {
     const lv1 = catalog.getLevelInfo(0);
     assert.equal(lv1.level, 1);

@@ -350,13 +350,14 @@ export default function App() {
     notify('تم تحديث مظهرك وحفظه بحسابك ✓');
   }
 
+  const levelUpText = (rewards) => (rewards || []).map(r => ` 🎉 ليفل ${r.level}: +${r.coins} عملة + ${r.gems} جوهرة`).join('');
   async function handleClaimQuest(questId) {
     if (!currentUser) return requireAuth('سجّل حساباً مجانياً لاستلام مكافآت المهام!');
     const { ok, data } = await apiFetch('/api/quests/claim', { method: 'POST', body: { questId } });
     if (!ok || !data.success) return notify(data.error || 'تعذر استلام المهمة');
     setCurrentUser(data.user);
     soundFx.play('celebration');
-    notify(`مبروك! +${data.reward.amount} ${data.reward.type === 'gems' ? 'جوهرة' : 'عملة'} +${data.reward.exp} EXP`);
+    notify(`مبروك! +${data.reward.amount} ${data.reward.type === 'gems' ? 'جوهرة' : 'عملة'} +${data.reward.exp} EXP${levelUpText(data.reward.levelUpRewards)}`);
   }
 
   async function handleSpinWheel() {
@@ -383,7 +384,7 @@ export default function App() {
     setCurrentUser(data.user);
     setStreakInfo(data.info);
     soundFx.play('celebration');
-    notify(`مكافأة اليوم ${data.streak}: ${data.reward.text} +${data.reward.exp} EXP`);
+    notify(`مكافأة اليوم ${data.streak}: ${data.reward.text} +${data.reward.exp} EXP${levelUpText(data.reward.levelUpRewards)}`);
   }
 
   async function handleToggleVoice() {

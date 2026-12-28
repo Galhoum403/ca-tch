@@ -132,6 +132,29 @@ class LocalStore {
     }
   }
 
+  // Level-up coins/gems: once per level ever (level_rewarded_up_to is the high-water
+  // mark, so Reborn drops cannot re-farm). Accounts predating this system (field
+  // missing, incl. owner Lv99 grant) are baselined at their pre-gain level: no
+  // retroactive payout for levels already reached.
+  _grantLevelUpRewards(u, levelBefore, levelAfter) {
+    const rewards = [];
+    const baseline = u.level_rewarded_up_to == null ? levelBefore : u.level_rewarded_up_to;
+    const start = Math.max(baseline, levelBefore);
+    for (let level = start + 1; level <= levelAfter; level++) {
+      const reward = catalog.getLevelUpReward(level);
+      u.coins += reward.coins;
+      u.gems += reward.gems;
+      this._appendLedger({
+        userId: u.id, deltaCoins: reward.coins, deltaGems: reward.gems, deltaExp: 0,
+        coinsAfter: u.coins, gemsAfter: u.gems, expAfter: u.exp || 0,
+        reason: 'level_up_reward', itemId: String(level)
+      });
+      rewards.push(reward);
+    }
+    u.level_rewarded_up_to = Math.max(baseline, levelAfter);
+    return rewards;
+  }
+
   async _persistNow(forceBackup = false) {
     const serialized = JSON.stringify(this.state);
     const tmpPath = `${this.dbPath}.${process.pid}.${Date.now()}.tmp`;
@@ -212,6 +235,7 @@ class LocalStore {
         coins: 500,
         gems: 10,
         exp: catalog.isOwnerUsername(cleanUsername) ? catalog.OWNER_EXP : 0,
+        level_rewarded_up_to: catalog.isOwnerUsername(cleanUsername) ? catalog.OWNER_LEVEL : 1,
         games_played: 0,
         games_won: 0,
         sets_completed: 0,
@@ -276,6 +300,7 @@ class LocalStore {
           !this.state.wallet_ledger.some(e => e.user_id === user.id && e.reason === 'owner_level_99_grant')) {
         const deltaExp = catalog.OWNER_EXP - (user.exp || 0);
         user.exp = catalog.OWNER_EXP;
+        user.level_rewarded_up_to = catalog.OWNER_LEVEL; // grant pays no level-up rewards
         this._appendLedger({
           userId: user.id, deltaCoins: 0, deltaGems: 0, deltaExp,
           coinsAfter: user.coins, gemsAfter: user.gems, expAfter: user.exp,
@@ -605,6 +630,7 @@ class LocalStore {
       }
 
       u.quest_data = qData;
+      const levelBefore = catalog.getLevelInfo(u.exp || 0).level;
       const addCoins = q.rewardType === 'coins' ? q.rewardAmount : 0;
       const addGems = q.rewardType === 'gems' ? q.rewardAmount : 0;
       const addExp = q.expReward || 0;
@@ -615,8 +641,9 @@ class LocalStore {
         userId: u.id, deltaCoins: addCoins, deltaGems: addGems, deltaExp: addExp,
         coinsAfter: u.coins, gemsAfter: u.gems, expAfter: u.exp, reason: `quest_${q.id}`
       });
+      const levelUpRewards = this._grantLevelUpRewards(u, levelBefore, catalog.getLevelInfo(u.exp).level);
       await this._persistNow(false);
-      return { user: H.sanitizeUser(u), reward: { type: q.rewardType, amount: q.rewardAmount, exp: addExp } };
+      return { user: H.sanitizeUser(u), reward: { type: q.rewardType, amount: q.rewardAmount, exp: addExp, levelUpRewards } };
     });
   }
 
@@ -670,6 +697,7 @@ class LocalStore {
       const addCoins = reward.type === 'coins' ? reward.amount : (reward.coins || 0);
       const addGems = reward.type === 'gems' ? reward.amount : (reward.gems || 0);
       const addExp = catalog.EXP_REWARDS.dailyStreak;
+      const levelBefore = catalog.getLevelInfo(u.exp || 0).level;
       u.coins += addCoins;
       u.gems += addGems;
       u.exp = (u.exp || 0) + addExp;
@@ -679,8 +707,9 @@ class LocalStore {
         userId: u.id, deltaCoins: addCoins, deltaGems: addGems, deltaExp: addExp,
         coinsAfter: u.coins, gemsAfter: u.gems, expAfter: u.exp, reason: `streak_day_${nextStreak}`
       });
+      const levelUpRewards = this._grantLevelUpRewards(u, levelBefore, catalog.getLevelInfo(u.exp).level);
       await this._persistNow(false);
-      return { streak: nextStreak, reward: { ...reward, exp: addExp }, info: H.computeStreakInfo(u), user: H.sanitizeUser(u) };
+      return { streak: nextStreak, reward: { ...reward, exp: addExp, levelUpRewards }, info: H.computeStreakInfo(u), user: H.sanitizeUser(u) };
     });
   }
 
@@ -725,6 +754,7 @@ class LocalStore {
       if (!u) return null;
 
       const today = catalog.getCairoDateStr();
+      const levelBefore = catalog.getLevelInfo(u.exp || 0).level;
       let deltaCoins = 0;
       let deltaGems = 0;
       let deltaExp = 0;
@@ -767,6 +797,11 @@ class LocalStore {
         u.quest_data = qData;
       }
 
+      // Accessory pieces unlocked at the pre-match level add a fixed EXP bonus.
+      const accessoryBonus = catalog.applyAccessoryExpBonus(deltaExp, levelBefore);
+      const baseExp = deltaExp;
+      deltaExp = accessoryBonus.totalExp;
+
       u.coins += deltaCoins;
       u.gems += deltaGems;
       u.exp = (u.exp || 0) + deltaExp;
@@ -777,8 +812,13 @@ class LocalStore {
         reason: isBotTraining ? 'bot_training' : (isWinner ? `match_win_${tier}` : `match_finish_${tier}`),
         itemId: roomCode || null
       });
+      const levelUpRewards = this._grantLevelUpRewards(u, levelBefore, catalog.getLevelInfo(u.exp).level);
       await this._persistNow(false);
-      return { user: H.sanitizeUser(u), deltaCoins, deltaGems, deltaExp };
+      return {
+        user: H.sanitizeUser(u), deltaCoins, deltaGems, deltaExp, baseExp,
+        accessoryBonusPct: accessoryBonus.bonusPct, accessoryBonusExp: accessoryBonus.bonusExp,
+        levelUpRewards
+      };
     });
   }
 

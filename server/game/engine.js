@@ -830,6 +830,10 @@ class GameEngine {
             coins: result.deltaCoins,
             gems: result.deltaGems,
             exp: result.deltaExp,
+            baseExp: result.baseExp,
+            accessoryBonusPct: result.accessoryBonusPct || 0,
+            accessoryBonusExp: result.accessoryBonusExp || 0,
+            levelUpRewards: result.levelUpRewards || [],
             level: result.user.level,
             isBotTraining: room.isBotTraining
           });
