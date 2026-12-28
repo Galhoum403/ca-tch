@@ -82,7 +82,7 @@ export default function SettingsModal({
           </div>
           <div className="flex gap-2">
             <button onClick={() => { onClose(); onOpenRules(); }} className="flex-1 btn-emerald py-2 rounded-xl text-xs font-black">القواعد الرسمية</button>
-            <button onClick={() => { window.location.href = `${window.location.pathname}?refresh=${Date.now()}`; }} className="flex-1 btn-gold py-2 rounded-xl text-xs font-black">فحص التحديثات</button>
+            <button onClick={() => { const room = new URLSearchParams(window.location.search).get('room'); window.location.href = `${window.location.pathname}?refresh=${Date.now()}${room ? `&room=${room}` : ''}`; }} className="flex-1 btn-gold py-2 rounded-xl text-xs font-black">فحص التحديثات</button>
           </div>
 
           {/* Account Card */}

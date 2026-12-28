@@ -181,7 +181,7 @@ export default function AuthModal({ isOpen, onClose, onAuthenticated, onGuestPla
 
         {tab === 'register' && (
           <p className="text-[11px] text-emerald-300/90 font-bold text-center">
-            تحصل فوراً على 500 عملة + 10 جواهر + 8 أكواد استرجاع!
+            تحصل فوراً على 500 عملة + 30 جوهرة + 8 أكواد استرجاع!
           </p>
         )}
 

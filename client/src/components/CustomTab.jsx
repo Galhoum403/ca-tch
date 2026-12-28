@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import AvatarWithFrame from './AvatarWithFrame';
 import CardBackPreview from './CardBackPreview';
 
-export default function CustomTab({ catalog, currentUser, onRequireAuth, onRequestBuy, onEquip, onOpenShopSpecial }) {
+export default function CustomTab({ catalog, currentUser, onRequireAuth, onRequestBuy, onEquip, onOpenShopSpecial, onOpenShop }) {
   const [subtab, setSubtab] = useState('avatars');
 
   const ownedAvatars = currentUser?.unlocked_avatars || ['saeedi', 'kid'];
@@ -110,6 +110,9 @@ export default function CustomTab({ catalog, currentUser, onRequireAuth, onReque
         )}
 
         {subtab === 'frames' && (
+          <div className="space-y-2">
+            <p className="text-[11px] font-bold text-amber-100/80 text-center">دي إطاراتك المملوكة بس — باقي الإطارات في المتجر.</p>
+            {onOpenShop && <button onClick={() => onOpenShop('frames')} className="w-full btn-gold py-1.5 rounded-xl text-[11px] font-black">شوف إطارات المتجر</button>}
           <div className="grid grid-cols-2 gap-2">
             {catalog.frames.filter(f => ownedFrames.includes(f.id) || f.free).map(f => {
               const isSelected = activeFrame === f.id;
@@ -132,10 +135,13 @@ export default function CustomTab({ catalog, currentUser, onRequireAuth, onReque
               );
             })}
           </div>
+          </div>
         )}
 
         {subtab === 'backs' && (
           <div className="space-y-2">
+            <p className="text-[11px] font-bold text-amber-100/80 text-center">دي ضهورك المملوكة بس — باقي الضهور في المتجر.</p>
+            {onOpenShop && <button onClick={() => onOpenShop('backs')} className="w-full btn-gold py-1.5 rounded-xl text-[11px] font-black">شوف ضهور المتجر</button>}
             {catalog.cardBacks.filter(cb => ownedBacks.includes(cb.id) || cb.free).map(cb => {
               const isSelected = activeBack === cb.id;
               return (

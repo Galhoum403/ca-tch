@@ -312,7 +312,7 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
         username: `BulkUser_${i}`,
         password_hash: 'x',
         avatar: '/avatars/saeedi.png',
-        coins: 500, gems: 10, exp: 0,
+        coins: 500, gems: 30, exp: 0,
         unlocked_avatars: ['saeedi', 'kid'], unlocked_frames: ['none'], unlocked_backs: ['classic'], unlocked_packs: ['free'],
         is_banned: false
       });

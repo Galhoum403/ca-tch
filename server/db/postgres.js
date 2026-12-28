@@ -33,7 +33,7 @@ class PostgresStore {
         active_frame TEXT NOT NULL DEFAULT 'none',
         active_card_back TEXT NOT NULL DEFAULT 'classic',
         coins INTEGER NOT NULL DEFAULT 500 CHECK (coins >= 0),
-        gems INTEGER NOT NULL DEFAULT 10 CHECK (gems >= 0),
+        gems INTEGER NOT NULL DEFAULT 30 CHECK (gems >= 0),
         exp INTEGER NOT NULL DEFAULT 0 CHECK (exp >= 0),
         level_rewarded_up_to INTEGER,
         games_played INTEGER NOT NULL DEFAULT 0,
@@ -59,6 +59,7 @@ class PostgresStore {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         last_login TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+      ALTER TABLE users ALTER COLUMN gems SET DEFAULT 30;
       CREATE TABLE IF NOT EXISTS sessions (
         token TEXT PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -185,7 +186,7 @@ class PostgresStore {
         const token = await this._createSession(client, u.id);
         await this._ledger(client, {
           userId: u.id, deltaCoins: 500, deltaGems: 10, deltaExp: ownerExp,
-          coinsAfter: 500, gemsAfter: 10, expAfter: ownerExp,
+          coinsAfter: 500, gemsAfter: 30, expAfter: ownerExp,
           reason: ownerExp ? 'owner_level_99_grant' : 'register_welcome'
         });
         return { token, user: H.sanitizeUser(u), recoveryCodes };

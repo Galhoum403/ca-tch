@@ -237,7 +237,7 @@ class LocalStore {
         active_frame: 'none',
         active_card_back: 'classic',
         coins: 500,
-        gems: 10,
+        gems: 30,
         exp: catalog.isOwnerUsername(cleanUsername) ? catalog.OWNER_EXP : 0,
         level_rewarded_up_to: catalog.isOwnerUsername(cleanUsername) ? catalog.OWNER_LEVEL : 1,
         games_played: 0,
@@ -267,7 +267,7 @@ class LocalStore {
       const token = this._createSession(id);
       this._appendLedger({
         userId: id, deltaCoins: 500, deltaGems: 10, deltaExp: newUser.exp,
-        coinsAfter: 500, gemsAfter: 10, expAfter: newUser.exp,
+        coinsAfter: 500, gemsAfter: 30, expAfter: newUser.exp,
         reason: catalog.isOwnerUsername(cleanUsername) ? 'owner_level_99_grant' : 'register_welcome'
       });
       await this._persistNow(false);

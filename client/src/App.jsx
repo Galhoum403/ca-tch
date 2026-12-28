@@ -597,7 +597,7 @@ export default function App() {
             <div className="glass-card rounded-3xl p-4 text-center space-y-2 border-2 border-amber-400/35">
               <img src="/catch_logo.png" alt="CATCH" className="w-40 mx-auto object-contain" />
               <div className="flex justify-center gap-2 text-[11px] font-black">
-                <button onClick={() => currentUser ? setShowWheel(true) : requireAuth('سجّل حساباً للف العجلة اليومية!')} className="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200">
+                <button onClick={() => { if (!currentUser) return requireAuth('سجّل حساباً للف العجلة اليومية!'); setWheelReward(null); setShowWheel(true); }} className="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200">
                   عجلة الحظ {currentUser && !currentUser.has_spun_today ? '• متاحة!' : ''}
                 </button>
                 <button onClick={() => currentUser ? setShowStreak(true) : requireAuth('سجّل حساباً لاستلام الستريك اليومي!')} className="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200">
@@ -621,6 +621,9 @@ export default function App() {
                 ))}
               </div>
               <p className="text-[11px] font-bold text-amber-100 bg-black/40 px-3 py-1.5 rounded-xl text-center">{catalog.tableTiers.find(t => t.id === selectedTier)?.desc}</p>
+              {currentUser && currentUser.coins < (catalog.tableTiers.find(t => t.id === selectedTier)?.fee || 0) && (
+                <p className="text-[11px] font-black text-rose-300 bg-rose-950/50 border border-rose-400/40 px-3 py-1.5 rounded-xl text-center">عملاتك ({formatNumber(currentUser.coins)}) أقل من دخول الروم ده — العب تدريب بوتات أو لف العجلة والستريك الأول.</p>
+              )}
               <div className="flex items-center justify-between text-[11px] font-bold bg-black/40 px-3 py-1.5 rounded-xl">
                 <span className="text-white/80">عدد اللاعبين المطلوب:</span>
                 <div className="flex gap-1">
@@ -729,6 +732,7 @@ export default function App() {
             onRequestBuy={(item) => setConfirmBuy(item)}
             onEquip={handleEquip}
             onOpenShopSpecial={() => { setShopInitialTab('special'); setActiveTab('shop'); }}
+            onOpenShop={(tab) => { setShopInitialTab(tab); setActiveTab('shop'); }}
           />
         )}
 
@@ -768,7 +772,8 @@ export default function App() {
                     </div>
                   ))}
                   {friends.map(f => (
-                    <button key={f.id} onClick={() => setProfileTarget(f)} className="w-full bg-black/45 border border-white/10 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                    <div key={f.id} className="w-full bg-black/45 border border-white/10 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                      <button onClick={() => setProfileTarget(f)} className="flex items-center gap-2.5 min-w-0 text-right">
                       <div className="flex items-center gap-2.5">
                         <AvatarWithFrame src={f.avatar} name={f.username} frameId={f.active_frame} frames={catalog.frames} size={38} showCrest={false} levelBadge={f.level} />
                         <div className="text-right">
@@ -776,8 +781,10 @@ export default function App() {
                           <p className="text-[10px] text-emerald-300">{f.isOnline ? 'متصل الآن' : 'غير متصل'}</p>
                         </div>
                       </div>
-                      <span className="text-[10px] font-bold text-amber-200">{f.games_won} فوز</span>
-                    </button>
+                      </button>
+                      <span className="text-[10px] font-bold text-amber-200 whitespace-nowrap">{f.games_won} فوز</span>
+                      <button onClick={async () => { const { data } = await apiFetch('/api/friends/remove', { method: 'POST', body: { friendId: f.id } }); notify(data.success ? `اتشال ${f.username} من أصدقائك` : (data.error || 'تعذر الحذف')); refreshFriends(); }} className="px-2 py-1 rounded-lg text-[10px] font-black bg-rose-600/25 border border-rose-400/40 text-rose-200 whitespace-nowrap">حذف</button>
+                    </div>
                   ))}
                   {!friends.length && !friendRequests.length && <p className="text-xs text-white/60 text-center py-6">لا يوجد أصدقاء بعد</p>}
                 </div>
@@ -798,12 +805,12 @@ export default function App() {
             </div>
             <div className="flex-1 overflow-y-auto space-y-2">
               {leaderboard.map(p => (
-                <button key={p.id} onClick={() => setProfileTarget(p)} className="w-full bg-black/45 border border-white/10 rounded-2xl p-2 flex items-center justify-between gap-2">
+                <button key={p.id} onClick={() => setProfileTarget(p)} className={`w-full rounded-2xl p-2 flex items-center justify-between gap-2 border ${currentUser && p.id === currentUser.id ? 'bg-amber-500/20 border-amber-300' : 'bg-black/45 border-white/10'}`}>
                   <div className="flex items-center gap-2.5">
-                    <span className="w-6 text-center text-xs font-black text-amber-300">#{p.rank}</span>
+                    <span className="w-6 text-center text-xs font-black text-amber-300">{['🥇', '🥈', '🥉'][p.rank - 1] || `#${p.rank}`}</span>
                     <AvatarWithFrame src={p.avatar} name={p.username} frameId={p.active_frame} frames={catalog.frames} size={36} showCrest={false} levelBadge={p.level} />
                     <div className="text-right">
-                      <p className="text-xs font-black text-white">{p.username}</p>
+                      <p className="text-xs font-black text-white">{p.username}{currentUser && p.id === currentUser.id ? ' (انت)' : ''}</p>
                       <p className="text-[10px] text-amber-200/75">{p.vip_rank}</p>
                     </div>
                   </div>
@@ -876,7 +883,7 @@ export default function App() {
               إنشاء طاولة جديدة ({catalog.tableTiers.find(t => t.id === selectedTier)?.fee} ⭐)
             </button>
             <div className="flex gap-2">
-              <input value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} placeholder="كود الغرفة (مثال ABCD)" dir="ltr" className="flex-1 rounded-xl bg-black/60 border border-white/20 px-3 py-2 text-center font-mono text-sm text-white" />
+              <input value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} placeholder="كود الغرفة (مثال ABCD)" maxLength={8} dir="ltr" className="flex-1 rounded-xl bg-black/60 border border-white/20 px-3 py-2 text-center font-mono text-sm text-white" />
               <button disabled={!joinCode.trim()} onClick={() => { if (!joinCode.trim()) return notify('اكتب كود الغرفة الأول'); setShowPrivateModal(false); socketRef.current?.emit('join_room', { code: joinCode.trim() }); }} className={`px-4 rounded-xl text-xs font-black ${joinCode.trim() ? 'btn-emerald' : 'bg-white/10 text-white/40 cursor-not-allowed'}`}>دخول</button>
             </div>
             <button onClick={() => setShowPrivateModal(false)} className="w-full py-2 rounded-xl text-xs bg-white/10">إغلاق</button>
@@ -944,7 +951,7 @@ export default function App() {
             <div className="grid grid-cols-4 gap-1.5">
               {(streakInfo?.rewards || catalog.streakRewards).map(r => (
                 <div key={r.day} className={`rounded-xl p-2 border text-[10px] font-bold ${streakInfo?.activeDay === r.day ? 'bg-emerald-500/25 border-emerald-300 text-white' : 'bg-black/45 border-white/10 text-white/75'}`}>
-                  <p className="text-amber-300 font-black">يوم {r.day}</p>
+                  <p className="text-amber-300 font-black">يوم {r.day}{streakInfo && r.day < streakInfo.activeDay ? ' ✓' : ''}</p>
                   <p>{r.text}</p>
                 </div>
               ))}
