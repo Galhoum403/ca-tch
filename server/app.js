@@ -8,6 +8,7 @@ const helmet = require('helmet');
 const config = require('./config');
 const catalog = require('../shared/catalog');
 const adminAuth = require('./admin');
+const monitor = require('./monitor');
 const { GameEngine } = require('./game/engine');
 const { createRealtime } = require('./realtime');
 
@@ -107,6 +108,7 @@ function createServerApp({ db }) {
   const registerLimiter = createRateLimiter({ max: 10, windowMs: 60 * 60 * 1000 });
   const nameCheckLimiter = createRateLimiter({ max: 30, windowMs: 60 * 1000 });
   const adminLimiter = createRateLimiter({ max: 40, windowMs: 15 * 60 * 1000 });
+  const clientErrorLimiter = createRateLimiter({ max: 30, windowMs: 15 * 60 * 1000 });
 
   // Health & Config
   app.get('/health', (req, res) => {
@@ -116,8 +118,15 @@ function createServerApp({ db }) {
       commit: process.env.RAILWAY_GIT_COMMIT_SHA || process.env.GIT_COMMIT_SHA || process.env.COMMIT_SHA || 'unknown',
       db: db?.adapterName || 'unknown',
       adminConfigured: Boolean(config.HAS_ADMIN_KEY),
-      adminPathConfigured: Boolean(config.ADMIN_PATH)
+      adminPathConfigured: Boolean(config.ADMIN_PATH),
+      ...monitor.summary()
     });
+  });
+  // Client-side error reports (rate-limited, size-capped, no PII stored).
+  app.post('/api/client-error', clientErrorLimiter, (req, res) => {
+    const { message, source } = req.body || {};
+    if (message) monitor.recordError(`client:${String(source || 'web').slice(0, 20)}`, new Error(String(message).slice(0, 300)));
+    res.json({ success: true });
   });
   app.get('/api/catalog', async (req, res) => {
     try {
@@ -442,6 +451,16 @@ function createServerApp({ db }) {
     }
   });
 
+  app.get('/api/admin/errors', adminLimiter, adminAuth.requireAdminAuth, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, errors: monitor.listErrors() });
+  });
+
+  app.get('/api/admin/reports', adminLimiter, adminAuth.requireAdminAuth, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, reports: monitor.listReports() });
+  });
+
   app.get('/api/admin/backup', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
     auditAdmin(req, 'admin_backup_export');
     const snap = await db.exportBackupSnapshot();
@@ -485,6 +504,14 @@ function createServerApp({ db }) {
     if (req.path.startsWith('/api/')) return res.status(404).json({ success: false, error: 'Not Found' });
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile(path.join(staticRoot, 'index.html'));
+  });
+
+  // Last-resort error handler: record for /api/admin/errors, never leak stacks.
+  app.use((err, req, res, next) => {
+    monitor.recordError(`http:${req.method} ${req.path}`, err);
+    console.error('💥 HTTP error:', err);
+    if (res.headersSent) return next(err);
+    res.status(err.status || 500).json({ success: false, error: 'حصل خطأ في السيرفر، حاول تاني.' });
   });
 
   return { app, server, io, engine, realtime };

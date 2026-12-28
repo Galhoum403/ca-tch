@@ -4,6 +4,7 @@
 const config = require('./server/config');
 const { createDatabase } = require('./server/db');
 const { createServerApp } = require('./server/app');
+const monitor = require('./server/monitor');
 
 let activeDb = null;
 
@@ -38,10 +39,12 @@ async function main() {
 }
 
 process.on('uncaughtException', (err) => {
+  monitor.recordError('uncaughtException', err);
   console.error('💥 FATAL UNCAUGHT EXCEPTION:', err);
   Promise.resolve(activeDb?.flush?.()).finally(() => process.exit(1));
 });
 process.on('unhandledRejection', (reason) => {
+  monitor.recordError('unhandledRejection', reason instanceof Error ? reason : new Error(String(reason)));
   console.error('💥 UNHANDLED REJECTION:', reason);
 });
 

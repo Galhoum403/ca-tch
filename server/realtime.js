@@ -8,6 +8,7 @@
 
 const WebSocket = require('ws');
 const catalog = require('../shared/catalog');
+const monitor = require('./monitor');
 
 function createRealtime({ io, server, db, engine }) {
   const userSockets = new Map(); // userId -> Set<socket>
@@ -633,6 +634,25 @@ function createRealtime({ io, server, db, engine }) {
         actor: sticker.actor,
         sound: sticker.sound
       });
+    });
+
+    // Report a player at the same table (stored for admin review).
+    socket.on('report_player', ({ targetPlayerId, reason } = {}) => {
+      if (!allowEvent(2)) return;
+      const room = engine.findRoomBySocket(socket);
+      if (!room) return;
+      const reporter = room.players.find(p => p.id === socket.id);
+      const target = room.players.find(p => p.id === targetPlayerId);
+      if (!reporter || !target || target.id === reporter.id || target.isBot) return;
+      monitor.recordReport({
+        reporterName: reporter.name,
+        reporterUserId: reporter.userId || null,
+        targetName: target.name,
+        targetUserId: target.userId || null,
+        roomCode: room.code,
+        reason: String(reason || '').replace(/[<>&"'`]/g, '').trim().slice(0, 120)
+      });
+      socket.emit('report_received', { targetName: target.name });
     });
 
     // Character Voice Emote — Broadcast so EVERY player at the table hears it!
