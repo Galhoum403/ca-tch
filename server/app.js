@@ -12,7 +12,7 @@ const monitor = require('./monitor');
 const { GameEngine } = require('./game/engine');
 const { createRealtime } = require('./realtime');
 
-function createRateLimiter({ max, windowMs }) {
+function createRateLimiter({ max, windowMs, keyByUser = false }) {
   const buckets = new Map();
   const cleanup = setInterval(() => {
     const now = Date.now();
@@ -26,7 +26,11 @@ function createRateLimiter({ max, windowMs }) {
 
   return (req, res, next) => {
     const ip = req.ip || req.socket?.remoteAddress || 'unknown';
-    const key = `${ip}:${req.baseUrl}${req.path}`;
+    // Authenticated actions are limited per account as well as per IP, so
+    // rotating IPs does not reset the budget and shared NATs are not punished
+    // for one abusive account.
+    const who = keyByUser && req.user?.id ? `user:${req.user.id}` : ip;
+    const key = `${who}:${req.baseUrl}${req.path}`;
     const now = Date.now();
     const list = (buckets.get(key) || []).filter(t => now - t < windowMs);
     if (list.length >= max) {
@@ -108,6 +112,15 @@ function createServerApp({ db }) {
   const registerLimiter = createRateLimiter({ max: 10, windowMs: 60 * 60 * 1000 });
   const nameCheckLimiter = createRateLimiter({ max: 30, windowMs: 60 * 1000 });
   const adminLimiter = createRateLimiter({ max: 40, windowMs: 15 * 60 * 1000 });
+  const adminLoginLimiter = createRateLimiter({ max: 10, windowMs: 15 * 60 * 1000 });
+  const recoverLimiter = createRateLimiter({ max: 8, windowMs: 15 * 60 * 1000 });
+  const publicLimiter = createRateLimiter({ max: 120, windowMs: 60 * 1000 });
+  const publicReadLimiter = createRateLimiter({ max: 60, windowMs: 60 * 1000 });
+  // Economy/social actions: generous for real play (these are button taps,
+  // not gameplay), tight enough to stop scripted abuse.
+  const userActionLimiter = createRateLimiter({ max: 60, windowMs: 60 * 1000, keyByUser: true });
+  const friendRequestLimiter = createRateLimiter({ max: 30, windowMs: 10 * 60 * 1000, keyByUser: true });
+  const iceLimiter = createRateLimiter({ max: 30, windowMs: 60 * 1000, keyByUser: true });
   const clientErrorLimiter = createRateLimiter({ max: 30, windowMs: 15 * 60 * 1000 });
 
   // Health & Config
@@ -128,7 +141,7 @@ function createServerApp({ db }) {
     if (message) monitor.recordError(`client:${String(source || 'web').slice(0, 20)}`, new Error(String(message).slice(0, 300)));
     res.json({ success: true });
   });
-  app.get('/api/catalog', async (req, res) => {
+  app.get('/api/catalog', publicLimiter, async (req, res) => {
     try {
       const wheelSlices = await db.getWheelSlices();
       res.json({ success: true, catalog: { ...catalog.getPublicCatalog(), wheelSlices } });
@@ -140,7 +153,7 @@ function createServerApp({ db }) {
   // configured) must never be served to anonymous callers who could abuse
   // the relay. Voice chat only happens inside rooms, which already require
   // an account for online tables. no-store so credentials are not cached.
-  app.get('/api/ice-servers', requireAuth, (req, res) => {
+  app.get('/api/ice-servers', requireAuth, iceLimiter, (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json({ success: true, iceServers: config.ICE_SERVERS, hasTurn: config.HAS_TURN });
   });
@@ -179,14 +192,14 @@ function createServerApp({ db }) {
     }
   });
 
-  app.post('/api/logout', requireAuth, async (req, res) => {
+  app.post('/api/logout', requireAuth, userActionLimiter, async (req, res) => {
     await db.logoutToken(req.token);
     // Logout must also evict the live socket(s), not just the HTTP token.
     realtime.kickUser(req.user.id, { reason: 'logged_out', message: 'تم تسجيل الخروج.' });
     res.json({ success: true });
   });
 
-  app.get('/api/me', requireAuth, (req, res) => {
+  app.get('/api/me', requireAuth, userActionLimiter, (req, res) => {
     res.json({ success: true, user: req.user });
   });
 
@@ -207,7 +220,7 @@ function createServerApp({ db }) {
     }
   });
 
-  app.post('/api/auth/recover', authLimiter, async (req, res) => {
+  app.post('/api/auth/recover', recoverLimiter, async (req, res) => {
     try {
       const { username, recoveryCode, newPassword } = req.body || {};
       const result = await db.recoverAccountWithCode(username, recoveryCode, newPassword);
@@ -228,7 +241,7 @@ function createServerApp({ db }) {
   });
 
   // --- AUTHORITATIVE ECONOMY ---
-  app.post('/api/shop/buy', requireAuth, async (req, res) => {
+  app.post('/api/shop/buy', requireAuth, userActionLimiter, async (req, res) => {
     try {
       const { type, itemId } = req.body || {};
       const result = await db.purchaseItem(req.user.id, type, itemId);
@@ -239,7 +252,7 @@ function createServerApp({ db }) {
     }
   });
 
-  app.post('/api/account/equip', requireAuth, async (req, res) => {
+  app.post('/api/account/equip', requireAuth, userActionLimiter, async (req, res) => {
     try {
       const { type, itemId } = req.body || {};
       const user = await db.equipItem(req.user.id, type, itemId);
@@ -250,7 +263,7 @@ function createServerApp({ db }) {
     }
   });
 
-  app.post('/api/account/rename', requireAuth, async (req, res) => {
+  app.post('/api/account/rename', requireAuth, userActionLimiter, async (req, res) => {
     try {
       const user = await db.renameUserWithCard(req.user.id, req.body?.newName);
       realtime.syncUpdatedUserToRoom(user);
@@ -261,14 +274,14 @@ function createServerApp({ db }) {
   });
 
   // Public profile (never exposes wallet!)
-  app.get('/api/profile/:userId', async (req, res) => {
+  app.get('/api/profile/:userId', publicReadLimiter, async (req, res) => {
     const profile = await db.getPublicProfile(req.params.userId);
     if (!profile) return res.status(404).json({ success: false, error: 'اللاعب غير موجود' });
     res.json({ success: true, profile });
   });
 
   // Quests, Wheel & Streak (Auth strictly required — no guest exploits!)
-  app.post('/api/quests/claim', requireAuth, async (req, res) => {
+  app.post('/api/quests/claim', requireAuth, userActionLimiter, async (req, res) => {
     try {
       const result = await db.claimQuest(req.user.id, req.body?.questId);
       realtime.syncUpdatedUserToRoom(result.user);
@@ -278,7 +291,7 @@ function createServerApp({ db }) {
     }
   });
 
-  app.post('/api/wheel/spin', requireAuth, async (req, res) => {
+  app.post('/api/wheel/spin', requireAuth, userActionLimiter, async (req, res) => {
     try {
       const result = await db.spinLuckyWheel(req.user.id);
       res.json({ success: true, ...result });
@@ -287,12 +300,12 @@ function createServerApp({ db }) {
     }
   });
 
-  app.get('/api/streak', requireAuth, async (req, res) => {
+  app.get('/api/streak', requireAuth, userActionLimiter, async (req, res) => {
     const info = await db.getStreakInfo(req.user.id);
     res.json({ success: true, info });
   });
 
-  app.post('/api/streak/claim', requireAuth, async (req, res) => {
+  app.post('/api/streak/claim', requireAuth, userActionLimiter, async (req, res) => {
     try {
       const result = await db.claimLoginStreak(req.user.id);
       realtime.syncUpdatedUserToRoom(result.user);
@@ -308,13 +321,13 @@ function createServerApp({ db }) {
   });
 
   // --- SOCIAL & LEADERBOARD ---
-  app.get('/api/friends', requireAuth, async (req, res) => {
+  app.get('/api/friends', requireAuth, userActionLimiter, async (req, res) => {
     const data = await db.getFriendsData(req.user.id);
     data.friends = data.friends.map(f => ({ ...f, isOnline: realtime.isUserOnline(f.id) }));
     res.json({ success: true, ...data });
   });
 
-  app.post('/api/friends/request', requireAuth, async (req, res) => {
+  app.post('/api/friends/request', requireAuth, friendRequestLimiter, async (req, res) => {
     try {
       const result = await db.sendFriendRequest(req.user.id, req.body?.target);
       realtime.emitToUser(result.targetId, 'friend_request_received', {
@@ -326,7 +339,7 @@ function createServerApp({ db }) {
     }
   });
 
-  app.post('/api/friends/respond', requireAuth, async (req, res) => {
+  app.post('/api/friends/respond', requireAuth, userActionLimiter, async (req, res) => {
     try {
       const result = await db.respondFriendRequest(req.user.id, req.body?.requesterId, req.body?.action);
       res.json({ success: true, ...result });
@@ -335,12 +348,12 @@ function createServerApp({ db }) {
     }
   });
 
-  app.post('/api/friends/remove', requireAuth, async (req, res) => {
+  app.post('/api/friends/remove', requireAuth, userActionLimiter, async (req, res) => {
     await db.removeFriend(req.user.id, req.body?.friendId);
     res.json({ success: true });
   });
 
-  app.get('/api/leaderboard', async (req, res) => {
+  app.get('/api/leaderboard', publicReadLimiter, async (req, res) => {
     const sort = req.query.sort === 'level' ? 'level' : 'wins';
     const list = await db.getLeaderboard(sort);
     res.json({ success: true, list });
@@ -358,7 +371,7 @@ function createServerApp({ db }) {
     })).catch(err => console.warn('[admin-audit] failed to record', action, err.message));
   }
 
-  app.post('/api/admin/login', adminLimiter, (req, res) => {
+  app.post('/api/admin/login', adminLoginLimiter, (req, res) => {
     const result = adminAuth.createAdminSession(req.body?.password);
     if (!result.ok) {
       auditAdmin(req, 'admin_login_failed', null, { status: result.status });
@@ -368,7 +381,7 @@ function createServerApp({ db }) {
     res.json({ success: true, token: result.token, expiresInMs: result.expiresInMs, ...(result.warning ? { warning: result.warning } : {}) });
   });
 
-  app.post('/api/admin/logout', adminAuth.requireAdminAuth, (req, res) => {
+  app.post('/api/admin/logout', adminLimiter, adminAuth.requireAdminAuth, (req, res) => {
     adminAuth.revokeAdminSession(req.adminSessionToken);
     auditAdmin(req, 'admin_logout');
     res.json({ success: true });

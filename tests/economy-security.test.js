@@ -392,4 +392,16 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     const check = await req('/api/check-name?name=BulkUser_0');
     assert.equal(check.data.taken, true);
   });
+
+  it('rate limits kick in on hammered endpoints (429) without blocking normal use', async () => {
+    let sawOk = false;
+    let sawLimited = false;
+    for (let i = 0; i < 40; i++) {
+      const r = await req('/api/check-name?name=RateLimitProbe');
+      if (r.status === 200) sawOk = true;
+      if (r.status === 429) { sawLimited = true; break; }
+    }
+    assert.ok(sawOk, 'normal requests pass');
+    assert.ok(sawLimited, 'hammering is rate limited');
+  });
 });

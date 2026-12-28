@@ -12,6 +12,22 @@ const monitor = require('./monitor');
 
 function createRealtime({ io, server, db, engine }) {
   const userSockets = new Map(); // userId -> Set<socket>
+  // Failed room-code guesses, keyed by IP+account so reconnecting with a
+  // fresh socket does not reset the budget (room-code brute-force guard).
+  const failedRoomJoins = new Map(); // key -> [timestamps]
+  const connectionBuckets = new Map(); // ip -> [timestamps]
+
+  function socketIp(socket) {
+    const fwd = socket.handshake?.headers?.['x-forwarded-for'];
+    if (typeof fwd === 'string' && fwd.trim()) return fwd.split(',')[0].trim().slice(0, 64);
+    return String(socket.handshake?.address || 'unknown').slice(0, 64);
+  }
+
+  function pruneBucket(map, key, windowMs, now) {
+    const alive = (map.get(key) || []).filter(t => now - t < windowMs);
+    if (alive.length) map.set(key, alive); else map.delete(key);
+    return alive;
+  }
   const wsSockets = new Map();
   const wsRooms = new Map();
 
@@ -148,6 +164,36 @@ function createRealtime({ io, server, db, engine }) {
       return true;
     }
 
+    // Longer-window budget for sensitive (non-gameplay) events, per event
+    // name, so e.g. room creation cannot be scripted even at a slow drip.
+    // Gameplay events keep only the per-second guard above: normal play
+    // (including fast turns and voice signaling) is unaffected.
+    const sensitiveBuckets = new Map();
+    function allowSensitive(name, max, windowMs = 60 * 1000) {
+      const now = Date.now();
+      const alive = pruneBucket(sensitiveBuckets, name, windowMs, now);
+      if (alive.length >= max) {
+        socket.emit('error_message', 'محاولات كتير، استنى شوية وحاول تاني.');
+        return false;
+      }
+      alive.push(now);
+      sensitiveBuckets.set(name, alive);
+      return true;
+    }
+
+    function roomJoinKey(who) {
+      return `${socketIp(socket)}:${who || 'anon'}`;
+    }
+    function roomJoinBlocked(who) {
+      return pruneBucket(failedRoomJoins, roomJoinKey(who), 5 * 60 * 1000, Date.now()).length >= 10;
+    }
+    function recordFailedRoomJoin(who) {
+      const key = roomJoinKey(who);
+      const alive = pruneBucket(failedRoomJoins, key, 5 * 60 * 1000, Date.now());
+      alive.push(Date.now());
+      failedRoomJoins.set(key, alive);
+    }
+
     // Accept codes typed with spaces/hyphens or lowercase, old 4-char codes
     // included: normalization only cleans the input, lookup is exact.
     function normalizeRoomCode(raw) {
@@ -176,6 +222,7 @@ function createRealtime({ io, server, db, engine }) {
 
     // Ping gauge
     socket.on('ping_check', (ts) => {
+      if (!allowEvent(5)) return;
       if (typeof ts === 'number') socket.emit('pong_check', ts);
     });
 
@@ -195,6 +242,7 @@ function createRealtime({ io, server, db, engine }) {
     // Strict token-verified session binding
     socket.on('set_user_session', async ({ sessionToken } = {}) => {
       if (!allowEvent(6)) return;
+      if (!allowSensitive('set_user_session', 20)) return;
       if (!sessionToken || typeof sessionToken !== 'string') {
         socket.emit('session_terminated', { reason: 'missing_token', message: 'الجلسة غير صالحة، يرجى تسجيل الدخول.' });
         return;
@@ -223,6 +271,7 @@ function createRealtime({ io, server, db, engine }) {
     });
 
     socket.on('clear_user_session', () => {
+      if (!allowEvent(6)) return;
       if (socket.authUserId) untrackUserSocket(socket.authUserId, socket);
       socket.authUserId = null;
       socket.authToken = null;
@@ -232,6 +281,7 @@ function createRealtime({ io, server, db, engine }) {
     // Create private room (registered account required for coin-stake tables!)
     socket.on('create_room', async ({ tier, maxPlayers } = {}) => {
       if (!allowEvent(4)) return;
+      if (!allowSensitive('create_room', 12)) return;
       const user = await resolveAuthUser();
       if (!user) {
         socket.emit('room_error', { message: 'سجّل حساباً مجانياً لإنشاء طاولة أونلاين واللعب مع صحابك!' });
@@ -251,6 +301,7 @@ function createRealtime({ io, server, db, engine }) {
     // Bot Training (free practice for both guests and registered players — 0 coin/gem farming!)
     socket.on('create_bot_room', async ({ name, avatar, guestId, wantedPlayers } = {}) => {
       if (!allowEvent(4)) return;
+      if (!allowSensitive('create_bot_room', 12)) return;
       const user = await resolveAuthUser();
       if (user) engine.removeRoomsByUserId(user.id, null, 'بدأ تدريب جديد');
       const room = engine.createRoom({
@@ -271,6 +322,7 @@ function createRealtime({ io, server, db, engine }) {
     // Matchmaking (registered account + sufficient balance required!)
     socket.on('join_matchmaking', async ({ tier, wantedPlayers, fillWithBots } = {}) => {
       if (!allowEvent(4)) return;
+      if (!allowSensitive('join_matchmaking', 30)) return;
       const user = await resolveAuthUser();
       if (!user) {
         socket.emit('matchmaking_error', { message: 'سجّل حساباً مجانياً لدخول الأونلاين والربح وحفظ مستواك!' });
@@ -285,6 +337,7 @@ function createRealtime({ io, server, db, engine }) {
     });
 
     socket.on('cancel_matchmaking', () => {
+      if (!allowEvent(6)) return;
       engine.removeFromMatchmaking(socket.id);
       socket.emit('matchmaking_status', { status: 'cancelled' });
     });
@@ -292,14 +345,19 @@ function createRealtime({ io, server, db, engine }) {
     // Join room (auth verified — no userId hijacking!)
     socket.on('join_room', async ({ code } = {}) => {
       if (!allowEvent(5)) return;
+      if (!allowSensitive('join_room', 30)) return;
       const user = await resolveAuthUser();
       if (!user) {
         socket.emit('error_message', 'سجّل حساباً مجانياً للانضمام لطاولات الأونلاين!');
         return;
       }
+      if (roomJoinBlocked(user.id)) {
+        socket.emit('error_message', 'محاولات دخول كتير بكود غلط، استنى 5 دقايق وحاول تاني.');
+        return;
+      }
       const rCode = normalizeRoomCode(code);
       const room = engine.rooms.get(rCode);
-      if (!room) { socket.emit('error_message', 'كود الغرفة غير موجود!'); return; }
+      if (!room) { recordFailedRoomJoin(user.id); socket.emit('error_message', 'كود الغرفة غير موجود!'); return; }
 
       const existing = room.players.find(p => p.userId === user.id);
       if (existing) {
@@ -329,16 +387,19 @@ function createRealtime({ io, server, db, engine }) {
     // Strict token-verified reconnect
     socket.on('reconnect_room', async ({ code, guestId } = {}) => {
       if (!allowEvent(5)) return;
+      if (!allowSensitive('reconnect_room', 30)) return;
       const user = await resolveAuthUser();
+      const who = user ? user.id : (guestId ? `guest:${String(guestId).slice(0, 64)}` : 'anon');
+      if (roomJoinBlocked(who)) { socket.emit('reconnect_failed', { reason: 'too_many_attempts' }); return; }
       const rCode = normalizeRoomCode(code);
       const room = engine.rooms.get(rCode);
-      if (!room) { socket.emit('reconnect_failed', { reason: 'room_not_found' }); return; }
+      if (!room) { recordFailedRoomJoin(who); socket.emit('reconnect_failed', { reason: 'room_not_found' }); return; }
       if (room.status === 'gameover') { socket.emit('reconnect_failed', { reason: 'game_already_over' }); return; }
 
       const existing = user
         ? room.players.find(p => p.userId === user.id)
         : (guestId ? room.players.find(p => p.guestId && p.guestId === String(guestId).slice(0, 64)) : null);
-      if (!existing) { socket.emit('reconnect_failed', { reason: 'player_not_found' }); return; }
+      if (!existing) { recordFailedRoomJoin(who); socket.emit('reconnect_failed', { reason: 'player_not_found' }); return; }
       engine.rebindSeat(room, existing, socket.id);
       socket.currentRoomCode = rCode;
       socket.join(rCode);
@@ -349,6 +410,7 @@ function createRealtime({ io, server, db, engine }) {
 
     socket.on('invite_friend_to_room', async ({ friendId, roomCode } = {}) => {
       if (!allowEvent(3)) return;
+      if (!allowSensitive('invite_friend_to_room', 30)) return;
       const user = await resolveAuthUser();
       if (!user) return;
       const fId = Number(friendId);
@@ -400,6 +462,7 @@ function createRealtime({ io, server, db, engine }) {
 
     socket.on('start_game', async () => {
       if (!allowEvent(3)) return;
+      if (!allowSensitive('start_game', 20)) return;
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'lobby' || room.players[0]?.id !== socket.id) return;
       if (room.starting) { socket.emit('error_message', 'الجولة بتبدأ دلوقتي، استنى ثانية!'); return; }
@@ -414,6 +477,7 @@ function createRealtime({ io, server, db, engine }) {
     // charged — any player toggles their own readiness, not just the host.
     socket.on('rematch', async ({ ready } = {}) => {
       if (!allowEvent(3)) return;
+      if (!allowSensitive('rematch', 20)) return;
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'gameover') return;
       const res = await engine.setRematchReady(room, socket.id, ready !== false);
@@ -654,6 +718,7 @@ function createRealtime({ io, server, db, engine }) {
     // Report a player at the same table (stored for admin review).
     socket.on('report_player', ({ targetPlayerId, reason } = {}) => {
       if (!allowEvent(2)) return;
+      if (!allowSensitive('report_player', 10)) return;
       const room = engine.findRoomBySocket(socket);
       if (!room) return;
       const reporter = room.players.find(p => p.id === socket.id);
@@ -700,6 +765,7 @@ function createRealtime({ io, server, db, engine }) {
     });
 
     socket.on('leave_room', () => {
+      if (!allowEvent(6)) return;
       engine.removeFromMatchmaking(socket.id);
       const room = engine.findRoomBySocket(socket);
       if (!room) { socket.emit('left_room_success'); return; }
@@ -757,6 +823,17 @@ function createRealtime({ io, server, db, engine }) {
     });
   }
 
+  // Connection flood guard (generous: shared NATs and reconnect storms).
+  io.use((socket, next) => {
+    const ip = socketIp(socket);
+    const now = Date.now();
+    const alive = pruneBucket(connectionBuckets, ip, 60 * 1000, now);
+    if (alive.length >= 120) return next(new Error('rate_limited'));
+    alive.push(now);
+    connectionBuckets.set(ip, alive);
+    next();
+  });
+
   io.on('connection', (socket) => registerSocketHandlers(socket));
 
   // Hardened Godot Native WebSocket Bridge (maxPayload 64KB)
@@ -770,13 +847,13 @@ function createRealtime({ io, server, db, engine }) {
     } catch (e) {}
   });
 
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws, req) => {
     const wsId = 'ws_' + Math.random().toString(36).slice(2, 10);
     const handlers = {};
     const wsSock = {
       id: wsId,
       isWs: true,
-      handshake: { auth: {} },
+      handshake: { auth: {}, address: req?.socket?.remoteAddress || 'unknown', headers: req?.headers || {} },
       emit(event, data) { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ event, data })); },
       join(code) { if (!wsRooms.has(code)) wsRooms.set(code, new Set()); wsRooms.get(code).add(wsSock); },
       leave(code) { if (wsRooms.has(code)) { wsRooms.get(code).delete(wsSock); if (!wsRooms.get(code).size) wsRooms.delete(code); } },
