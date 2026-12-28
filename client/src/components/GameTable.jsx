@@ -109,7 +109,15 @@ export default function GameTable({
         socket.emit('play_action_card', { cardId: card.id, targetIdx: modalTarget });
       } else return;
     } else if (type === 'herbaiya' && copiedAction) {
-      socket.emit('play_action_card', { cardId: card.id, copiedAction, targetIdx: modalTarget ?? undefined, value: modalValue ?? undefined });
+      const needsValue = ['magnatees', 'special'].includes(copiedAction);
+      const needsTarget = ['special', 'bos_bosa', 'sayad', 'msh_shaifak', 'kefaya_3leik', 'badl_edain'].includes(copiedAction);
+      if (needsValue && modalValue === null) return;
+      if (needsTarget && modalTarget === null) return;
+      if (copiedAction === 'badl_edain' && modalTarget2 !== null) {
+        socket.emit('play_action_card', { cardId: card.id, copiedAction, swapTwoOthers: true, target1Idx: modalTarget, target2Idx: modalTarget2 });
+      } else {
+        socket.emit('play_action_card', { cardId: card.id, copiedAction, targetIdx: modalTarget ?? undefined, value: modalValue ?? undefined });
+      }
     } else return;
     setActiveModal(null);
     setSelectedCardId(null);
@@ -465,13 +473,44 @@ export default function GameTable({
                 {validHerbaiyaActions.length ? (
                   <div className="flex flex-wrap gap-1.5">
                     {validHerbaiyaActions.map(c => (
-                      <button key={c.type} onClick={() => setCopiedAction(c.type)} className={`px-3 py-1.5 rounded-xl text-xs font-black ${copiedAction === c.type ? 'bg-purple-400 text-black' : 'bg-black/55 text-white border border-white/20'}`}>
+                      <button key={c.type} onClick={() => { setCopiedAction(c.type); setModalValue(null); setModalTarget(null); setModalTarget2(null); }} className={`px-3 py-1.5 rounded-xl text-xs font-black ${copiedAction === c.type ? 'bg-purple-400 text-black' : 'bg-black/55 text-white border border-white/20'}`}>
                         {catalog.actionCards[c.type]?.name}
                       </button>
                     ))}
                   </div>
                 ) : (
                   <p className="text-xs text-amber-200">لم ينزل أي كارت أكشن قابل للتقليد على الأرض بعد!</p>
+                )}
+                {copiedAction === 'magnatees' && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {myUniqueNumbers.map(v => (
+                      <button key={v} onClick={() => setModalValue(v)} className={`px-3 py-1.5 rounded-xl text-xs font-black ${modalValue === v ? 'bg-amber-400 text-[#1c1002]' : 'bg-black/55 text-white border border-white/20'}`}>{cardNumberLabel(v)}</button>
+                    ))}
+                  </div>
+                )}
+                {copiedAction === 'special' && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {Array.from({ length: 13 }).map((_, v) => (
+                      <button key={v} onClick={() => setModalValue(v)} className={`px-2.5 py-1 rounded-lg text-xs font-black ${modalValue === v ? 'bg-cyan-400 text-[#041e2e]' : 'bg-black/55 text-white border border-white/20'}`}>{cardNumberLabel(v)}</button>
+                    ))}
+                  </div>
+                )}
+                {['special', 'bos_bosa', 'sayad', 'msh_shaifak', 'kefaya_3leik', 'badl_edain'].includes(copiedAction) && (
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {opponents.map(o => {
+                      const idx = roomState.players.findIndex(p => p.id === o.id);
+                      const picked = modalTarget === idx || modalTarget2 === idx;
+                      return (
+                        <button key={o.id} onClick={() => {
+                          if (copiedAction !== 'badl_edain') { setModalTarget(idx); return; }
+                          if (modalTarget === null) setModalTarget(idx);
+                          else if (modalTarget === idx) setModalTarget(null);
+                          else if (modalTarget2 === idx) setModalTarget2(null);
+                          else setModalTarget2(idx);
+                        }} className={`py-2 px-2 rounded-xl text-xs font-black ${picked ? 'bg-amber-400 text-[#1c1002]' : 'bg-black/55 text-white border border-white/20'}`}>{o.name}</button>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
             )}

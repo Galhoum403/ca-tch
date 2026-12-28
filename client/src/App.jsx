@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { io } from 'socket.io-client';
-import { apiFetch, getServerBaseUrl, getToken, setToken, STORAGE_KEYS, formatNumber } from './lib/config';
+import { apiFetch, getServerBaseUrl, getToken, setToken, STORAGE_KEYS, formatNumber, getGuestId } from './lib/config';
 import { soundFx } from './lib/audio';
 import { VoiceChatManager } from './lib/voice';
 import AvatarWithFrame from './components/AvatarWithFrame';
@@ -159,6 +159,11 @@ export default function App() {
       socket.emit('ping_check', Date.now());
       const tok = getToken();
       if (tok) socket.emit('set_user_session', { sessionToken: tok });
+      // Reconnect to the room we were in before a disconnect / app restart.
+      try {
+        const savedCode = localStorage.getItem(STORAGE_KEYS.ROOM_CODE);
+        if (savedCode) socket.emit('reconnect_room', { code: savedCode, guestId: getGuestId() });
+      } catch {}
     });
     socket.on('disconnect', () => { setConnectionStatus('disconnected'); setPing(null); });
     socket.on('pong_check', (ts) => setPing(Math.max(1, Date.now() - ts)));
@@ -183,7 +188,14 @@ export default function App() {
       setShowAuthModal(true);
     });
 
+    socket.on('reconnect_success', ({ code }) => {
+      try { if (code) localStorage.setItem(STORAGE_KEYS.ROOM_CODE, code); } catch {}
+    });
+    socket.on('reconnect_failed', () => {
+      try { localStorage.removeItem(STORAGE_KEYS.ROOM_CODE); } catch {}
+    });
     socket.on('room_state', (state) => {
+      try { if (state?.code) localStorage.setItem(STORAGE_KEYS.ROOM_CODE, state.code); } catch {}
       setRoomState(state);
       setIsMatchmaking(false);
       if (state.status !== 'playing') {
@@ -192,7 +204,7 @@ export default function App() {
       if (state.status === 'playing') setMatchRewards(null);
     });
 
-    socket.on('left_room_success', () => { setRoomState(null); setMatchRewards(null); voiceRef.current?.stop(); setVoiceActive(false); });
+    socket.on('left_room_success', () => { try { localStorage.removeItem(STORAGE_KEYS.ROOM_CODE); } catch {} setRoomState(null); setMatchRewards(null); voiceRef.current?.stop(); setVoiceActive(false); });
     socket.on('matchmaking_status', ({ status, position, total }) => {
       if (status === 'searching') setMmInfo({ position: position || 1, total: total || 4 });
       if (status === 'cancelled') setIsMatchmaking(false);
@@ -558,7 +570,7 @@ export default function App() {
                 <button
                   onClick={() => {
                     soundFx.unlock();
-                    socketRef.current?.emit('create_bot_room', { name: currentUser?.username || 'ضيف كاتش', avatar: currentUser?.avatar || '/avatars/saeedi.png' });
+                    socketRef.current?.emit('create_bot_room', { name: currentUser?.username || 'ضيف كاتش', avatar: currentUser?.avatar || '/avatars/saeedi.png', guestId: getGuestId() });
                   }}
                   className="btn-blue py-2.5 rounded-2xl text-xs font-black"
                 >

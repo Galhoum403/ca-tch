@@ -921,8 +921,30 @@ class GameEngine {
     }, delayMs);
   }
 
+  hasPendingPrompt(room) {
+    return Boolean(room && room.players.some(p => p.pendingHatEntaPrompt || p.pendingLiarPrompt || p.pendingBosBosa));
+  }
+
+  // Rebind a registered player's seat to a fresh socket after a disconnect /
+  // new login, preserving hand, sets, turn position and any pending prompt.
+  rebindUserSeat(userId, newSocketId) {
+    const rebound = [];
+    for (const room of this.rooms.values()) {
+      const seat = room.players.find(p => p.userId === userId && p.id !== newSocketId);
+      if (!seat) continue;
+      if (seat.disconnectTimer) { clearTimeout(seat.disconnectTimer); seat.disconnectTimer = null; }
+      seat.id = newSocketId;
+      seat.connected = true;
+      if (seat.isBot) { seat.isBot = false; seat.name = seat.name.replace(/ \(بوت\)$/, ''); }
+      if (seat.isHost) room.hostId = newSocketId;
+      rebound.push({ room, seat });
+    }
+    return rebound;
+  }
+
   handleAsk(room, askerIdx, targetIdx, requestedNumber) {
     if (room.status !== 'playing') return { ok: false, error: 'الجولة غير نشطة' };
+    if (this.hasPendingPrompt(room)) return { ok: false, error: 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!' };
     if (!isValidPlayerIdx(room, askerIdx) || !isValidPlayerIdx(room, targetIdx) || askerIdx === targetIdx) {
       return { ok: false, error: 'هدف غير صالح' };
     }
@@ -952,14 +974,15 @@ class GameEngine {
           return { ok: true };
         }
       } else {
-        target.pendingHatEntaPrompt = { askerIdx, requestedNumber };
+        const hatPrompt = { askerIdx, requestedNumber };
+        target.pendingHatEntaPrompt = hatPrompt;
         this.emitToPlayer(target.id, 'hat_enta_counter_prompt', { askerName: asker.name, requestedNumber });
         this.pushLog(room, `${asker.name} طلب [${numLabel(requestedNumber)}] من ${target.name}.`);
         this.broadcastRoomState(room);
         if (room.hatEntaTimer) clearTimeout(room.hatEntaTimer);
         room.hatEntaTimer = setTimeout(() => {
           room.hatEntaTimer = null;
-          if (target.pendingHatEntaPrompt && room.status === 'playing') {
+          if (target.pendingHatEntaPrompt === hatPrompt && room.status === 'playing') {
             target.pendingHatEntaPrompt = null;
             this.continueNormalAskAfterHatEnta(room, askerIdx, targetIdx, requestedNumber);
           }
@@ -984,13 +1007,15 @@ class GameEngine {
         if (target.isBot) {
           if (Math.random() < 0.6) { this.executeLiarLie(room, askerIdx, targetIdx, requestedNumber); return; }
         } else {
-          target.pendingLiarPrompt = { askerIdx, requestedNumber, count: 1 };
+          if (target.pendingLiarPrompt) return;
+          const liarPrompt = { askerIdx, requestedNumber, count: 1 };
+          target.pendingLiarPrompt = liarPrompt;
           this.emitToPlayer(target.id, 'liar_decision_prompt', { askerName: asker.name, requestedNumber, count: 1 });
           this.broadcastRoomState(room);
           if (room.liarTimer) clearTimeout(room.liarTimer);
           room.liarTimer = setTimeout(() => {
             room.liarTimer = null;
-            if (target.pendingLiarPrompt && room.status === 'playing') {
+            if (target.pendingLiarPrompt === liarPrompt && room.status === 'playing') {
               target.pendingLiarPrompt = null;
               this.executeTruthfulTransfer(room, askerIdx, targetIdx, requestedNumber);
             }
@@ -1178,8 +1203,46 @@ class GameEngine {
     return { ok: true };
   }
 
+  validateActionRequirements(room, player, type, extraData = {}, requireExplicitTarget = false) {
+    const pIdx = room.players.findIndex(p => p.id === player.id);
+    if (type === 'magnatees') {
+      const num = Number(extraData.value);
+      if (!isValidCardNumber(num)) return { ok: false, error: 'اختر رقماً صالحاً من 0 إلى 12' };
+      if (!player.hand.some(c => c.type === 'number' && c.value === num)) {
+        return { ok: false, error: 'المغناطيس يتطلب أن يكون معك كارت من نفس الرقم في إيدك!' };
+      }
+    }
+    if (type === 'special') {
+      const tIdx = Number(extraData.targetIdx);
+      if (!isValidPlayerIdx(room, tIdx) || tIdx === pIdx) return { ok: false, error: 'اختر لاعباً مستهدفاً صالحاً' };
+      if (!isValidCardNumber(Number(extraData.value))) return { ok: false, error: 'اختر رقماً صالحاً من 0 إلى 12' };
+    }
+    if (type === 'bos_bosa') {
+      const tIdx = Number(extraData.targetIdx);
+      if (!isValidPlayerIdx(room, tIdx) || tIdx === pIdx) return { ok: false, error: 'اختر لاعباً مستهدفاً صالحاً' };
+      if (!room.players[tIdx].hand.length) return { ok: false, error: 'هذا اللاعب لا يملك كروتاً' };
+    }
+    if (type === 'badl_edain') {
+      if (extraData.swapTwoOthers) {
+        const t1 = Number(extraData.target1Idx); const t2 = Number(extraData.target2Idx);
+        if (!isValidPlayerIdx(room, t1) || !isValidPlayerIdx(room, t2) || t1 === t2 || t1 === pIdx || t2 === pIdx) {
+          return { ok: false, error: 'اختر لاعبين مختلفين للتبديل بينهما' };
+        }
+      } else {
+        const tIdx = extraData.targetIdx !== undefined ? Number(extraData.targetIdx) : -1;
+        if (!isValidPlayerIdx(room, tIdx) || tIdx === pIdx) return { ok: false, error: 'اختر لاعباً مستهدفاً صالحاً' };
+      }
+    }
+    if (requireExplicitTarget && ['sayad', 'msh_shaifak', 'kefaya_3leik'].includes(type)) {
+      const tIdx = Number(extraData.targetIdx);
+      if (!isValidPlayerIdx(room, tIdx) || tIdx === pIdx) return { ok: false, error: 'اختر لاعباً مستهدفاً صالحاً' };
+    }
+    return { ok: true };
+  }
+
   handlePlayAction(room, player, card, extraData = {}, isChameleonSub = false) {
     if (room.status !== 'playing') return { ok: false, error: 'الجولة غير نشطة' };
+    if (!isChameleonSub && this.hasPendingPrompt(room)) return { ok: false, error: 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!' };
     const pIdx = room.players.findIndex(p => p.id === player.id);
     if (pIdx === -1) return { ok: false, error: 'لاعب غير موجود' };
 
@@ -1200,6 +1263,10 @@ class GameEngine {
       if (['hat_enta', 'kdab', 'joker'].includes(copiedType)) {
         return { ok: false, error: 'لا يمكن تقليد هذا الكارت الدفاعي بالحرباية.' };
       }
+      // Validate the copied action's target/number BEFORE eating the herbaiya,
+      // so a missing choice never consumes the card and then fails.
+      const copyCheck = this.validateActionRequirements(room, player, copiedType, extraData, true);
+      if (!copyCheck.ok) return copyCheck;
       player.hand = player.hand.filter(c => c.id !== card.id);
       room.discardPile.push(card);
       room.lastPlayedCard = card;
@@ -1372,7 +1439,8 @@ class GameEngine {
         const target = room.players[tIdx];
         if (!player.isBot) {
           // Real pick-a-card: server waits for client's chosen cardIndex!
-          player.pendingBosBosa = { targetIdx: tIdx, targetId: target.id, targetName: target.name };
+          const bosPrompt = { targetIdx: tIdx, targetId: target.id, targetName: target.name };
+          player.pendingBosBosa = bosPrompt;
           this.emitToPlayer(player.id, 'bos_bosa_choose', {
             targetName: target.name,
             handCount: target.hand.length
@@ -1380,7 +1448,7 @@ class GameEngine {
           if (room.bosBosaTimer) clearTimeout(room.bosBosaTimer);
           room.bosBosaTimer = setTimeout(() => {
             room.bosBosaTimer = null;
-            if (player.pendingBosBosa) this.resolveBosBosaPick(room, player, 0);
+            if (player.pendingBosBosa === bosPrompt) this.resolveBosBosaPick(room, player, 0);
           }, 12000);
         } else {
           // Bot peeks instantly and keeps its turn instead of stalling until the turn timer.

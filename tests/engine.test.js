@@ -130,4 +130,81 @@ describe('Game Engine Correctness & Anti-Exploit Tests', () => {
     await db.flush();
     fs.rmSync(tmp, { recursive: true, force: true });
   });
+
+  it('prompt lock: a second ask/action during a pending prompt is rejected without overwriting it', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'catch-prompt-'));
+    const db = createDatabase({ forceLocal: true, dataDir: tmp });
+    await db.init();
+    const { engine } = makeTestEngine(db);
+    const room = engine.createRoom({ hostSocketId: 'p1', guestName: 'P1', isBotTraining: true });
+    engine.addBotToRoom(room); engine.addBotToRoom(room); engine.addBotToRoom(room);
+    room.status = 'playing';
+    const [p1, p2] = room.players;
+    p2.isBot = false;
+    p1.hand = [{ id: 'n5', type: 'number', value: 5 }];
+    p2.hand = [{ id: 'n5b', type: 'number', value: 5 }, { id: 'h1', type: 'hat_enta' }];
+    const res = engine.handleAsk(room, 0, 1, 5);
+    assert.equal(res.ok, true);
+    assert.ok(p2.pendingHatEntaPrompt);
+    const promptRef = p2.pendingHatEntaPrompt;
+    // Second ask and an action play must both be rejected, prompt untouched.
+    assert.equal(engine.handleAsk(room, 0, 1, 5).ok, false);
+    const act = { id: 'm1', type: 'mana3a' }; p1.hand.push(act);
+    assert.equal(engine.handlePlayAction(room, p1, act).ok, false);
+    assert.equal(p2.pendingHatEntaPrompt, promptRef);
+    assert.ok(p1.hand.some(c => c.id === 'm1')); // card not consumed
+    engine.clearRoomTimers(room);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  it('herbaiya copies any discard (not only last) and is not eaten when target/number missing', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'catch-herb-'));
+    const db = createDatabase({ forceLocal: true, dataDir: tmp });
+    await db.init();
+    const { engine } = makeTestEngine(db);
+    const room = engine.createRoom({ hostSocketId: 'p1', guestName: 'P1', isBotTraining: true });
+    engine.addBotToRoom(room); engine.addBotToRoom(room); engine.addBotToRoom(room);
+    room.status = 'playing';
+    const p1 = room.players[0];
+    // special is NOT the last discard; mana3a is.
+    room.discardPile = [{ id: 'd1', type: 'special' }, { id: 'd2', type: 'mana3a' }];
+    const herb = { id: 'hb1', type: 'herbaiya' };
+    p1.hand = [herb, { id: 'n3', type: 'number', value: 3 }];
+    room.players[1].hand = [{ id: 'n7', type: 'number', value: 7 }];
+    // Missing target/value: rejected, herbaiya stays in hand.
+    const bad = engine.handlePlayAction(room, p1, herb, { copiedAction: 'special' });
+    assert.equal(bad.ok, false);
+    assert.ok(p1.hand.some(c => c.id === 'hb1'));
+    // With target+number: copies special from mid-discard.
+    const ok = engine.handlePlayAction(room, p1, herb, { copiedAction: 'special', targetIdx: 1, value: 7 });
+    assert.equal(ok.ok, true);
+    assert.ok(!p1.hand.some(c => c.id === 'hb1'));
+    assert.ok(p1.hand.some(c => c.type === 'number' && c.value === 7));
+    engine.clearRoomTimers(room);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  it('rebindUserSeat preserves hand/turn/prompt on reconnect', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'catch-rebind-'));
+    const db = createDatabase({ forceLocal: true, dataDir: tmp });
+    await db.init();
+    const { user } = await db.registerUser('RebindTester', 'password123');
+    const { engine } = makeTestEngine(db);
+    const room = engine.createRoom({ hostSocketId: 'old-sock', user, isBotTraining: true });
+    engine.addBotToRoom(room); engine.addBotToRoom(room); engine.addBotToRoom(room);
+    room.status = 'playing'; room.currentIdx = 0;
+    const seat = room.players[0];
+    seat.hand = [{ id: 'n9', type: 'number', value: 9 }];
+    seat.pendingLiarPrompt = { askerIdx: 1, requestedNumber: 9, count: 1 };
+    seat.connected = false;
+    const rebound = engine.rebindUserSeat(user.id, 'new-sock');
+    assert.equal(rebound.length, 1);
+    assert.equal(seat.id, 'new-sock');
+    assert.equal(seat.connected, true);
+    assert.equal(seat.hand.length, 1);
+    assert.ok(seat.pendingLiarPrompt);
+    assert.equal(room.currentIdx, 0);
+    engine.clearRoomTimers(room);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
 });

@@ -83,10 +83,13 @@ function createRealtime({ io, server, db, engine }) {
     }
   }
 
-  function kickUser(userId, { exceptSocketId = null, reason = 'multiple_logins', message = 'تم فتح هذا الحساب من جهاز آخر! تم تسجيل الخروج تلقائياً.' } = {}) {
+  function kickUser(userId, { exceptSocketId = null, reason = 'multiple_logins', message = 'تم فتح هذا الحساب من جهاز آخر! تم تسجيل الخروج تلقائياً.', preserveSeat = false } = {}) {
     const uid = Number(userId);
     if (!uid) return;
-    engine.removeRoomsByUserId(uid, exceptSocketId, reason === 'banned' ? 'تم حظر الحساب' : 'دخول من جهاز آخر');
+    // preserveSeat: the same user is reconnecting on a new socket and their
+    // seat was already rebound to it — kicking the old socket must not
+    // remove the seat/hand/turn from the room.
+    if (!preserveSeat) engine.removeRoomsByUserId(uid, exceptSocketId, reason === 'banned' ? 'تم حظر الحساب' : 'دخول من جهاز آخر');
 
     const toKick = new Set();
     const set = userSockets.get(uid);
@@ -162,6 +165,19 @@ function createRealtime({ io, server, db, engine }) {
       if (typeof ts === 'number') socket.emit('pong_check', ts);
     });
 
+    function reemitPendingPrompt(socket, room, seat) {
+      if (seat.pendingHatEntaPrompt) {
+        const asker = room.players[seat.pendingHatEntaPrompt.askerIdx];
+        socket.emit('hat_enta_counter_prompt', { askerName: asker?.name || '', requestedNumber: seat.pendingHatEntaPrompt.requestedNumber });
+      } else if (seat.pendingLiarPrompt) {
+        const asker = room.players[seat.pendingLiarPrompt.askerIdx];
+        socket.emit('liar_decision_prompt', { askerName: asker?.name || '', requestedNumber: seat.pendingLiarPrompt.requestedNumber, count: 1 });
+      } else if (seat.pendingBosBosa) {
+        const target = room.players[seat.pendingBosBosa.targetIdx];
+        socket.emit('bos_bosa_choose', { targetName: seat.pendingBosBosa.targetName, handCount: target?.hand.length || 0 });
+      }
+    }
+
     // Strict token-verified session binding
     socket.on('set_user_session', async ({ sessionToken } = {}) => {
       if (!allowEvent(6)) return;
@@ -174,12 +190,22 @@ function createRealtime({ io, server, db, engine }) {
         socket.emit('session_terminated', { reason: 'invalid_session', message: 'انتهت صلاحية جلستك أو تم تسجيل الدخول من جهاز آخر.' });
         return;
       }
-      kickUser(user.id, { exceptSocketId: socket.id });
+      // Reconnect path: rebind any existing seat (hand/turn/prompt intact)
+      // to this socket BEFORE kicking older sockets, and preserve the seat.
+      const rebound = engine.rebindUserSeat(user.id, socket.id);
+      kickUser(user.id, { exceptSocketId: socket.id, preserveSeat: rebound.length > 0 });
       if (socket.authUserId && socket.authUserId !== user.id) untrackUserSocket(socket.authUserId, socket);
       socket.authUserId = user.id;
       socket.authToken = sessionToken;
       trackUserSocket(user.id, socket);
       socket.emit('user_updated', user);
+      for (const { room, seat } of rebound) {
+        socket.currentRoomCode = room.code;
+        socket.join(room.code);
+        socket.emit('reconnect_success', { code: room.code, name: seat.name });
+        reemitPendingPrompt(socket, room, seat);
+        broadcastRoomState(room);
+      }
     });
 
     socket.on('clear_user_session', () => {
@@ -211,7 +237,7 @@ function createRealtime({ io, server, db, engine }) {
     });
 
     // Bot Training (free practice for both guests and registered players — 0 coin/gem farming!)
-    socket.on('create_bot_room', async ({ name, avatar } = {}) => {
+    socket.on('create_bot_room', async ({ name, avatar, guestId } = {}) => {
       if (!allowEvent(4)) return;
       const user = await resolveAuthUser();
       if (user) engine.removeRoomsByUserId(user.id, null, 'بدأ تدريب جديد');
@@ -223,6 +249,7 @@ function createRealtime({ io, server, db, engine }) {
         isBotTraining: true,
         maxPlayers: 4
       });
+      if (!user && guestId) room.players[0].guestId = String(guestId).slice(0, 64);
       socket.currentRoomCode = room.code;
       socket.join(room.code);
       while (room.players.length < 4) engine.addBotToRoom(room);
@@ -293,7 +320,7 @@ function createRealtime({ io, server, db, engine }) {
     });
 
     // Strict token-verified reconnect
-    socket.on('reconnect_room', async ({ code } = {}) => {
+    socket.on('reconnect_room', async ({ code, guestId } = {}) => {
       if (!allowEvent(5)) return;
       const user = await resolveAuthUser();
       const rCode = String(code || '').toUpperCase().trim();
@@ -302,16 +329,18 @@ function createRealtime({ io, server, db, engine }) {
       if (room.status === 'gameover') { socket.emit('reconnect_failed', { reason: 'game_already_over' }); return; }
 
       const existing = user
-        ? room.players.find(p => !p.isBot && p.userId === user.id)
-        : null;
+        ? room.players.find(p => p.userId === user.id)
+        : (guestId ? room.players.find(p => p.guestId && p.guestId === String(guestId).slice(0, 64)) : null);
       if (!existing) { socket.emit('reconnect_failed', { reason: 'player_not_found' }); return; }
       if (existing.disconnectTimer) { clearTimeout(existing.disconnectTimer); existing.disconnectTimer = null; }
       existing.id = socket.id;
       existing.connected = true;
+      if (existing.isBot) { existing.isBot = false; existing.name = existing.name.replace(/ \(بوت\)$/, ''); }
       if (existing.isHost) room.hostId = socket.id;
       socket.currentRoomCode = rCode;
       socket.join(rCode);
       socket.emit('reconnect_success', { code: rCode, name: existing.name });
+      reemitPendingPrompt(socket, room, existing);
       broadcastRoomState(room);
     });
 
@@ -381,6 +410,7 @@ function createRealtime({ io, server, db, engine }) {
       if (!allowEvent(8)) return;
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'playing') return;
+      if (engine.hasPendingPrompt(room)) { socket.emit('error_message', 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!'); return; }
       const pIdx = room.players.findIndex(p => p.id === socket.id);
       if (pIdx !== room.currentIdx) return;
       const num = Number(value);
@@ -399,6 +429,7 @@ function createRealtime({ io, server, db, engine }) {
       if (!allowEvent(6)) return;
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'playing') return;
+      if (engine.hasPendingPrompt(room)) { socket.emit('error_message', 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!'); return; }
       const pIdx = room.players.findIndex(p => p.id === socket.id);
       if (pIdx !== room.currentIdx) return;
       const player = room.players[pIdx];
@@ -422,6 +453,7 @@ function createRealtime({ io, server, db, engine }) {
       if (!allowEvent(8)) return;
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'playing') return;
+      if (engine.hasPendingPrompt(room)) { socket.emit('error_message', 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!'); return; }
       const pIdx = room.players.findIndex(p => p.id === socket.id);
       if (pIdx === -1) return;
       const player = room.players[pIdx];
@@ -450,6 +482,7 @@ function createRealtime({ io, server, db, engine }) {
       if (!allowEvent(5)) return;
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'playing') return;
+      if (engine.hasPendingPrompt(room)) { socket.emit('error_message', 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!'); return; }
       const pIdx = room.players.findIndex(p => p.id === socket.id);
       if (pIdx !== room.currentIdx) {
         socket.emit('error_message', 'تفعيل الجوكر متاح في دورك فقط!');
@@ -466,6 +499,7 @@ function createRealtime({ io, server, db, engine }) {
       if (!allowEvent(5)) return;
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'playing') return;
+      if (engine.hasPendingPrompt(room)) { socket.emit('error_message', 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!'); return; }
       const pIdx = room.players.findIndex(p => p.id === socket.id);
       if (pIdx === -1) return;
       const player = room.players[pIdx];

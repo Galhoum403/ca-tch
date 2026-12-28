@@ -5,8 +5,21 @@
 export const STORAGE_KEYS = {
   TOKEN: 'catch_v3_token',
   LANG: 'catch_v3_lang',
-  MUTED: 'catch_v3_muted'
+  MUTED: 'catch_v3_muted',
+  ROOM_CODE: 'catch_v3_room_code',
+  GUEST_ID: 'catch_v3_guest_id'
 };
+
+export function getGuestId() {
+  try {
+    let id = localStorage.getItem(STORAGE_KEYS.GUEST_ID);
+    if (!id) {
+      id = 'g_' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+      localStorage.setItem(STORAGE_KEYS.GUEST_ID, id);
+    }
+    return id;
+  } catch { return ''; }
+}
 
 export const PROD_SERVER_URL = 'https://ca-tch-production.up.railway.app';
 
