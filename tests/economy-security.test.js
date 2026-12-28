@@ -52,7 +52,7 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     assert.equal(reg.data.success, true);
     assert.equal(reg.data.recoveryCodes.length, 8);
     assert.equal(reg.data.user.coins, 500);
-    assert.equal(reg.data.user.gems, 10);
+    assert.equal(reg.data.user.gems, 30);
 
     const legacy1 = await req('/api/customization', { method: 'POST', token: reg.data.token, body: { coins: 999999, gems: 999999 } });
     assert.equal(legacy1.status, 410);
@@ -166,7 +166,7 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     assert.equal(reg.data.user.exp, catalog.OWNER_EXP);
     // Owner grant pays no retroactive level-up rewards
     assert.equal(reg.data.user.coins, 500);
-    assert.equal(reg.data.user.gems, 10);
+    assert.equal(reg.data.user.gems, 30);
   });
 
   it('pays level-up coins/gems once per level with accessory EXP bonus, no re-farm after drop', async () => {
@@ -183,7 +183,7 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     assert.deepEqual(res.levelUpRewards, [{ level: 5, coins: 70, gems: 1 }]);
     assert.equal(res.user.level, 5);
     assert.equal(res.user.coins, 500 + 200 + 70);
-    assert.equal(res.user.gems, 10 + 1 + 1);
+    assert.equal(res.user.gems, 30 + 1 + 1);
     assert.ok(db.state.wallet_ledger.some(e => e.user_id === uid && e.reason === 'level_up_reward' && e.item_id === '5'));
 
     // Drop back below Lv5 (reborn-style) and cross again: no second payout

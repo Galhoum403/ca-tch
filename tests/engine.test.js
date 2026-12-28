@@ -123,7 +123,7 @@ describe('Game Engine Correctness & Anti-Exploit Tests', () => {
     await db.flush();
     const after = await db.getUserById(user.id);
     assert.equal(after.coins, 500);
-    assert.equal(after.gems, 10);
+    assert.equal(after.gems, 30);
     assert.equal(after.exp, 15);
 
     engine.clearRoomTimers(room);
