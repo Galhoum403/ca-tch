@@ -341,6 +341,33 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     assert.equal(noAuth.status, 403);
   });
 
+  it('session tokens are hashed at rest, legacy plaintext sessions migrate, recovery codes are longer', async () => {
+    const reg = await req('/api/register', { method: 'POST', body: { username: 'HashCheck', password: 'password123' } });
+    assert.equal(reg.status, 200);
+    for (const code of reg.data.recoveryCodes) {
+      assert.match(code, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    }
+    const stored = db.state.sessions.filter(x => x.user_id === reg.data.user.id);
+    assert.equal(stored.length, 1);
+    assert.ok(stored[0].token.startsWith('sha256:'), 'stored token is hashed');
+    assert.notEqual(stored[0].token, reg.data.token);
+    const me = await req('/api/me', { token: reg.data.token });
+    assert.equal(me.status, 200);
+
+    const legacyToken = 'tok_legacy_plaintext_session_for_migration_test';
+    db.state.sessions = db.state.sessions.filter(x => x.user_id !== reg.data.user.id);
+    db.state.sessions.push({
+      token: legacyToken, user_id: reg.data.user.id,
+      created_at: new Date().toISOString(),
+      expires_at: new Date(Date.now() + 86400000).toISOString()
+    });
+    const meLegacy = await req('/api/me', { token: legacyToken });
+    assert.equal(meLegacy.status, 200, 'legacy session keeps working');
+    const upgraded = db.state.sessions.find(x => x.user_id === reg.data.user.id);
+    assert.ok(upgraded.token.startsWith('sha256:'), 'legacy session upgraded to hash on use');
+    assert.notEqual(upgraded.token, legacyToken);
+  });
+
   it('checks username uniqueness across MORE than 200 users (fixes old slice(0,200) bug)', async () => {
     for (let i = 0; i < 205; i++) {
       db.state.users.push({
