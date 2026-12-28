@@ -352,6 +352,7 @@ class LocalStore {
   }
 
   async isUsernameTaken(name, excludeUserId = null) {
+    if (catalog.isOwnerNameVariant(name)) return true;
     return this._runExclusive(async () => {
       const u = this._findUserByName(name);
       if (!u) return false;
@@ -577,6 +578,7 @@ class LocalStore {
 
   async renameUserWithCard(userId, newName) {
     const cleanName = H.validateUsername(newName);
+    if (catalog.isReservedOwnerName(cleanName)) throw new Error('هذا الاسم محجوز لصاحب اللعبة');
     return this._runExclusive(async () => {
       const u = this._findUserById(userId);
       if (!u || u.is_banned) throw new Error('الحساب غير موجود أو محظور');

@@ -80,6 +80,23 @@ const OWNER_USERNAME = 'محمد1';
 const OWNER_LEVEL = 99;
 const OWNER_EXP = getExpForLevel(OWNER_LEVEL);
 function isOwnerUsername(name) { return String(name || '').trim() === OWNER_USERNAME; }
+// Reserved owner name: look-alike variants (spaces, tatweel, diacritics,
+// Arabic-Indic digits, separators) normalize to the same key and are blocked
+// for registration/rename/guest names, so nobody can impersonate the owner
+// or rename into the level-99 grant. The exact name itself stays unique in DB.
+function normalizeUsernameKey(name) {
+  return String(name || '').normalize('NFKC')
+    .replace(/[\u0640\u064B-\u0652\u0670\s_\-.]/g, '')
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .toLowerCase();
+}
+function isReservedOwnerName(name) {
+  return normalizeUsernameKey(name) === normalizeUsernameKey(OWNER_USERNAME);
+}
+function isOwnerNameVariant(name) {
+  return isReservedOwnerName(name) && !isOwnerUsername(name);
+}
 
 // --- CARTOON AVATARS (Only real assets inside /public/avatars/) ---
 const AVATARS = [
@@ -433,6 +450,9 @@ module.exports = {
   OWNER_LEVEL,
   OWNER_EXP,
   isOwnerUsername,
+  normalizeUsernameKey,
+  isReservedOwnerName,
+  isOwnerNameVariant,
   AVATARS,
   DEFAULT_UNLOCKED_AVATARS,
   ACCESSORY_TIERS,

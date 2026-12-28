@@ -268,6 +268,7 @@ class PostgresStore {
   }
 
   async isUsernameTaken(name, excludeUserId = null) {
+    if (catalog.isOwnerNameVariant(name)) return true;
     const q = String(name || '').trim().toLowerCase();
     if (!q) return false;
     const { rows } = await this.pool.query(
@@ -438,6 +439,7 @@ class PostgresStore {
 
   async renameUserWithCard(userId, newName) {
     const clean = H.validateUsername(newName);
+    if (catalog.isReservedOwnerName(clean)) throw new Error('هذا الاسم محجوز لصاحب اللعبة');
     try {
       return await this._withTx(async (client) => {
         const { rows } = await client.query('SELECT * FROM users WHERE id = $1 FOR UPDATE', [Number(userId)]);

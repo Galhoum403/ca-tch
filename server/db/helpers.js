@@ -72,6 +72,9 @@ function validateUsername(raw) {
   if (/^bot_/i.test(clean)) {
     throw new Error('هذا الاسم محجوز للنظام');
   }
+  if (catalog.isOwnerNameVariant(clean)) {
+    throw new Error('هذا الاسم محجوز لصاحب اللعبة');
+  }
   return clean;
 }
 

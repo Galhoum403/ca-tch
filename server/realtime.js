@@ -83,19 +83,25 @@ function createRealtime({ io, server, db, engine }) {
     }
   }
 
-  function kickUser(userId, { exceptSocketId = null, reason = 'multiple_logins', message = 'تم فتح هذا الحساب من جهاز آخر! تم تسجيل الخروج تلقائياً.', preserveSeat = false } = {}) {
+  function kickUser(userId, { exceptSocketId = null, exceptToken = null, reason = 'multiple_logins', message = 'تم فتح هذا الحساب من جهاز آخر! تم تسجيل الخروج تلقائياً.', preserveSeat = false } = {}) {
     const uid = Number(userId);
     if (!uid) return;
     // preserveSeat: the same user is reconnecting on a new socket and their
     // seat was already rebound to it — kicking the old socket must not
     // remove the seat/hand/turn from the room.
-    if (!preserveSeat) engine.removeRoomsByUserId(uid, exceptSocketId, reason === 'banned' ? 'تم حظر الحساب' : 'دخول من جهاز آخر');
+    // When keeping the current session by token, its seat must survive too.
+    let keepSocketId = exceptSocketId;
+    if (!keepSocketId && exceptToken) {
+      const set0 = userSockets.get(uid);
+      if (set0) for (const s of set0) if (s.authToken === exceptToken) { keepSocketId = s.id; break; }
+    }
+    if (!preserveSeat) engine.removeRoomsByUserId(uid, keepSocketId, reason === 'banned' ? 'تم حظر الحساب' : 'دخول من جهاز آخر');
 
     const toKick = new Set();
     const set = userSockets.get(uid);
     if (set) {
       for (const s of set) {
-        if (s.id !== exceptSocketId) toKick.add(s);
+        if (s.id !== exceptSocketId && !(exceptToken && s.authToken === exceptToken)) toKick.add(s);
       }
     }
     for (const s of toKick) {
@@ -143,6 +149,7 @@ function createRealtime({ io, server, db, engine }) {
 
     function sanitizeGuestName(raw, fallback) {
       const clean = String(raw || '').replace(/[<>&"'`]/g, '').trim().slice(0, 16);
+      if (catalog.isReservedOwnerName(clean)) return fallback;
       return clean || fallback;
     }
 

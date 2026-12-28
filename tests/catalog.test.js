@@ -64,3 +64,16 @@ describe('Shared Catalog Integrity', () => {
     assert.match(catalog.getCairoDateStr(), /^\d{4}-\d{2}-\d{2}$/);
   });
 });
+
+describe('Reserved owner name', () => {
+  it('blocks look-alike variants of the owner name', () => {
+    assert.equal(catalog.isOwnerUsername('محمد1'), true);
+    assert.equal(catalog.isOwnerNameVariant('محمد1'), false);
+    for (const v of ['محمد 1', 'محمد١', 'مُحمد1', 'محمـد1', 'محمد_1', 'محمد-1']) {
+      assert.equal(catalog.isReservedOwnerName(v), true, v);
+      assert.equal(catalog.isOwnerNameVariant(v), true, v);
+    }
+    assert.equal(catalog.isReservedOwnerName('محمد2'), false);
+    assert.equal(catalog.isReservedOwnerName('أحمد1'), false);
+  });
+});

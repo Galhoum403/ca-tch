@@ -161,6 +161,8 @@ function createServerApp({ db }) {
 
   app.post('/api/logout', requireAuth, async (req, res) => {
     await db.logoutToken(req.token);
+    // Logout must also evict the live socket(s), not just the HTTP token.
+    realtime.kickUser(req.user.id, { reason: 'logged_out', message: 'تم تسجيل الخروج.' });
     res.json({ success: true });
   });
 
@@ -176,6 +178,9 @@ function createServerApp({ db }) {
   app.post('/api/change-password', authLimiter, requireAuth, async (req, res) => {
     try {
       await db.changePassword(req.user.id, req.body?.oldPassword, req.body?.newPassword, req.token);
+      // Password change evicts every other live socket; the current session
+      // (kept token) stays connected.
+      realtime.kickUser(req.user.id, { exceptToken: req.token, reason: 'password_changed', message: 'تم تغيير كلمة المرور، سجّل دخولك تاني.' });
       res.json({ success: true });
     } catch (err) {
       res.status(400).json({ success: false, error: err.message });
