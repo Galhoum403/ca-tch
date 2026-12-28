@@ -62,7 +62,7 @@
   <div id="dashboard" class="wrap hidden">
     <header class="card row">
       <div>
-        <h1>لوحة التحكم المركزية — CATCH v3</h1>
+        <h1>لوحة التحكم المركزية — كاتش</h1>
         <p class="muted">محرك القاعدة النشط: <strong id="dbAdapterName" style="color:#6ee7b7;">-</strong></p>
       </div>
       <div class="actions">
@@ -390,9 +390,9 @@
           wrap.appendChild(el('div', { className: 'room-card' }, [
             el('div', { className: 'row' }, [
               el('strong', { text: 'طاولة ' + r.code }),
-              el('span', { className: 'badge ' + (r.status === 'playing' ? 'badge-ok' : 'badge-gold'), text: r.status })
+              el('span', { className: 'badge ' + (r.status === 'playing' ? 'badge-ok' : 'badge-gold'), text: ({ lobby: 'في الانتظار', playing: 'جولة شغالة', joker_showdown: 'مواجهة جوكر', gameover: 'خلصت' })[r.status] || r.status })
             ]),
-            el('div', { className: 'muted', text: 'اللاعبون: ' + r.playerCount + '/' + r.maxPlayers + ' • ' + r.tier }),
+            el('div', { className: 'muted', text: 'اللاعبون: ' + r.playerCount + '/' + r.maxPlayers + ' • ' + ({ casual: 'روم البرونز', pro: 'روم المحترفين', legend: 'روم VIP' })[r.tier] || r.tier }),
             playersRow
           ]));
         }
@@ -413,7 +413,7 @@
             el('td', { text: Number(p.coins).toLocaleString() + ' عملة • ' + Number(p.gems).toLocaleString() + ' جوهرة' }),
             el('td', { text: 'Lv ' + p.level + ' (' + p.exp + ' EXP)' }),
             el('td', { text: p.games_won + ' / ' + p.games_played }),
-            el('td', { text: (p.active_frame || 'none') + ' • ' + (p.character_locked ? 'مقفول' : 'مفتوح') }),
+            el('td', { text: 'إطار: ' + ((p.active_frame && p.active_frame !== 'none') ? p.active_frame : 'بدون') + ' • شخصية ' + (p.character_locked ? 'مقفولة' : 'مفتوحة') }),
             el('td', {}, [el('span', { className: 'badge ' + (p.is_banned ? 'badge-red' : 'badge-ok'), text: p.is_banned ? 'محظور' : 'نشط' })]),
             el('td', {}, [
               el('div', { className: 'actions' }, [

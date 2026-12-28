@@ -279,7 +279,7 @@ function createServerApp({ db }) {
 
   // Disable old vulnerable endpoints permanently
   app.all(['/api/customization', '/api/claim-quest', '/api/spin-wheel', '/api/claim-streak', '/api/streak-info'], (req, res) => {
-    res.status(410).json({ success: false, error: 'تم تحديث السيرفر إلى الإصدار v3 — يرجى تحديث اللعبة.' });
+    res.status(410).json({ success: false, error: 'تم تحديث اللعبة — حدّث الصفحة أو التطبيق وحاول تاني.' });
   });
 
   // --- SOCIAL & LEADERBOARD ---
