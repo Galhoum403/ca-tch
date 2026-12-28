@@ -39,6 +39,12 @@
     .rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
     .room-card { background: #10081c; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 12px; }
     .err { color: #fca5a5; font-size: 12px; font-weight: 700; min-height: 16px; }
+    .ok-msg { color: #6ee7b7; font-size: 12px; font-weight: 700; min-height: 16px; }
+    .wheel-table input[type="color"] { width: 52px; height: 36px; padding: 2px; cursor: pointer; }
+    .wheel-table input[type="number"] { width: 110px; }
+    .wheel-table select { width: 110px; }
+    .wheel-total-bad { color: #fca5a5 !important; }
+    .wheel-total-good { color: #6ee7b7 !important; }
   </style>
 </head>
 <body>
@@ -72,6 +78,30 @@
       <div class="card"><span class="muted">إجمالي الجواهر</span><span id="statGems" class="stat-val" style="color:#38bdf8;">0</span></div>
       <div class="card"><span class="muted">الطاولات المفتوحة</span><span id="statRooms" class="stat-val" style="color:#34d399;">0</span></div>
       <div class="card"><span class="muted">المتصلين حالياً</span><span id="statSockets" class="stat-val" style="color:#c084fc;">0</span></div>
+    </section>
+
+    <section class="card" id="wheelSection">
+      <div class="row" style="margin-bottom:8px;">
+        <h2>🎡 عجلة الحظ</h2>
+        <div class="actions">
+          <button id="wheelReloadBtn" class="btn-dark">إعادة تحميل</button>
+          <button id="wheelResetBtn" class="btn-red">رجوع للافتراضي</button>
+          <button id="wheelSaveBtn" class="btn-gold">حفظ العجلة</button>
+        </div>
+      </div>
+      <p class="muted" style="margin:0 0 10px;">ظبط كل جائزة (عملات/جواهر وقيمتها ولون الشريحة) ونسبة وقوف العجلة عندها %. مجموع النسب لازم يكون 100% بالظبط عشان الحفظ يتم. الحفظ على السيرفر وبيفضل بعد إعادة النشر، واللاعبين هيشوفوا الشرائح الجديدة.</p>
+      <div class="table-wrap">
+        <table class="wheel-table">
+          <thead>
+            <tr><th>الشريحة</th><th>اللون</th><th>نوع الجائزة</th><th>القيمة</th><th>النسبة %</th><th>المعاينة</th></tr>
+          </thead>
+          <tbody id="wheelTbody"></tbody>
+        </table>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <strong>المجموع: <span id="wheelTotal">-</span>%</strong>
+        <span id="wheelMsg" class="err"></span>
+      </div>
     </section>
 
     <section class="card">
@@ -163,6 +193,7 @@
       let sessionToken = sessionStorage.getItem(SESSION_KEY) || '';
       let activeUser = null;
       let searchTimer = null;
+      let wheelLoaded = false;
 
       const $ = (id) => document.getElementById(id);
 
@@ -181,6 +212,7 @@
 
       function clearSession() {
         sessionToken = '';
+        wheelLoaded = false;
         sessionStorage.removeItem(SESSION_KEY);
         $('dashboard').classList.add('hidden');
         $('loginOverlay').classList.remove('hidden');
@@ -243,7 +275,105 @@
             renderRooms(statsData.rooms || []);
           }
           await loadPlayers($('searchInput').value);
+          if (!wheelLoaded) await loadWheel();
         } catch (e) {}
+      }
+
+      function wheelLabel(type, amount) {
+        return Number(amount || 0).toLocaleString('en-US') + ' ' + (type === 'gems' ? 'جواهر' : 'عملة');
+      }
+
+      function updateWheelTotal() {
+        let total = 0;
+        document.querySelectorAll('.wheel-weight').forEach(inp => { total += Number(inp.value) || 0; });
+        total = Math.round(total * 100) / 100;
+        const totalEl = $('wheelTotal');
+        totalEl.textContent = total;
+        const good = Math.abs(total - 100) <= 0.001;
+        totalEl.className = good ? 'wheel-total-good' : 'wheel-total-bad';
+        if (!good) {
+          $('wheelMsg').className = 'err';
+          $('wheelMsg').textContent = 'مجموع النسب لازم يكون 100% بالظبط، والمجموع الحالي ' + total + '%.';
+        } else if ($('wheelMsg').textContent.indexOf('مجموع النسب') === 0) {
+          $('wheelMsg').textContent = '';
+        }
+        document.querySelectorAll('#wheelTbody tr').forEach(tr => {
+          const type = tr.querySelector('.wheel-type').value;
+          const amount = tr.querySelector('.wheel-amount').value;
+          tr.querySelector('.wheel-preview').textContent = wheelLabel(type, amount);
+        });
+        return total;
+      }
+
+      function renderWheel(slices) {
+        const tbody = $('wheelTbody');
+        tbody.textContent = '';
+        (slices || []).forEach((sl, i) => {
+          const colorInp = el('input', { type: 'color', className: 'wheel-color', value: sl.color });
+          const typeSel = el('select', { className: 'wheel-type' }, [
+            el('option', { value: 'coins', text: 'عملات' }),
+            el('option', { value: 'gems', text: 'جواهر' })
+          ]);
+          typeSel.value = sl.type;
+          const amountInp = el('input', { type: 'number', className: 'wheel-amount', min: '1', max: '1000000', step: '1', value: sl.amount });
+          const weightInp = el('input', { type: 'number', className: 'wheel-weight', min: '0', max: '100', step: '0.1', value: sl.weight });
+          [colorInp, typeSel, amountInp, weightInp].forEach(inp => inp.addEventListener('input', updateWheelTotal));
+          tbody.appendChild(el('tr', {}, [
+            el('td', { text: 'شريحة ' + (i + 1) }),
+            el('td', {}, [colorInp]),
+            el('td', {}, [typeSel]),
+            el('td', {}, [amountInp]),
+            el('td', {}, [weightInp]),
+            el('td', { className: 'wheel-preview', text: sl.label || wheelLabel(sl.type, sl.amount) })
+          ]));
+        });
+        wheelLoaded = true;
+        updateWheelTotal();
+      }
+
+      async function loadWheel() {
+        const data = await api('/api/admin/wheel');
+        if (data.success) renderWheel(data.wheelSlices);
+      }
+
+      function collectWheel() {
+        return Array.from(document.querySelectorAll('#wheelTbody tr')).map(tr => ({
+          color: tr.querySelector('.wheel-color').value,
+          type: tr.querySelector('.wheel-type').value,
+          amount: Number(tr.querySelector('.wheel-amount').value),
+          weight: Number(tr.querySelector('.wheel-weight').value)
+        }));
+      }
+
+      async function saveWheel() {
+        const total = updateWheelTotal();
+        if (Math.abs(total - 100) > 0.001) {
+          $('wheelMsg').className = 'err';
+          $('wheelMsg').textContent = 'مش هيتحفظ: مجموع النسب لازم يكون 100% بالظبط، والمجموع الحالي ' + total + '%.';
+          return;
+        }
+        const data = await api('/api/admin/wheel', { method: 'POST', body: JSON.stringify({ slices: collectWheel() }) });
+        if (!data.success) {
+          $('wheelMsg').className = 'err';
+          $('wheelMsg').textContent = data.error || 'تعذر حفظ العجلة';
+          return;
+        }
+        renderWheel(data.wheelSlices);
+        $('wheelMsg').className = 'ok-msg';
+        $('wheelMsg').textContent = 'اتحفظت العجلة على السيرفر ✓ اللاعبين هيشوفوا الشرائح الجديدة.';
+      }
+
+      async function resetWheel() {
+        if (!confirm('رجوع عجلة الحظ للجوائز والنسب الافتراضية؟')) return;
+        const data = await api('/api/admin/wheel', { method: 'POST', body: JSON.stringify({ reset: true }) });
+        if (!data.success) {
+          $('wheelMsg').className = 'err';
+          $('wheelMsg').textContent = data.error || 'تعذر الرجوع للافتراضي';
+          return;
+        }
+        renderWheel(data.wheelSlices);
+        $('wheelMsg').className = 'ok-msg';
+        $('wheelMsg').textContent = 'رجعت العجلة للافتراضي ✓';
       }
 
       function renderRooms(rooms) {
@@ -341,6 +471,9 @@
         a.download = 'catch-backup-' + new Date().toISOString().slice(0, 10) + '.json';
         a.click();
       });
+      $('wheelSaveBtn').addEventListener('click', saveWheel);
+      $('wheelResetBtn').addEventListener('click', resetWheel);
+      $('wheelReloadBtn').addEventListener('click', loadWheel);
       $('searchInput').addEventListener('input', () => {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => loadPlayers($('searchInput').value), 250);

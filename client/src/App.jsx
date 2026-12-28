@@ -371,7 +371,11 @@ export default function App() {
     setWheelReward(null);
     const { ok, data } = await apiFetch('/api/wheel/spin', { method: 'POST' });
     if (!ok || !data.success) { setWheelBusy(false); notify(data.error || 'لا يمكن اللف الآن'); return; }
-    const targetMod = (360 - (data.sliceIndex * 45 + 22.5)) % 360;
+    // Server is authoritative: if admin retuned the wheel, show its slices.
+    const slices = Array.isArray(data.wheelSlices) && data.wheelSlices.length ? data.wheelSlices : (catalog.wheelSlices || []);
+    if (slices !== catalog.wheelSlices) setCatalog(prev => prev ? { ...prev, wheelSlices: slices } : prev);
+    const sliceDeg = 360 / Math.max(slices.length, 1);
+    const targetMod = (360 - (data.sliceIndex * sliceDeg + sliceDeg / 2)) % 360;
     const dir = flick && flick.velocity < 0 ? -1 : 1;
     const speed = flick ? Math.min(Math.abs(flick.velocity), 2.5) : 1;
     const turns = flick ? Math.round(3 + speed * 1.6) : 5;
@@ -904,14 +908,14 @@ export default function App() {
                 style={{
                   transition: wheelDragging ? 'none' : `transform ${wheelSpinMs}ms cubic-bezier(0.12, 0.8, 0.08, 1)`,
                   transform: `rotate(${wheelAngle}deg)`,
-                  background: `conic-gradient(${(catalog.wheelSlices || []).map((sl, i) => `${sl.color} ${i * 45}deg ${(i + 1) * 45}deg`).join(',')})`
+                  background: `conic-gradient(${(catalog.wheelSlices || []).map((sl, i, arr) => `${sl.color} ${i * (360 / arr.length)}deg ${(i + 1) * (360 / arr.length)}deg`).join(',')})`
                 }}
               >
-                {(catalog.wheelSlices || []).map((sl, i) => (
+                {(catalog.wheelSlices || []).map((sl, i, arr) => (
                   <span
                     key={sl.id}
                     className="absolute left-1/2 top-1/2 text-[10px] font-black text-white bg-black/40 rounded-full px-1.5 py-0.5 whitespace-nowrap"
-                    style={{ transform: `translate(-50%,-50%) rotate(${i * 45 + 22.5}deg) translateY(-64px) rotate(${-(i * 45 + 22.5)}deg)`, textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}
+                    style={{ transform: `translate(-50%,-50%) rotate(${i * (360 / arr.length) + 180 / arr.length}deg) translateY(-64px) rotate(${-(i * (360 / arr.length) + 180 / arr.length)}deg)`, textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}
                   >
                     {sl.label}
                   </span>

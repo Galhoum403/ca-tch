@@ -91,6 +91,13 @@ class PostgresStore {
       );
     `);
     await this.pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS level_rewarded_up_to INTEGER');
+    await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value JSONB NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
     console.log('🐘 [DB] PostgreSQL adapter connected and schema verified');
   }
 
@@ -497,7 +504,8 @@ class PostgresStore {
       if (!u || u.is_banned) throw new Error('الحساب غير موجود');
       const today = catalog.getCairoDateStr();
       if (u.last_spin_date === today) throw new Error('لقد قمت بلف العجلة اليوم بالفعل! عد غداً.');
-      const { sliceIndex, reward } = H.rollWheelSlice();
+      const cfg = await client.query("SELECT value FROM settings WHERE key = 'wheel_slices'");
+      const { sliceIndex, reward, wheelSlices } = H.rollWheelSlice(cfg.rows[0]?.value);
       const addCoins = reward.type === 'coins' ? reward.amount : 0;
       const addGems = reward.type === 'gems' ? reward.amount : 0;
       const { rows: upd } = await client.query(
@@ -508,8 +516,30 @@ class PostgresStore {
         userId: u.id, deltaCoins: addCoins, deltaGems: addGems,
         coinsAfter: upd[0].coins, gemsAfter: upd[0].gems, expAfter: upd[0].exp, reason: 'daily_wheel'
       });
-      return { sliceIndex, reward, user: H.sanitizeUser(upd[0]) };
+      return { sliceIndex, reward, wheelSlices, user: H.sanitizeUser(upd[0]) };
     });
+  }
+
+  // Admin-tunable wheel config in the settings table (survives redeploys).
+  // Missing/invalid stored value -> catalog defaults.
+  async getWheelSlices() {
+    const { rows } = await this.pool.query("SELECT value FROM settings WHERE key = 'wheel_slices'");
+    return H.resolveWheelSlices(rows[0]?.value);
+  }
+
+  async setWheelSlices(input) {
+    const slices = H.validateWheelSlices(input); // throws before any write
+    await this.pool.query(
+      `INSERT INTO settings (key, value, updated_at) VALUES ('wheel_slices', $1::jsonb, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+      [JSON.stringify(slices)]
+    );
+    return slices;
+  }
+
+  async resetWheelSlices() {
+    await this.pool.query("DELETE FROM settings WHERE key = 'wheel_slices'");
+    return H.defaultWheelSlices();
   }
 
   async getStreakInfo(userId) {
@@ -812,7 +842,8 @@ class PostgresStore {
     );
     const ledger = await this.pool.query('SELECT * FROM wallet_ledger ORDER BY id DESC LIMIT 5000');
     const matches = await this.pool.query('SELECT * FROM matches ORDER BY id DESC LIMIT 500');
-    return { exported_at: H.nowIso(), adapter: this.adapterName, users: users.rows, wallet_ledger: ledger.rows, matches: matches.rows };
+    const wheelSlices = await this.getWheelSlices();
+    return { exported_at: H.nowIso(), adapter: this.adapterName, users: users.rows, wallet_ledger: ledger.rows, matches: matches.rows, settings: { wheelSlices } };
   }
 }
 

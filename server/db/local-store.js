@@ -24,7 +24,8 @@ function createEmptyState() {
     users: [],
     sessions: [],
     wallet_ledger: [],
-    matches: []
+    matches: [],
+    settings: { wheelSlices: null }
   };
 }
 
@@ -59,6 +60,9 @@ class LocalStore {
       this.state = {
         ...createEmptyState(),
         ...parsed,
+        settings: {
+          wheelSlices: parsed.settings?.wheelSlices ?? null
+        },
         meta: {
           nextUserId: parsed.meta?.nextUserId || (parsed.users.reduce((m, u) => Math.max(m, u.id || 0), 0) + 1),
           nextLedgerId: parsed.meta?.nextLedgerId || ((parsed.wallet_ledger || []).reduce((m, l) => Math.max(m, l.id || 0), 0) + 1),
@@ -655,7 +659,7 @@ class LocalStore {
       if (u.last_spin_date === today) {
         throw new Error('لقد قمت بلف العجلة اليوم بالفعل! عد غداً.');
       }
-      const { sliceIndex, reward } = H.rollWheelSlice();
+      const { sliceIndex, reward, wheelSlices } = H.rollWheelSlice(this.state.settings?.wheelSlices);
       const addCoins = reward.type === 'coins' ? reward.amount : 0;
       const addGems = reward.type === 'gems' ? reward.amount : 0;
       u.coins += addCoins;
@@ -666,7 +670,30 @@ class LocalStore {
         coinsAfter: u.coins, gemsAfter: u.gems, expAfter: u.exp || 0, reason: 'daily_wheel'
       });
       await this._persistNow(false);
-      return { sliceIndex, reward, user: H.sanitizeUser(u) };
+      return { sliceIndex, reward, wheelSlices, user: H.sanitizeUser(u) };
+    });
+  }
+
+  // Admin-tunable wheel config, persisted in the store file on the volume
+  // (survives redeploys). Null/invalid stored value -> catalog defaults.
+  async getWheelSlices() {
+    return this._runExclusive(async () => H.resolveWheelSlices(this.state.settings?.wheelSlices));
+  }
+
+  async setWheelSlices(input) {
+    const slices = H.validateWheelSlices(input); // throws before any mutation
+    return this._runExclusive(async () => {
+      this.state.settings = { ...(this.state.settings || {}), wheelSlices: slices };
+      await this._persistNow(false);
+      return slices;
+    });
+  }
+
+  async resetWheelSlices() {
+    return this._runExclusive(async () => {
+      this.state.settings = { ...(this.state.settings || {}), wheelSlices: null };
+      await this._persistNow(false);
+      return H.defaultWheelSlices();
     });
   }
 
@@ -1043,7 +1070,8 @@ class LocalStore {
       adapter: this.adapterName,
       users: this.state.users.map(({ password_hash, recovery_codes_hash, ...safe }) => safe),
       wallet_ledger: this.state.wallet_ledger,
-      matches: this.state.matches
+      matches: this.state.matches,
+      settings: this.state.settings || { wheelSlices: null }
     }));
   }
 }

@@ -115,7 +115,14 @@ function createServerApp({ db }) {
     adminConfigured: Boolean(config.HAS_ADMIN_KEY),
     adminPathConfigured: Boolean(config.ADMIN_PATH)
   }));
-  app.get('/api/catalog', (req, res) => res.json({ success: true, catalog: catalog.getPublicCatalog() }));
+  app.get('/api/catalog', async (req, res) => {
+    try {
+      const wheelSlices = await db.getWheelSlices();
+      res.json({ success: true, catalog: { ...catalog.getPublicCatalog(), wheelSlices } });
+    } catch (err) {
+      res.json({ success: true, catalog: catalog.getPublicCatalog() });
+    }
+  });
   app.get('/api/ice-servers', (req, res) => res.json({ success: true, iceServers: config.ICE_SERVERS, hasTurn: config.HAS_TURN }));
 
   // Latest Android APK redirect (prevents stale bundled APKs inside public/)
@@ -375,6 +382,22 @@ function createServerApp({ db }) {
       if (!ok) return res.status(404).json({ success: false, error: 'اللاعب غير موجود' });
       realtime.kickUser(req.body?.userId, { reason: 'password_reset', message: 'تم إعادة تعيين كلمة المرور من الإدارة.' });
       res.json({ success: true });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  app.get('/api/admin/wheel', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
+    const wheelSlices = await db.getWheelSlices();
+    res.json({ success: true, wheelSlices });
+  });
+
+  app.post('/api/admin/wheel', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
+    try {
+      const wheelSlices = req.body?.reset
+        ? await db.resetWheelSlices()
+        : await db.setWheelSlices(req.body?.slices);
+      res.json({ success: true, wheelSlices });
     } catch (err) {
       res.status(400).json({ success: false, error: err.message });
     }

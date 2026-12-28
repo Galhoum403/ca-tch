@@ -216,16 +216,69 @@ function computeStreakInfo(user) {
   };
 }
 
-function rollWheelSlice() {
-  const totalWeight = catalog.WHEEL_SLICES.reduce((sum, s) => sum + s.weight, 0);
-  let r = Math.random() * totalWeight;
-  for (let i = 0; i < catalog.WHEEL_SLICES.length; i++) {
-    if (r < catalog.WHEEL_SLICES[i].weight) {
-      return { sliceIndex: i, reward: catalog.WHEEL_SLICES[i] };
-    }
-    r -= catalog.WHEEL_SLICES[i].weight;
+// --- LUCKY WHEEL CONFIG (admin-tunable, persisted server-side) ---
+// `weight` is the slice's stop probability in percent; all slices must sum to 100.
+function wheelSliceLabel(type, amount) {
+  const unit = type === 'gems' ? (amount === 1 ? 'جوهرة' : 'جواهر') : 'عملة';
+  return `${Number(amount).toLocaleString('en-US')} ${unit}`;
+}
+
+function defaultWheelSlices() {
+  return catalog.WHEEL_SLICES.map(s => ({ ...s }));
+}
+
+// Throws an Arabic, admin-facing error on any invalid input; returns normalized slices.
+function validateWheelSlices(input) {
+  const expected = catalog.WHEEL_SLICES.length;
+  if (!Array.isArray(input) || input.length !== expected) {
+    throw new Error(`عجلة الحظ لازم تكون ${expected} شرائح بالظبط.`);
   }
-  return { sliceIndex: 0, reward: catalog.WHEEL_SLICES[0] };
+  const slices = input.map((raw, i) => {
+    const s = raw && typeof raw === 'object' ? raw : {};
+    const type = s.type === 'gems' ? 'gems' : s.type === 'coins' ? 'coins' : null;
+    if (!type) throw new Error(`الشريحة ${i + 1}: نوع الجائزة لازم يكون عملات أو جواهر.`);
+    const amount = Math.floor(Number(s.amount));
+    if (!Number.isFinite(amount) || amount < 1 || amount > 1000000) {
+      throw new Error(`الشريحة ${i + 1}: قيمة الجائزة لازم تكون رقم من 1 لحد 1,000,000.`);
+    }
+    const color = String(s.color || '').trim().toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(color)) {
+      throw new Error(`الشريحة ${i + 1}: اللون لازم يكون بصيغة #RRGGBB.`);
+    }
+    const weight = Math.round(Number(s.weight) * 100) / 100;
+    if (!Number.isFinite(weight) || weight < 0 || weight > 100) {
+      throw new Error(`الشريحة ${i + 1}: النسبة لازم تكون من 0% لحد 100%.`);
+    }
+    return { id: i, label: wheelSliceLabel(type, amount), type, amount, color, weight };
+  });
+  const total = Math.round(slices.reduce((sum, s) => sum + s.weight, 0) * 100) / 100;
+  if (Math.abs(total - 100) > 0.001) {
+    throw new Error(`مجموع نسب العجلة لازم يكون 100% بالظبط، والمجموع الحالي ${total}%. عدّل النسب وحاول تاني.`);
+  }
+  return slices;
+}
+
+// Stored config -> usable slices; anything missing/invalid falls back to catalog defaults.
+function resolveWheelSlices(stored) {
+  try {
+    return validateWheelSlices(stored);
+  } catch (e) {
+    return defaultWheelSlices();
+  }
+}
+
+function rollWheelSlice(slices, random = Math.random) {
+  const usable = resolveWheelSlices(slices);
+  const totalWeight = usable.reduce((sum, s) => sum + s.weight, 0);
+  let r = random() * totalWeight;
+  for (let i = 0; i < usable.length; i++) {
+    if (r < usable[i].weight) {
+      return { sliceIndex: i, reward: usable[i], wheelSlices: usable };
+    }
+    r -= usable[i].weight;
+  }
+  const last = usable.length - 1;
+  return { sliceIndex: last, reward: usable[last], wheelSlices: usable };
 }
 
 module.exports = {
@@ -244,5 +297,8 @@ module.exports = {
   toPublicProfile,
   nowIso,
   computeStreakInfo,
+  defaultWheelSlices,
+  validateWheelSlices,
+  resolveWheelSlices,
   rollWheelSlice
 };

@@ -234,6 +234,77 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     sock.disconnect();
   });
 
+  it('admin tunes wheel prizes/percents: sum must be 100, persisted, spin + catalog use it', async () => {
+    const H = require('../server/db/helpers');
+    const { LocalStore } = require('../server/db/local-store');
+
+    // Percent distribution: deterministic rolls land in the configured bands.
+    const bands = catalog.WHEEL_SLICES.map((sl, i) => ({ ...sl, weight: [50, 25, 10, 5, 4, 3, 2, 1][i] }));
+    assert.equal(H.rollWheelSlice(bands, () => 0).sliceIndex, 0);
+    assert.equal(H.rollWheelSlice(bands, () => 0.4999).sliceIndex, 0);
+    assert.equal(H.rollWheelSlice(bands, () => 0.5).sliceIndex, 1);
+    assert.equal(H.rollWheelSlice(bands, () => 0.75).sliceIndex, 2);
+    assert.equal(H.rollWheelSlice(bands, () => 0.99).sliceIndex, 7);
+    assert.throws(() => H.validateWheelSlices(bands.map((sl, i) => i === 0 ? { ...sl, weight: 40 } : sl)), /100%/);
+
+    // Admin-only: no session -> 403
+    const noAuth = await req('/api/admin/wheel');
+    assert.equal(noAuth.status, 403);
+    const admLogin = await req('/api/admin/login', { method: 'POST', body: { password: process.env.ADMIN_KEY } });
+    assert.equal(admLogin.data.success, true);
+    const adm = admLogin.data.token;
+
+    const before = await req('/api/admin/wheel', { token: adm });
+    assert.equal(before.data.wheelSlices.length, 8);
+    assert.equal(before.data.wheelSlices.reduce((sum, sl) => sum + sl.weight, 0), 100);
+
+    // Sum != 100 is rejected with a clear message and nothing is saved.
+    const bad = before.data.wheelSlices.map((sl, i) => i === 0 ? { ...sl, weight: sl.weight - 10 } : sl);
+    const badSave = await req('/api/admin/wheel', { method: 'POST', token: adm, body: { slices: bad } });
+    assert.equal(badSave.status, 400);
+    assert.match(badSave.data.error, /100%/);
+
+    // Valid config: slice 4 always wins (100%), 7 gems, custom color.
+    const custom = before.data.wheelSlices.map((sl, i) => ({
+      type: i === 3 ? 'gems' : sl.type,
+      amount: i === 3 ? 7 : sl.amount,
+      color: i === 3 ? '#123abc' : sl.color,
+      weight: i === 3 ? 100 : 0
+    }));
+    const saved = await req('/api/admin/wheel', { method: 'POST', token: adm, body: { slices: custom } });
+    assert.equal(saved.status, 200);
+    assert.equal(saved.data.wheelSlices[3].label, '7 جواهر');
+    assert.equal(saved.data.wheelSlices[3].color, '#123abc');
+
+    // Public catalog serves the tuned slices, not the defaults.
+    const cat = await req('/api/catalog');
+    assert.equal(cat.data.catalog.wheelSlices[3].amount, 7);
+    assert.equal(cat.data.catalog.wheelSlices[3].weight, 100);
+
+    // Persisted on disk: a fresh store over the same dir (redeploy) sees it.
+    const reopened = new LocalStore(tmpDir);
+    await reopened.init();
+    const persisted = await reopened.getWheelSlices();
+    assert.equal(persisted[3].amount, 7);
+    assert.equal(persisted[3].weight, 100);
+
+    // Daily spin uses the tuned config (and stays once per day).
+    const reg = await req('/api/register', { method: 'POST', body: { username: 'WheelTunedUser', password: 'password123' } });
+    const spin = await req('/api/wheel/spin', { method: 'POST', token: reg.data.token });
+    assert.equal(spin.data.success, true);
+    assert.equal(spin.data.sliceIndex, 3);
+    assert.equal(spin.data.reward.type, 'gems');
+    assert.equal(spin.data.reward.amount, 7);
+    assert.equal(spin.data.wheelSlices[3].weight, 100);
+    const spinAgain = await req('/api/wheel/spin', { method: 'POST', token: reg.data.token });
+    assert.equal(spinAgain.status, 400);
+
+    // Reset returns to catalog defaults.
+    const reset = await req('/api/admin/wheel', { method: 'POST', token: adm, body: { reset: true } });
+    assert.equal(reset.status, 200);
+    assert.deepEqual(reset.data.wheelSlices.map(sl => sl.weight), catalog.WHEEL_SLICES.map(sl => sl.weight));
+  });
+
   it('checks username uniqueness across MORE than 200 users (fixes old slice(0,200) bug)', async () => {
     for (let i = 0; i < 205; i++) {
       db.state.users.push({
