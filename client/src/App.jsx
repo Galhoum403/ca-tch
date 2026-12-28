@@ -72,6 +72,7 @@ export default function App() {
   const [turnTimerTotal, setTurnTimerTotal] = useState(45);
   const [voiceActive, setVoiceActive] = useState(false);
   const [voiceMuted, setVoiceMuted] = useState(false);
+  const [bootError, setBootError] = useState('');
   const [speakingPlayers, setSpeakingPlayers] = useState({});
   const [speechBubbles, setSpeechBubbles] = useState({});
   const [activeMeme, setActiveMeme] = useState(null);
@@ -101,7 +102,8 @@ export default function App() {
       try {
         const catRes = await apiFetch('/api/catalog', { token: '' });
         if (alive && catRes.ok && catRes.data.catalog) setCatalog(catRes.data.catalog);
-      } catch {}
+        else if (alive) setBootError(catRes.data?.error || 'تعذر الاتصال بالسيرفر.');
+      } catch { if (alive) setBootError('تعذر الاتصال بالسيرفر.'); }
       const tok = getToken();
       if (tok) {
         const meRes = await apiFetch('/api/me', { token: tok });
@@ -133,13 +135,14 @@ export default function App() {
     if (ok && data.success) {
       setFriends(data.friends || []);
       setFriendRequests(data.requests || []);
-    }
-  }, []);
+    } else if (data?.error) notify(data.error);
+  }, [notify]);
 
   const refreshLeaderboard = useCallback(async (sort = lbSort) => {
     const { ok, data } = await apiFetch(`/api/leaderboard?sort=${sort}`);
     if (ok && data.success) setLeaderboard(data.list || []);
-  }, [lbSort]);
+    else if (data?.error) notify(data.error);
+  }, [lbSort, notify]);
 
   const refreshStreak = useCallback(async () => {
     if (!getToken()) return;
@@ -412,7 +415,10 @@ export default function App() {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-[#f7ebd2] font-cairo gap-4">
         <img src="/catch_logo.png" alt="CATCH" className="w-56 object-contain" />
-        <p className="text-sm font-black text-[#7a4a12]">جاري الاتصال بسيرفر CATCH v3...</p>
+        <p className="text-sm font-black text-[#7a4a12]">{bootError || 'جاري الاتصال بسيرفر CATCH v3...'}</p>
+        {bootError && (
+          <button onClick={() => window.location.reload()} className="btn-gold px-5 py-2.5 rounded-xl text-sm font-black">حاول تاني</button>
+        )}
       </div>
     );
   }

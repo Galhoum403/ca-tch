@@ -87,3 +87,21 @@
     animation: none !important;
   }
 }
+
+
+/* Modals: never clipped by mobile keyboard / small screens */
+.fixed.inset-0 {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+.fixed.inset-0 > div {
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+/* Readability floor for tiny labels */
+.text-\[9px\] { font-size: 10px !important; }
+.text-white\/60, .text-white\/70 { color: rgba(255,255,255,0.82) !important; }

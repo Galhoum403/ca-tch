@@ -74,12 +74,6 @@ export default function SettingsModal({
             </button>
           </div>
           <div className="flex items-center justify-between bg-black/45 p-2.5 rounded-xl border border-white/10 text-xs font-bold">
-            <span>اللغة</span>
-            <button onClick={onToggleLang} className="btn-gold px-3 py-1 rounded-lg font-black">
-              {lang === 'en' ? 'English' : 'العربية'}
-            </button>
-          </div>
-          <div className="flex items-center justify-between bg-black/45 p-2.5 rounded-xl border border-white/10 text-xs font-bold">
             <span>الاتصال بالسيرفر</span>
             <span className={`font-mono ${connectionStatus === 'connected' ? 'text-emerald-300' : 'text-amber-300'}`}>
               {connectionStatus === 'connected' ? `متصل • ${ping ?? '--'}ms` : 'جاري الاتصال...'}

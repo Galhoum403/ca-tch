@@ -56,13 +56,19 @@ export async function apiFetch(path, { method = 'GET', body, token } = {}) {
   const activeToken = token !== undefined ? token : getToken();
   const headers = { 'Content-Type': 'application/json' };
   if (activeToken) headers.Authorization = `Bearer ${activeToken}`;
-  const res = await fetch(`${base}${path}`, {
-    method,
-    headers,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {})
-  });
+  let res;
+  try {
+    res = await fetch(`${base}${path}`, {
+      method,
+      headers,
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {})
+    });
+  } catch {
+    return { ok: false, status: 0, data: { success: false, error: 'مفيش اتصال بالسيرفر، اتأكد من النت وحاول تاني.' } };
+  }
   let data = {};
   try { data = await res.json(); } catch {}
+  if (!res.ok && !data.error) data = { ...data, error: 'حصلت مشكلة في السيرفر، حاول تاني.' };
   return { ok: res.ok, status: res.status, data };
 }
 
