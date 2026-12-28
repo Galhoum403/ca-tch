@@ -266,7 +266,7 @@ class LocalStore {
       this.state.users.push(newUser);
       const token = this._createSession(id);
       this._appendLedger({
-        userId: id, deltaCoins: 500, deltaGems: 10, deltaExp: newUser.exp,
+        userId: id, deltaCoins: 500, deltaGems: 30, deltaExp: newUser.exp,
         coinsAfter: 500, gemsAfter: 30, expAfter: newUser.exp,
         reason: catalog.isOwnerUsername(cleanUsername) ? 'owner_level_99_grant' : 'register_welcome'
       });

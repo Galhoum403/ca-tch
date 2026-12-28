@@ -185,7 +185,7 @@ class PostgresStore {
         const u = rows[0];
         const token = await this._createSession(client, u.id);
         await this._ledger(client, {
-          userId: u.id, deltaCoins: 500, deltaGems: 10, deltaExp: ownerExp,
+          userId: u.id, deltaCoins: 500, deltaGems: 30, deltaExp: ownerExp,
           coinsAfter: 500, gemsAfter: 30, expAfter: ownerExp,
           reason: ownerExp ? 'owner_level_99_grant' : 'register_welcome'
         });
