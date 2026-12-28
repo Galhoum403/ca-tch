@@ -176,7 +176,7 @@ export default function GameTable({
               key={opp.id}
               onClick={() => handleOpponentClick(opp)}
               style={{ left: `${seatLeft}%`, top: `${seatTop}%`, transform: 'translate(-50%, -50%)' }}
-              className={`absolute w-[78px] min-[420px]:w-[88px] rounded-2xl p-1.5 flex flex-col items-center gap-0.5 border transition ${
+              className={`absolute z-20 w-[78px] min-[420px]:w-[88px] rounded-2xl p-1.5 flex flex-col items-center gap-0.5 border transition ${
                 isTargetable
                   ? 'bg-amber-500/25 border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.5)] animate-pulse'
                   : isTurn
@@ -210,11 +210,11 @@ export default function GameTable({
         })}
 
       {/* Table Center: Real Card Back Deck + Last Played Card */}
-      <div className="absolute inset-0 flex items-center justify-center gap-5 z-0">
+      <div className="absolute inset-0 flex items-center justify-center gap-5 z-0 pointer-events-none">
         <button
           disabled={!isMyTurn}
           onClick={() => socket.emit('draw_card')}
-          className="flex flex-col items-center gap-1 active:scale-95 transition"
+          className="pointer-events-auto flex flex-col items-center gap-1 active:scale-95 transition"
         >
           <CardBackPreview skinId={myCardBack} cardBacks={catalog.cardBacks} className="w-16 h-24 shadow-2xl" />
           <span className="text-[10px] font-black bg-black/65 px-2 py-0.5 rounded-full text-amber-200 border border-amber-400/30">
@@ -352,14 +352,20 @@ export default function GameTable({
       {askShowdown && (
         <div className="fixed inset-0 pointer-events-none z-40 flex items-center justify-center p-4">
           <div className="glass-card border-2 border-amber-400 rounded-3xl p-4 flex items-center gap-3 animate-pop-in">
-            <AvatarWithFrame src={askShowdown.askerAvatar} name={askShowdown.askerName} frames={catalog.frames} size={46} showCrest={false} />
+            <div className="flex flex-col items-center gap-1 max-w-[92px]">
+              <AvatarWithFrame src={askShowdown.askerAvatar} name={askShowdown.askerName} frames={catalog.frames} size={46} showCrest={false} />
+              <span className="text-[11px] leading-tight font-black text-white text-center break-words">{askShowdown.askerName}</span>
+            </div>
             <div className="text-center">
               <p className={`text-sm font-black ${askShowdown.success ? 'text-emerald-300' : 'text-rose-300'}`}>
                 {askShowdown.success ? 'طلب ناجح!' : 'CATCH!'}
               </p>
               <p className="text-xs font-bold text-white">رقم [{cardNumberLabel(askShowdown.cardValue)}]</p>
             </div>
-            <AvatarWithFrame src={askShowdown.targetAvatar} name={askShowdown.targetName} frames={catalog.frames} size={46} showCrest={false} />
+            <div className="flex flex-col items-center gap-1 max-w-[92px]">
+              <AvatarWithFrame src={askShowdown.targetAvatar} name={askShowdown.targetName} frames={catalog.frames} size={46} showCrest={false} />
+              <span className="text-[11px] leading-tight font-black text-white text-center break-words">{askShowdown.targetName}</span>
+            </div>
           </div>
         </div>
       )}
