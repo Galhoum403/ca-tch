@@ -140,6 +140,16 @@ export class VoiceChatManager {
       let pc = this.peers.get(senderId);
       if (!pc) pc = this._createPeer(senderId);
       if (signalData.sdp) {
+        // Glare: both sides offered at once. The peer with the larger id rolls back.
+        if (signalData.sdp.type === 'offer' && pc.signalingState === 'have-local-offer') {
+          const myId = this.socket?.id || '';
+          if (myId > senderId) {
+            await pc.setLocalDescription({ type: 'rollback' });
+          } else {
+            return; // our offer wins; the other side will answer it
+          }
+        }
+        if (signalData.sdp.type === 'answer' && pc.signalingState !== 'have-local-offer') return;
         await pc.setRemoteDescription(new RTCSessionDescription(signalData.sdp));
         if (signalData.sdp.type === 'offer') {
           const answer = await pc.createAnswer();

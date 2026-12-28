@@ -3,7 +3,7 @@ import AvatarWithFrame from './AvatarWithFrame';
 
 export default function LobbyScreen({
   roomState, myId, catalog, onLeave, onStart, onAddBot, onRemoveBot,
-  onUpdateSettings, onPlayerClick, onToggleVoice, voiceActive, onPlayCharEmote
+  onUpdateSettings, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, onToggleMute, onPlayCharEmote
 }) {
   const isHost = roomState.players[0]?.id === myId;
   const shareUrl = `${window.location.origin}/?room=${roomState.code}`;
@@ -25,6 +25,11 @@ export default function LobbyScreen({
         <span className="text-xs font-black text-amber-300">طاولة #{roomState.code}</span>
         <div className="flex gap-1.5">
           <button onClick={onPlayCharEmote} className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500/20 border border-amber-400/40 text-amber-200">نغمة</button>
+          {voiceActive && (
+            <button onClick={onToggleMute} className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border ${voiceMuted ? 'bg-rose-600 border-rose-300 text-white' : 'bg-white/10 border-white/20 text-white'}`}>
+              {voiceMuted ? 'مكتوم 🔇' : 'كتم'}
+            </button>
+          )}
           <button onClick={onToggleVoice} className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border ${voiceActive ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-white/10 border-white/20 text-white'}`}>
             {voiceActive ? 'مايك شغال' : 'المايك'}
           </button>

@@ -59,15 +59,18 @@ export default function App() {
   // Realtime state
   const socketRef = useRef(null);
   const voiceRef = useRef(null);
+  const roomStateRef = useRef(null);
   const catalogRef = useRef(null);
   const [connectionStatus, setConnectionStatus] = useState('connecting');
   const [ping, setPing] = useState(null);
   const [roomState, setRoomState] = useState(null);
+  useEffect(() => { roomStateRef.current = roomState; }, [roomState]);
   const [isMatchmaking, setIsMatchmaking] = useState(false);
   const [mmInfo, setMmInfo] = useState({ position: 1, total: 4 });
   const [turnTimer, setTurnTimer] = useState(45);
   const [turnTimerTotal, setTurnTimerTotal] = useState(45);
   const [voiceActive, setVoiceActive] = useState(false);
+  const [voiceMuted, setVoiceMuted] = useState(false);
   const [speakingPlayers, setSpeakingPlayers] = useState({});
   const [speechBubbles, setSpeechBubbles] = useState({});
   const [activeMeme, setActiveMeme] = useState(null);
@@ -250,7 +253,13 @@ export default function App() {
     });
 
     socket.on('webrtc_signal', ({ senderId, signalData }) => voiceRef.current?.handleSignal(senderId, signalData));
-    socket.on('webrtc_voice_state', ({ playerId, isSpeaking }) => setSpeakingPlayers(prev => ({ ...prev, [playerId]: isSpeaking })));
+    socket.on('webrtc_voice_state', ({ playerId, isSpeaking, isMuted }) => {
+      setSpeakingPlayers(prev => ({ ...prev, [playerId]: isSpeaking }));
+      // A peer just turned voice on: (re)sync so whoever started first still connects.
+      if (!isMuted && voiceRef.current?.active) {
+        voiceRef.current.syncPeers(roomStateRef.current?.players || [], socketRef.current?.id);
+      }
+    });
     socket.on('table_invite_received', (inv) => {
       setPendingInvite(inv);
       soundFx.play('celebration');
@@ -383,11 +392,19 @@ export default function App() {
         );
       }
       const ok = await voiceRef.current.start();
-      if (ok) { setVoiceActive(true); voiceRef.current.syncPeers(roomState?.players || [], socketRef.current?.id); }
+      if (ok) { setVoiceActive(true); setVoiceMuted(false); voiceRef.current.syncPeers(roomState?.players || [], socketRef.current?.id); }
     } else {
       voiceRef.current?.stop();
       setVoiceActive(false);
+      setVoiceMuted(false);
     }
+  }
+
+  function handleToggleMute() {
+    if (!voiceActive || !voiceRef.current) return;
+    const next = !voiceMuted;
+    voiceRef.current.setMute(next);
+    setVoiceMuted(next);
   }
 
   if (!catalog || !authReady) {
@@ -415,6 +432,8 @@ export default function App() {
           onPlayerClick={(p) => setProfileTarget(p)}
           onToggleVoice={handleToggleVoice}
           voiceActive={voiceActive}
+          voiceMuted={voiceMuted}
+          onToggleMute={handleToggleMute}
           onPlayCharEmote={() => socketRef.current?.emit('char_voice_emote')}
         />
         <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} onEditSelf={() => { socketRef.current?.emit('leave_room'); setActiveTab('custom'); }} />
@@ -438,6 +457,8 @@ export default function App() {
           onPlayerClick={(p) => setProfileTarget(p)}
           onToggleVoice={handleToggleVoice}
           voiceActive={voiceActive}
+          voiceMuted={voiceMuted}
+          onToggleMute={handleToggleMute}
           onPlayCharEmote={() => socketRef.current?.emit('char_voice_emote')}
           speakingPlayers={speakingPlayers}
           speechBubbles={speechBubbles}

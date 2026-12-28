@@ -6,7 +6,7 @@ import { formatNumber } from '../lib/config';
 
 export default function GameTable({
   roomState, myId, catalog, currentUser, turnTimer, turnTimerTotal,
-  socket, onLeave, onPlayerClick, onToggleVoice, voiceActive, onPlayCharEmote,
+  socket, onLeave, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, onToggleMute, onPlayCharEmote,
   speakingPlayers, speechBubbles, activeMeme, askShowdown,
   liarPrompt, setLiarPrompt, hatEntaPrompt, setHatEntaPrompt,
   bosBosaChoose, setBosBosaChoose, peekData, setPeekData,
@@ -136,8 +136,13 @@ export default function GameTable({
         </div>
         <div className="flex gap-1.5">
           <button onClick={onPlayCharEmote} className="px-2 py-1 rounded-xl text-xs font-bold bg-amber-500/25 border border-amber-400/50 text-amber-100" title="صوت شخصيتك">♪</button>
+          {voiceActive && (
+            <button onClick={onToggleMute} className={`px-2 py-1 rounded-xl text-xs font-bold border ${voiceMuted ? 'bg-rose-600 text-white border-rose-300' : 'bg-black/55 text-white border-white/20'}`} title={voiceMuted ? 'إلغاء الكتم' : 'كتم'}>
+              {voiceMuted ? 'مكتوم 🔇' : 'كتم'}
+            </button>
+          )}
           <button onClick={onToggleVoice} className={`px-2 py-1 rounded-xl text-xs font-bold border ${voiceActive ? 'bg-emerald-500 text-black border-white' : 'bg-black/55 text-white border-white/20'}`}>
-            {voiceActive ? 'مايك' : '🔇'}
+            {voiceActive ? 'مايك شغال' : '🎙️ مايك'}
           </button>
         </div>
       </div>
@@ -169,7 +174,7 @@ export default function GameTable({
             >
               {bubble && (
                 <div className="absolute -bottom-6 inset-x-0 z-30 bg-white text-[#1c1002] text-[10px] font-black rounded-xl px-1.5 py-0.5 shadow-lg truncate">
-                  {bubble.text}
+                  {bubble.emoji ? `${bubble.emoji} ` : ''}{bubble.text}
                 </div>
               )}
               <AvatarWithFrame
@@ -239,6 +244,12 @@ export default function GameTable({
             : !isMyTurn
               ? 'استنى دورك (أو استخدم كروت الرد الدفاعي وقت الطلب)'
               : 'اختر خيار الكارت'}
+        </div>
+      )}
+
+      {speechBubbles[myId] && (
+        <div className="self-center z-30 bg-white text-[#1c1002] text-[11px] font-black rounded-xl px-2.5 py-1 shadow-lg max-w-[85%] truncate">
+          {speechBubbles[myId].emoji ? `${speechBubbles[myId].emoji} ` : ''}{speechBubbles[myId].text}
         </div>
       )}
 
