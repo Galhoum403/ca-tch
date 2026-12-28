@@ -77,6 +77,29 @@ export default function App() {
   const [turnTimerTotal, setTurnTimerTotal] = useState(45);
   const [voiceActive, setVoiceActive] = useState(false);
   const [voiceMuted, setVoiceMuted] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState('idle');
+  // Locally muted players (chat/stickers/reactions hidden), by userId or name.
+  const [mutedPlayers, setMutedPlayers] = useState(() => {
+    try { return new Set(JSON.parse(localStorage.getItem('catch_muted_players') || '[]')); } catch { return new Set(); }
+  });
+  const mutedPlayersRef = useRef(mutedPlayers);
+  useEffect(() => {
+    mutedPlayersRef.current = mutedPlayers;
+    try { localStorage.setItem('catch_muted_players', JSON.stringify(Array.from(mutedPlayers))); } catch {}
+  }, [mutedPlayers]);
+  const isPlayerMuted = (name, userId) => {
+    const set = mutedPlayersRef.current;
+    return Boolean((userId && set.has(`u:${userId}`)) || (name && set.has(`n:${name}`)));
+  };
+  function toggleMutePlayer(player) {
+    const key = player?.userId ? `u:${player.userId}` : `n:${player?.name || ''}`;
+    setMutedPlayers(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) { next.delete(key); notify(`شلت كتم ${player?.name || 'اللاعب'}`); }
+      else { next.add(key); notify(`كتمت شات وملصقات ${player?.name || 'اللاعب'} عندك بس`); }
+      return next;
+    });
+  }
   const [bootError, setBootError] = useState('');
   const [speakingPlayers, setSpeakingPlayers] = useState({});
   const [speechBubbles, setSpeechBubbles] = useState({});
@@ -241,7 +264,7 @@ export default function App() {
     });
     socket.on('action_announcement', (data) => { if (data?.title) notify(data.desc ? `${data.title} ${data.desc}` : data.title); if (data?.sound) soundFx.play(data.sound); });
     socket.on('reaction_received', (data) => {
-      if (!data?.emoji) return;
+      if (!data?.emoji || isPlayerMuted(data.playerName)) return;
       if (data.playerId) {
         setSpeechBubbles(prev => ({ ...prev, [data.playerId]: { text: '', emoji: data.emoji } }));
         setTimeout(() => setSpeechBubbles(prev => { const n = { ...prev }; delete n[data.playerId]; return n; }), 2600);
@@ -255,18 +278,20 @@ export default function App() {
 
     socket.on('chat_bubble', (data) => {
       const id = data.playerId;
-      if (!id) return;
+      if (!id || isPlayerMuted(data.name)) return;
       setSpeechBubbles(prev => ({ ...prev, [id]: data }));
       setTimeout(() => setSpeechBubbles(prev => { const n = { ...prev }; if (n[id] === data) delete n[id]; return n; }), 3200);
     });
 
     socket.on('meme_sticker_broadcast', (data) => {
+      if (isPlayerMuted(data.playerName)) return;
       setActiveMeme(data);
       soundFx.play('banter');
       setTimeout(() => setActiveMeme(prev => prev === data ? null : prev), 3000);
     });
 
     socket.on('char_voice_emote', ({ charId, playerName }) => {
+      if (isPlayerMuted(playerName)) return;
       const cfg = catalogRef.current?.charVoiceEmotes?.[charId];
       soundFx.playCharEmote(cfg);
       if (cfg) notify(`${playerName}: ${cfg.label}`);
@@ -280,6 +305,7 @@ export default function App() {
         voiceRef.current.syncPeers(roomStateRef.current?.players || [], socketRef.current?.id);
       }
     });
+    socket.on('report_received', ({ targetName }) => notify(`اتبعت بلاغك عن ${targetName} للإدارة، شكراً.`));
     socket.on('table_invite_received', (inv) => {
       setPendingInvite(inv);
       soundFx.play('celebration');
@@ -465,7 +491,8 @@ export default function App() {
         voiceRef.current = new VoiceChatManager(
           socketRef.current,
           (sp) => setSpeakingPlayers(prev => ({ ...prev, [socketRef.current?.id]: sp })),
-          (err) => notify(err)
+          (err) => notify(err),
+          (status) => setVoiceStatus(status)
         );
       }
       const ok = await voiceRef.current.start();
@@ -537,6 +564,7 @@ export default function App() {
           onToggleVoice={handleToggleVoice}
           voiceActive={voiceActive}
           voiceMuted={voiceMuted}
+          voiceStatus={voiceStatus}
           onToggleMute={handleToggleMute}
           onPlayCharEmote={() => socketRef.current?.emit('char_voice_emote')}
           friends={friends}
@@ -545,7 +573,7 @@ export default function App() {
             notify(`اتبعتت دعوة الطاولة لـ ${friendName}`);
           }}
         />
-        <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} onEditSelf={() => { socketRef.current?.emit('leave_room'); setActiveTab('custom'); }} />
+        <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} isMuted={profileTarget ? isPlayerMuted(profileTarget.name, profileTarget.userId) : false} onToggleMutePlayer={() => toggleMutePlayer(profileTarget)} onReportPlayer={() => socketRef.current?.emit('report_player', { targetPlayerId: profileTarget?.id, reason: 'chat' })} onEditSelf={() => { socketRef.current?.emit('leave_room'); setActiveTab('custom'); }} />
         {globalOverlays}
         {toast && <div className="fixed bottom-4 inset-x-4 max-w-sm mx-auto z-[600] bg-amber-400 text-[#1c1002] font-black text-xs text-center py-2.5 px-4 rounded-2xl shadow-2xl">{toast}</div>}
       </>
@@ -568,6 +596,7 @@ export default function App() {
           onToggleVoice={handleToggleVoice}
           voiceActive={voiceActive}
           voiceMuted={voiceMuted}
+          voiceStatus={voiceStatus}
           onToggleMute={handleToggleMute}
           onPlayCharEmote={() => socketRef.current?.emit('char_voice_emote')}
           speakingPlayers={speakingPlayers}
@@ -582,7 +611,7 @@ export default function App() {
           onOpenShopStickers={() => { socketRef.current?.emit('leave_room'); setActiveTab('shop'); }}
           onNotify={notify}
         />
-        <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} />
+        <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} isMuted={profileTarget ? isPlayerMuted(profileTarget.name, profileTarget.userId) : false} onToggleMutePlayer={() => toggleMutePlayer(profileTarget)} onReportPlayer={() => socketRef.current?.emit('report_player', { targetPlayerId: profileTarget?.id, reason: 'chat' })} />
         {globalOverlays}
         {toast && <div className="fixed bottom-4 inset-x-4 max-w-sm mx-auto z-[600] bg-amber-400 text-[#1c1002] font-black text-xs text-center py-2.5 px-4 rounded-2xl shadow-2xl">{toast}</div>}
       </>
@@ -925,7 +954,7 @@ export default function App() {
         onNotify={notify}
       />
       <RulesModal isOpen={showRules} catalog={catalog} onClose={() => setShowRules(false)} />
-      <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} onEditSelf={() => setActiveTab('custom')} />
+      <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} isMuted={profileTarget ? isPlayerMuted(profileTarget.name, profileTarget.userId) : false} onToggleMutePlayer={() => toggleMutePlayer(profileTarget)} onReportPlayer={() => socketRef.current?.emit('report_player', { targetPlayerId: profileTarget?.id, reason: 'chat' })} onEditSelf={() => setActiveTab('custom')} />
       <ConfirmPurchaseModal item={confirmBuy} gems={currentUser?.gems || 0} loading={buyBusy} onConfirm={handleConfirmPurchase} onCancel={() => setConfirmBuy(null)} />
 
       {/* Private Room Modal */}

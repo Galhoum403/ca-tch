@@ -6,6 +6,10 @@ export default class ErrorBoundary extends React.Component {
     this.state = { hasError: false, message: '' };
   }
 
+  componentDidCatch(error) {
+    try { window.__reportClientError?.(error?.message || error, 'react'); } catch {}
+  }
+
   static getDerivedStateFromError(error) {
     return { hasError: true, message: error?.message || 'حدث خطأ غير متوقع في الواجهة' };
   }

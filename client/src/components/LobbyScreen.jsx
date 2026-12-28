@@ -3,7 +3,7 @@ import AvatarWithFrame from './AvatarWithFrame';
 
 export default function LobbyScreen({
   roomState, myId, catalog, onLeave, onStart, onAddBot, onRemoveBot,
-  onUpdateSettings, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, onToggleMute, onPlayCharEmote,
+  onUpdateSettings, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, voiceStatus, onToggleMute, onPlayCharEmote,
   friends = [], onInviteFriend
 }) {
   const isHost = roomState.players[0]?.id === myId;
@@ -48,7 +48,7 @@ export default function LobbyScreen({
             </button>
           )}
           <button onClick={onToggleVoice} className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border ${voiceActive ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-white/10 border-white/20 text-white'}`}>
-            {voiceActive ? 'مايك شغال' : 'المايك'}
+            {!voiceActive ? 'المايك' : voiceStatus === 'connected' ? '🎙️ مايك متصل' : voiceStatus === 'failed' ? '⚠️ المايك فشل الاتصال' : voiceStatus === 'waiting' ? '🎙️ مايك شغال — مستني لاعبين' : '🎙️ المايك بيتصل…'}
           </button>
         </div>
       </div>

@@ -6,7 +6,7 @@ import { formatNumber } from '../lib/config';
 
 export default function GameTable({
   roomState, myId, catalog, currentUser, turnTimer, turnTimerTotal,
-  socket, onLeave, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, onToggleMute, onPlayCharEmote,
+  socket, onLeave, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, voiceStatus, onToggleMute, onPlayCharEmote,
   speakingPlayers, speechBubbles, activeMeme, askShowdown,
   liarPrompt, setLiarPrompt, hatEntaPrompt, setHatEntaPrompt,
   bosBosaChoose, setBosBosaChoose, peekData, setPeekData,
@@ -171,8 +171,12 @@ export default function GameTable({
               {voiceMuted ? 'مكتوم 🔇' : 'كتم'}
             </button>
           )}
-          <button onClick={onToggleVoice} className={`px-2 py-1 rounded-xl text-xs font-bold border ${voiceActive ? 'bg-emerald-500 text-black border-white' : 'bg-black/55 text-white border-white/20'}`}>
-            {voiceActive ? 'مايك شغال' : '🎙️ مايك'}
+          <button onClick={onToggleVoice} aria-live="polite" title={voiceActive ? 'اضغط لقفل المايك' : 'اضغط لتشغيل المايك'} className={`px-2 py-1 rounded-xl text-xs font-bold border ${voiceStatus === 'failed' && voiceActive ? 'bg-rose-600 text-white border-rose-300' : voiceActive ? 'bg-emerald-500 text-black border-white' : 'bg-black/55 text-white border-white/20'}`}>
+            {!voiceActive ? '🎙️ مايك'
+              : voiceStatus === 'connected' ? '🎙️ مايك متصل'
+              : voiceStatus === 'failed' ? '⚠️ المايك فشل الاتصال'
+              : voiceStatus === 'waiting' ? '🎙️ مايك شغال — مستني لاعبين'
+              : '🎙️ المايك بيتصل…'}
           </button>
         </div>
       </div>

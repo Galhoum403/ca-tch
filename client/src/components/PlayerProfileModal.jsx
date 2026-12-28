@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import AvatarWithFrame from './AvatarWithFrame';
 import { apiFetch, formatNumber } from '../lib/config';
 
-export default function PlayerProfileModal({ player, currentUser, catalog, onClose, onEditSelf }) {
+export default function PlayerProfileModal({ player, currentUser, catalog, onClose, onEditSelf, isMuted, onToggleMutePlayer, onReportPlayer }) {
   const [fetchedProfile, setFetchedProfile] = useState(null);
   const isSelf = Boolean(currentUser && player && (
     player.isSelf ||
@@ -174,6 +174,21 @@ export default function PlayerProfileModal({ player, currentUser, catalog, onClo
                 <div className={`text-sm font-black mt-0.5 ${s.cls}`}>{s.val}</div>
               </div>
             ))}
+          </div>
+        )}
+
+        {!isSelf && !player.isBot && (onToggleMutePlayer || onReportPlayer) && (
+          <div className="flex gap-2 pt-1">
+            {onToggleMutePlayer && (
+              <button onClick={onToggleMutePlayer} className={`flex-1 py-2.5 rounded-xl text-xs font-black border ${isMuted ? 'bg-emerald-600 text-white border-emerald-300' : 'bg-white/10 text-white border-white/20'}`}>
+                {isMuted ? '🔊 شيل الكتم' : '🔇 اكتم شاته وملصقاته'}
+              </button>
+            )}
+            {onReportPlayer && (
+              <button onClick={onReportPlayer} className="flex-1 py-2.5 rounded-xl text-xs font-black bg-rose-700/70 text-white border border-rose-400/50">
+                🚩 بلّغ الإدارة عنه
+              </button>
+            )}
           </div>
         )}
 

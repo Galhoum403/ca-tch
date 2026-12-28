@@ -2,10 +2,11 @@ import { apiFetch } from './config';
 
 // WebRTC P2P voice chat with dynamic server-provided STUN + TURN servers
 export class VoiceChatManager {
-  constructor(socket, onSpeakingChange, onError) {
+  constructor(socket, onSpeakingChange, onError, onStatus) {
     this.socket = socket;
     this.onSpeakingChange = onSpeakingChange;
     this.onError = onError;
+    this.onStatus = onStatus; // 'idle'|'waiting'|'connecting'|'connected'|'failed'
     this.localStream = null;
     this.peers = new Map();
     this.audioEls = new Map();
@@ -30,6 +31,15 @@ export class VoiceChatManager {
     return false;
   }
 
+  _emitStatus() {
+    if (!this.active) { this.onStatus?.('idle'); return; }
+    const states = Array.from(this.peers.values()).map(pc => pc.connectionState);
+    if (!states.length) this.onStatus?.('waiting');
+    else if (states.some(s => s === 'connected')) this.onStatus?.('connected');
+    else if (states.every(s => s === 'failed' || s === 'disconnected' || s === 'closed')) this.onStatus?.('failed');
+    else this.onStatus?.('connecting');
+  }
+
   async start() {
     try {
       await this.loadIceServers();
@@ -38,6 +48,7 @@ export class VoiceChatManager {
       });
       this.active = true;
       this.isMuted = false;
+      this._emitStatus();
       this._setupDetector();
       return true;
     } catch {
@@ -48,6 +59,7 @@ export class VoiceChatManager {
 
   stop() {
     this.active = false;
+    this.onStatus?.('idle');
     if (this.analyserInterval) { clearInterval(this.analyserInterval); this.analyserInterval = null; }
     if (this.audioCtx) { this.audioCtx.close().catch(() => {}); this.audioCtx = null; }
     if (this.localStream) { this.localStream.getTracks().forEach(t => t.stop()); this.localStream = null; }
@@ -98,6 +110,8 @@ export class VoiceChatManager {
     pc.onicecandidate = (e) => {
       if (e.candidate) this.socket?.emit('webrtc_signal', { targetId, signalData: { candidate: e.candidate } });
     };
+    pc.onconnectionstatechange = () => this._emitStatus();
+    pc.oniceconnectionstatechange = () => this._emitStatus();
     pc.ontrack = (e) => {
       let el = this.audioEls.get(targetId);
       if (!el) {
@@ -124,6 +138,7 @@ export class VoiceChatManager {
         this.audioEls.delete(id);
       }
     }
+    this._emitStatus();
     for (const targetId of remoteIds) {
       if (!this.peers.has(targetId) && myId < targetId) {
         const pc = this._createPeer(targetId);
