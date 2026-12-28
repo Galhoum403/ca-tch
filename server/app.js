@@ -94,7 +94,7 @@ function createServerApp({ db }) {
     const origin = req.headers.origin;
     if (origin && config.ALLOWED_ORIGINS.includes(origin)) {
       res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-admin-key');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       res.setHeader('Access-Control-Allow-Credentials', 'true');
     }
@@ -331,15 +331,36 @@ function createServerApp({ db }) {
   });
 
   // --- ADMIN ---
+  // Audit every admin action (login success/failure included). Details are
+  // whitelisted safe fields only — never keys, passwords or tokens.
+  function auditAdmin(req, action, targetUserId = null, details = null) {
+    Promise.resolve(db.recordAdminAudit?.({
+      action,
+      ip: req.ip || req.socket?.remoteAddress || null,
+      targetUserId,
+      details
+    })).catch(err => console.warn('[admin-audit] failed to record', action, err.message));
+  }
+
   app.post('/api/admin/login', adminLimiter, (req, res) => {
     const result = adminAuth.createAdminSession(req.body?.password);
-    if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
-    res.json({ success: true, token: result.token, expiresInMs: result.expiresInMs });
+    if (!result.ok) {
+      auditAdmin(req, 'admin_login_failed', null, { status: result.status });
+      return res.status(result.status).json({ success: false, error: result.error });
+    }
+    auditAdmin(req, 'admin_login', null, config.ADMIN_KEY_WEAK ? { weakKey: true } : null);
+    res.json({ success: true, token: result.token, expiresInMs: result.expiresInMs, ...(result.warning ? { warning: result.warning } : {}) });
   });
 
   app.post('/api/admin/logout', adminAuth.requireAdminAuth, (req, res) => {
     adminAuth.revokeAdminSession(req.adminSessionToken);
+    auditAdmin(req, 'admin_logout');
     res.json({ success: true });
+  });
+
+  app.get('/api/admin/audit-log', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
+    const entries = await db.getAdminAuditLog(req.query.limit);
+    res.json({ success: true, entries });
   });
 
   app.get('/api/admin/stats', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
@@ -348,7 +369,7 @@ function createServerApp({ db }) {
       code: r.code, status: r.status, tier: r.tier, playerCount: r.players.length, maxPlayers: r.maxPlayers,
       players: r.players.map(p => ({ name: p.name, isBot: p.isBot }))
     }));
-    res.json({ success: true, stats: { ...stats, activeRooms: rooms.length, connectedSockets: io.engine.clientsCount }, rooms });
+    res.json({ success: true, stats: { ...stats, activeRooms: rooms.length, connectedSockets: io.engine.clientsCount, adminKeyWeak: config.ADMIN_KEY_WEAK, adminKeyMinLength: config.ADMIN_KEY_MIN_LENGTH }, rooms });
   });
 
   app.get('/api/admin/players', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
@@ -360,6 +381,7 @@ function createServerApp({ db }) {
     try {
       const user = await db.adminUpdateBalance(req.body?.userId, req.body?.coins, req.body?.gems);
       if (!user) return res.status(404).json({ success: false, error: 'اللاعب غير موجود' });
+      auditAdmin(req, 'admin_update_balance', user.id, { coins: user.coins, gems: user.gems });
       realtime.emitToUser(user.id, 'user_updated', user);
       res.json({ success: true, user });
     } catch (err) {
@@ -371,6 +393,11 @@ function createServerApp({ db }) {
     try {
       const user = await db.adminGrantPack(req.body?.userId, req.body || {});
       if (!user) return res.status(404).json({ success: false, error: 'اللاعب غير موجود' });
+      auditAdmin(req, 'admin_grant_pack', user.id, {
+        coins: Math.max(0, Math.floor(Number(req.body?.coins) || 0)),
+        gems: Math.max(0, Math.floor(Number(req.body?.gems) || 0)),
+        pack: typeof req.body?.pack === 'string' ? req.body.pack.slice(0, 32) : null
+      });
       realtime.emitToUser(user.id, 'user_updated', user);
       res.json({ success: true, user });
     } catch (err) {
@@ -381,6 +408,7 @@ function createServerApp({ db }) {
   app.post('/api/admin/ban', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
     const { userId, isBanned } = req.body || {};
     await db.setPlayerBan(userId, isBanned);
+    auditAdmin(req, isBanned ? 'admin_ban' : 'admin_unban', userId);
     if (isBanned) realtime.kickUser(userId, { reason: 'banned', message: 'تم حظر حسابك من قِبل الإدارة!' });
     res.json({ success: true, isBanned: Boolean(isBanned) });
   });
@@ -389,6 +417,7 @@ function createServerApp({ db }) {
     try {
       const ok = await db.adminResetPassword(req.body?.userId, req.body?.newPassword);
       if (!ok) return res.status(404).json({ success: false, error: 'اللاعب غير موجود' });
+      auditAdmin(req, 'admin_reset_password', req.body?.userId);
       realtime.kickUser(req.body?.userId, { reason: 'password_reset', message: 'تم إعادة تعيين كلمة المرور من الإدارة.' });
       res.json({ success: true });
     } catch (err) {
@@ -406,6 +435,7 @@ function createServerApp({ db }) {
       const wheelSlices = req.body?.reset
         ? await db.resetWheelSlices()
         : await db.setWheelSlices(req.body?.slices);
+      auditAdmin(req, req.body?.reset ? 'admin_wheel_reset' : 'admin_wheel_update', null, { slices: wheelSlices.length });
       res.json({ success: true, wheelSlices });
     } catch (err) {
       res.status(400).json({ success: false, error: err.message });
@@ -413,6 +443,7 @@ function createServerApp({ db }) {
   });
 
   app.get('/api/admin/backup', adminLimiter, adminAuth.requireAdminAuth, async (req, res) => {
+    auditAdmin(req, 'admin_backup_export');
     const snap = await db.exportBackupSnapshot();
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');

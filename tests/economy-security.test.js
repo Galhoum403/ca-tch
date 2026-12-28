@@ -176,19 +176,19 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     const uRef = db.state.users.find(u => u.id === uid);
     uRef.exp = catalog.getExpForLevel(5) - 50;
     uRef.level_rewarded_up_to = 4;
-    const res = await db.recordMatchResult(uid, { tier: 'casual', isWinner: true, setsWon: 0, kdabBluffs: 0, prizeCoins: 180 }); // 4-human casual pool 200 - 10% rake
+    const res = await db.recordMatchResult(uid, { tier: 'casual', isWinner: true, setsWon: 0, kdabBluffs: 0 });
     assert.equal(res.baseExp, 100);
     assert.equal(res.accessoryBonusPct, 2);
     assert.equal(res.deltaExp, 102);
     assert.deepEqual(res.levelUpRewards, [{ level: 5, coins: 70, gems: 1 }]);
     assert.equal(res.user.level, 5);
-    assert.equal(res.user.coins, 500 + 180 + 70);
+    assert.equal(res.user.coins, 500 + 200 + 70);
     assert.equal(res.user.gems, 30 + 1 + 1);
     assert.ok(db.state.wallet_ledger.some(e => e.user_id === uid && e.reason === 'level_up_reward' && e.item_id === '5'));
 
     // Drop back below Lv5 (reborn-style) and cross again: no second payout
     uRef.exp = catalog.getExpForLevel(5) - 10;
-    const again = await db.recordMatchResult(uid, { tier: 'casual', isWinner: true, setsWon: 0, kdabBluffs: 0, prizeCoins: 180 });
+    const again = await db.recordMatchResult(uid, { tier: 'casual', isWinner: true, setsWon: 0, kdabBluffs: 0 });
     assert.deepEqual(again.levelUpRewards, []);
   });
 
@@ -303,6 +303,42 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     const reset = await req('/api/admin/wheel', { method: 'POST', token: adm, body: { reset: true } });
     assert.equal(reset.status, 200);
     assert.deepEqual(reset.data.wheelSlices.map(sl => sl.weight), catalog.WHEEL_SLICES.map(sl => sl.weight));
+  });
+
+  it('admin: raw key header rejected, session works, actions land in audit log without secrets', async () => {
+    // Raw ADMIN_KEY as a header must NOT authenticate anymore.
+    const rawKey = await req('/api/admin/stats', { headers: { 'x-admin-key': process.env.ADMIN_KEY } });
+    assert.equal(rawKey.status, 403);
+
+    const admLogin = await req('/api/admin/login', { method: 'POST', body: { password: process.env.ADMIN_KEY } });
+    assert.equal(admLogin.status, 200);
+    const adm = admLogin.data.token;
+
+    const players = await req('/api/admin/players', { token: adm });
+    const target = players.data.players[0];
+    const upd = await req('/api/admin/update-balance', {
+      method: 'POST', token: adm, body: { userId: target.id, coins: target.coins, gems: target.gems }
+    });
+    assert.equal(upd.status, 200);
+
+    // Audit writes are fire-and-forget; poll briefly.
+    let entries = [];
+    for (let i = 0; i < 20; i++) {
+      const log = await req('/api/admin/audit-log?limit=50', { token: adm });
+      assert.equal(log.status, 200);
+      entries = log.data.entries;
+      if (entries.some(e => e.action === 'admin_update_balance' && e.target_user_id === target.id)) break;
+      await new Promise(r => setTimeout(r, 50));
+    }
+    assert.ok(entries.some(e => e.action === 'admin_login'), 'login audited');
+    assert.ok(entries.some(e => e.action === 'admin_update_balance' && e.target_user_id === target.id), 'balance edit audited');
+    const serialized = JSON.stringify(entries);
+    assert.ok(!serialized.includes(process.env.ADMIN_KEY), 'audit log must never contain the admin key');
+    assert.ok(!serialized.includes(adm), 'audit log must never contain the session token');
+
+    // Audit log itself requires admin auth.
+    const noAuth = await req('/api/admin/audit-log');
+    assert.equal(noAuth.status, 403);
   });
 
   it('checks username uniqueness across MORE than 200 users (fixes old slice(0,200) bug)', async () => {

@@ -93,6 +93,17 @@ class PostgresStore {
     `);
     await this.pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS level_rewarded_up_to INTEGER');
     await this.pool.query(`
+      CREATE TABLE IF NOT EXISTS admin_audit_log (
+        id BIGSERIAL PRIMARY KEY,
+        action TEXT NOT NULL,
+        ip TEXT,
+        target_user_id INTEGER,
+        details JSONB,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit_log(created_at DESC);
+    `);
+    await this.pool.query(`
       CREATE TABLE IF NOT EXISTS settings (
         key TEXT PRIMARY KEY,
         value JSONB NOT NULL,
@@ -610,7 +621,7 @@ class PostgresStore {
     });
   }
 
-  async recordMatchResult(userId, { tier, isWinner, setsWon = 0, kdabBluffs = 0, isBotTraining = false, prizeCoins = 0, roomCode = '' }) {
+  async recordMatchResult(userId, { tier, isWinner, setsWon = 0, kdabBluffs = 0, isBotTraining = false, roomCode = '' }) {
     return this._withTx(async (client) => {
       const { rows } = await client.query('SELECT * FROM users WHERE id = $1 FOR UPDATE', [Number(userId)]);
       const u = rows[0];
@@ -630,9 +641,7 @@ class PostgresStore {
         }
       } else {
         const tierCfg = catalog.getTierConfig(tier);
-        // Coins come only from the collected-fee pool (engine-computed,
-        // capped here at a full 8-human table minus rake); losers get 0.
-        dC = isWinner ? Math.max(0, Math.min(Math.floor(Number(prizeCoins) || 0), catalog.computePrizePool(tierCfg.fee * 8, tierCfg.rakePct))) : 0;
+        dC = isWinner ? tierCfg.winCoins : tierCfg.lossCoins;
         dG = isWinner ? tierCfg.winGems : 0;
         const safeSets = Math.max(0, Math.min(13, Math.floor(Number(setsWon) || 0)));
         const safeBluffs = Math.max(0, Math.min(10, Math.floor(Number(kdabBluffs) || 0)));
@@ -841,6 +850,30 @@ class PostgresStore {
     };
   }
 
+  // Admin audit trail: NEVER store keys, passwords or tokens in details.
+  async recordAdminAudit({ action, ip = null, targetUserId = null, details = null } = {}) {
+    const { rows } = await this.pool.query(
+      `INSERT INTO admin_audit_log (action, ip, target_user_id, details)
+       VALUES ($1,$2,$3,$4::jsonb) RETURNING *`,
+      [
+        String(action || 'unknown').slice(0, 64),
+        ip ? String(ip).slice(0, 64) : null,
+        targetUserId != null && Number.isFinite(Number(targetUserId)) ? Number(targetUserId) : null,
+        details && typeof details === 'object' ? JSON.stringify(details) : null
+      ]
+    );
+    return rows[0];
+  }
+
+  async getAdminAuditLog(limit = 100) {
+    const cap = Math.min(500, Math.max(1, Math.floor(Number(limit)) || 100));
+    const { rows } = await this.pool.query(
+      'SELECT id, action, ip, target_user_id, details, created_at FROM admin_audit_log ORDER BY id DESC LIMIT $1',
+      [cap]
+    );
+    return rows;
+  }
+
   async exportBackupSnapshot() {
     const users = await this.pool.query(
       'SELECT id, username, avatar, character_locked, active_frame, active_card_back, coins, gems, exp, games_played, games_won, sets_completed, name_change_cards, unlocked_avatars, unlocked_frames, unlocked_backs, unlocked_packs, is_banned, created_at, last_login FROM users ORDER BY id ASC'
@@ -848,7 +881,8 @@ class PostgresStore {
     const ledger = await this.pool.query('SELECT * FROM wallet_ledger ORDER BY id DESC LIMIT 5000');
     const matches = await this.pool.query('SELECT * FROM matches ORDER BY id DESC LIMIT 500');
     const wheelSlices = await this.getWheelSlices();
-    return { exported_at: H.nowIso(), adapter: this.adapterName, users: users.rows, wallet_ledger: ledger.rows, matches: matches.rows, settings: { wheelSlices } };
+    const audit = await this.getAdminAuditLog(500);
+    return { exported_at: H.nowIso(), adapter: this.adapterName, users: users.rows, wallet_ledger: ledger.rows, admin_audit_log: audit, matches: matches.rows, settings: { wheelSlices } };
   }
 }
 

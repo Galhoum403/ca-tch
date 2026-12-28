@@ -30,6 +30,15 @@ function getAllowedOrigins() {
 }
 
 const ADMIN_KEY = (process.env.ADMIN_KEY || '').trim();
+// Recommended minimum for a NEW admin key. A legacy key of 8..15 chars keeps
+// working so the owner is never locked out by an upgrade; it is flagged as
+// weak (startup log + admin login/stats warning) until it is rotated to
+// >= ADMIN_KEY_MIN_LENGTH chars in the server environment.
+const ADMIN_KEY_MIN_LENGTH = 16;
+const ADMIN_KEY_LEGACY_MIN_LENGTH = 8;
+if (ADMIN_KEY.length >= ADMIN_KEY_LEGACY_MIN_LENGTH && ADMIN_KEY.length < ADMIN_KEY_MIN_LENGTH) {
+  console.warn(`[security] ADMIN_KEY is shorter than the recommended ${ADMIN_KEY_MIN_LENGTH} characters; rotate it in the server environment (existing login still works).`);
+}
 const ADMIN_PATH_RAW = (process.env.ADMIN_PATH || '').trim();
 const ADMIN_PATH = ADMIN_PATH_RAW
   ? (ADMIN_PATH_RAW.startsWith('/') ? ADMIN_PATH_RAW : `/${ADMIN_PATH_RAW}`)
@@ -41,7 +50,9 @@ module.exports = {
   DATABASE_URL: (process.env.DATABASE_URL || '').trim(),
   DATA_DIR: process.env.DATA_DIR || path.join(__dirname, '..', 'data'),
   ADMIN_KEY,
-  HAS_ADMIN_KEY: ADMIN_KEY.length >= 8,
+  HAS_ADMIN_KEY: ADMIN_KEY.length >= ADMIN_KEY_LEGACY_MIN_LENGTH,
+  ADMIN_KEY_MIN_LENGTH,
+  ADMIN_KEY_WEAK: ADMIN_KEY.length >= ADMIN_KEY_LEGACY_MIN_LENGTH && ADMIN_KEY.length < ADMIN_KEY_MIN_LENGTH,
   ADMIN_PATH,
   ADMIN_SESSION_TTL_MS: 4 * 60 * 60 * 1000, // 4 hours
   APK_DOWNLOAD_URL: process.env.APK_DOWNLOAD_URL || 'https://github.com/Galhoum403/ca-tch/releases/latest/download/CATCH.apk',

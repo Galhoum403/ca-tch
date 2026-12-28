@@ -20,9 +20,10 @@ const MAX_BACKUPS = 5;
 function createEmptyState() {
   return {
     version: 3,
-    meta: { nextUserId: 1, nextLedgerId: 1, nextMatchId: 1 },
+    meta: { nextUserId: 1, nextLedgerId: 1, nextMatchId: 1, nextAuditId: 1 },
     users: [],
     sessions: [],
+    admin_audit_log: [],
     wallet_ledger: [],
     matches: [],
     settings: { wheelSlices: null }
@@ -66,7 +67,8 @@ class LocalStore {
         meta: {
           nextUserId: parsed.meta?.nextUserId || (parsed.users.reduce((m, u) => Math.max(m, u.id || 0), 0) + 1),
           nextLedgerId: parsed.meta?.nextLedgerId || ((parsed.wallet_ledger || []).reduce((m, l) => Math.max(m, l.id || 0), 0) + 1),
-          nextMatchId: parsed.meta?.nextMatchId || ((parsed.matches || []).reduce((m, x) => Math.max(m, x.id || 0), 0) + 1)
+          nextMatchId: parsed.meta?.nextMatchId || ((parsed.matches || []).reduce((m, x) => Math.max(m, x.id || 0), 0) + 1),
+          nextAuditId: parsed.meta?.nextAuditId || ((parsed.admin_audit_log || []).reduce((m, x) => Math.max(m, x.id || 0), 0) + 1)
         }
       };
       this._pruneExpiredSessions();
@@ -777,7 +779,7 @@ class LocalStore {
     });
   }
 
-  async recordMatchResult(userId, { tier, isWinner, setsWon = 0, kdabBluffs = 0, isBotTraining = false, prizeCoins = 0, roomCode = '' }) {
+  async recordMatchResult(userId, { tier, isWinner, setsWon = 0, kdabBluffs = 0, isBotTraining = false, roomCode = '' }) {
     return this._runExclusive(async () => {
       const u = this._findUserById(userId);
       if (!u) return null;
@@ -800,9 +802,7 @@ class LocalStore {
         }
       } else {
         const tierCfg = catalog.getTierConfig(tier);
-        // Coins come only from the collected-fee pool (engine-computed,
-        // capped here at a full 8-human table minus rake); losers get 0.
-        deltaCoins = isWinner ? Math.max(0, Math.min(Math.floor(Number(prizeCoins) || 0), catalog.computePrizePool(tierCfg.fee * 8, tierCfg.rakePct))) : 0;
+        deltaCoins = isWinner ? tierCfg.winCoins : tierCfg.lossCoins;
         deltaGems = isWinner ? tierCfg.winGems : 0;
         const safeSets = Math.max(0, Math.min(13, Math.floor(Number(setsWon) || 0)));
         const safeBluffs = Math.max(0, Math.min(10, Math.floor(Number(kdabBluffs) || 0)));
@@ -1068,12 +1068,42 @@ class LocalStore {
     });
   }
 
+  // Admin audit trail: who (IP) did what, when, to whom. NEVER store keys,
+  // passwords or tokens here — callers pass only safe detail fields.
+  async recordAdminAudit({ action, ip = null, targetUserId = null, details = null } = {}) {
+    return this._runExclusive(async () => {
+      if (!Array.isArray(this.state.admin_audit_log)) this.state.admin_audit_log = [];
+      const entry = {
+        id: this.state.meta.nextAuditId++,
+        action: String(action || 'unknown').slice(0, 64),
+        ip: ip ? String(ip).slice(0, 64) : null,
+        target_user_id: targetUserId != null && Number.isFinite(Number(targetUserId)) ? Number(targetUserId) : null,
+        details: details && typeof details === 'object' ? details : null,
+        created_at: H.nowIso()
+      };
+      this.state.admin_audit_log.push(entry);
+      if (this.state.admin_audit_log.length > 1000) {
+        this.state.admin_audit_log = this.state.admin_audit_log.slice(-1000);
+      }
+      await this._persistNow(false);
+      return entry;
+    });
+  }
+
+  async getAdminAuditLog(limit = 100) {
+    const cap = Math.min(500, Math.max(1, Math.floor(Number(limit)) || 100));
+    return this._runExclusive(async () =>
+      (Array.isArray(this.state.admin_audit_log) ? this.state.admin_audit_log : []).slice(-cap).reverse()
+    );
+  }
+
   async exportBackupSnapshot() {
     return this._runExclusive(async () => ({
       exported_at: H.nowIso(),
       adapter: this.adapterName,
       users: this.state.users.map(({ password_hash, recovery_codes_hash, ...safe }) => safe),
       wallet_ledger: this.state.wallet_ledger,
+      admin_audit_log: this.state.admin_audit_log || [],
       matches: this.state.matches,
       settings: this.state.settings || { wheelSlices: null }
     }));

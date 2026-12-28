@@ -128,6 +128,25 @@
       </div>
     </section>
 
+    <section class="card hidden" id="weakKeyWarning" style="border-color:rgba(239,68,68,0.55);">
+      <h2 style="color:#fca5a5;">⚠️ مفتاح الإدارة قصير</h2>
+      <p class="muted" style="margin:6px 0 0;">المفتاح الحالي أقصر من الحد الموصى به. الدخول شغال عادي ومش هتتقفل بره، بس غيّر ADMIN_KEY من إعدادات السيرفر لمفتاح أطول (16 حرفاً أو أكثر) في أقرب وقت.</p>
+    </section>
+
+    <section class="card">
+      <div class="row" style="margin-bottom:12px;">
+        <h2>سجل تدقيق الأدمن</h2>
+        <button id="auditReloadBtn" class="btn-dark">تحديث السجل</button>
+      </div>
+      <p class="muted" style="margin:0 0 10px;">آخر أفعال الإدارة (دخول، تعديل رصيد، حظر، نسخة احتياطية...) — من غير أي مفاتيح أو كلمات مرور.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>الوقت</th><th>الفعل</th><th>اللاعب المستهدف</th><th>IP</th><th>تفاصيل</th></tr></thead>
+          <tbody id="auditTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="card">
       <h2>الطاولات النشطة حالياً</h2>
       <div id="roomsList" class="rooms-grid"></div>
@@ -273,8 +292,10 @@
             $('statRooms').textContent = statsData.stats.activeRooms || 0;
             $('statSockets').textContent = statsData.stats.connectedSockets || 0;
             renderRooms(statsData.rooms || []);
+            $('weakKeyWarning').classList.toggle('hidden', !statsData.stats.adminKeyWeak);
           }
           await loadPlayers($('searchInput').value);
+          await loadAuditLog();
           if (!wheelLoaded) await loadWheel();
         } catch (e) {}
       }
@@ -329,6 +350,27 @@
         });
         wheelLoaded = true;
         updateWheelTotal();
+      }
+
+      async function loadAuditLog() {
+        try {
+          const data = await api('/api/admin/audit-log?limit=50');
+          const tbody = $('auditTbody');
+          tbody.textContent = '';
+          if (!data.success) return;
+          (data.entries || []).forEach(e => {
+            tbody.appendChild(el('tr', {}, [
+              el('td', { text: e.created_at ? new Date(e.created_at).toLocaleString('ar-EG') : '-' }),
+              el('td', { text: e.action || '-' }),
+              el('td', { text: e.target_user_id != null ? '#' + e.target_user_id : '-' }),
+              el('td', { text: e.ip || '-' }),
+              el('td', { text: e.details ? JSON.stringify(e.details) : '-' })
+            ]));
+          });
+          if (!(data.entries || []).length) {
+            tbody.appendChild(el('tr', {}, [el('td', { text: 'لسه مفيش أفعال مسجلة' })]));
+          }
+        } catch (e) {}
       }
 
       async function loadWheel() {
@@ -474,6 +516,7 @@
       $('wheelSaveBtn').addEventListener('click', saveWheel);
       $('wheelResetBtn').addEventListener('click', resetWheel);
       $('wheelReloadBtn').addEventListener('click', loadWheel);
+      $('auditReloadBtn').addEventListener('click', loadAuditLog);
       $('searchInput').addEventListener('input', () => {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => loadPlayers($('searchInput').value), 250);
