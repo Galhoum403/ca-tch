@@ -148,6 +148,12 @@ function createRealtime({ io, server, db, engine }) {
       return true;
     }
 
+    // Accept codes typed with spaces/hyphens or lowercase, old 4-char codes
+    // included: normalization only cleans the input, lookup is exact.
+    function normalizeRoomCode(raw) {
+      return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    }
+
     function sanitizeGuestName(raw, fallback) {
       const clean = String(raw || '').replace(/[<>&"'`]/g, '').trim().slice(0, 16);
       if (catalog.isReservedOwnerName(clean)) return fallback;
@@ -291,7 +297,7 @@ function createRealtime({ io, server, db, engine }) {
         socket.emit('error_message', 'سجّل حساباً مجانياً للانضمام لطاولات الأونلاين!');
         return;
       }
-      const rCode = String(code || '').toUpperCase().trim();
+      const rCode = normalizeRoomCode(code);
       const room = engine.rooms.get(rCode);
       if (!room) { socket.emit('error_message', 'كود الغرفة غير موجود!'); return; }
 
@@ -324,7 +330,7 @@ function createRealtime({ io, server, db, engine }) {
     socket.on('reconnect_room', async ({ code, guestId } = {}) => {
       if (!allowEvent(5)) return;
       const user = await resolveAuthUser();
-      const rCode = String(code || '').toUpperCase().trim();
+      const rCode = normalizeRoomCode(code);
       const room = engine.rooms.get(rCode);
       if (!room) { socket.emit('reconnect_failed', { reason: 'room_not_found' }); return; }
       if (room.status === 'gameover') { socket.emit('reconnect_failed', { reason: 'game_already_over' }); return; }
@@ -347,7 +353,7 @@ function createRealtime({ io, server, db, engine }) {
       if (!user) return;
       const fId = Number(friendId);
       const room = engine.findRoomBySocket(socket);
-      const targetCode = room?.code || String(roomCode || '').toUpperCase().trim();
+      const targetCode = room?.code || normalizeRoomCode(roomCode);
       if (!fId || !targetCode || !engine.rooms.has(targetCode)) return;
       const targetRoom = engine.rooms.get(targetCode);
       if (targetRoom.status !== 'lobby') { socket.emit('error_message', 'الجولة بدأت بالفعل، الدعوة متاحة قبل بدء الجولة بس.'); return; }

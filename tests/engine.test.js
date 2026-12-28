@@ -7,6 +7,17 @@ const { GameEngine, isValidHerbaiyaTarget, buildDeck } = require('../server/game
 const { createDatabase } = require('../server/db');
 
 describe('Game Engine Correctness & Anti-Exploit Tests', () => {
+  it('room codes are 6 unambiguous chars and unique across rooms', () => {
+    const engine = makeTestEngine(null);
+    const codes = new Set();
+    for (let i = 0; i < 200; i++) {
+      const room = engine.createRoom({ hostSocketId: 'h' + i, guestName: 'P', isBotTraining: true });
+      assert.match(room.code, /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/);
+      assert.ok(!codes.has(room.code), 'room code collision');
+      codes.add(room.code);
+    }
+  });
+
   function makeTestEngine(db) {
     const emitted = [];
     const engine = new GameEngine({

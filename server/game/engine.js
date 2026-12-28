@@ -105,13 +105,17 @@ class GameEngine {
   }
 
   generateRoomCode() {
+    // 6 chars from a 32-symbol unambiguous alphabet (~1B combos, was 4 chars /
+    // ~1M) — still short enough to read aloud and type. Join/reconnect accept
+    // any existing code, so invites with an older shorter code keep working
+    // for as long as that room exists.
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     for (let attempt = 0; attempt < 50; attempt++) {
       let code = '';
-      for (let i = 0; i < 4; i++) code += chars[crypto.randomInt(0, chars.length)];
+      for (let i = 0; i < 6; i++) code += chars[crypto.randomInt(0, chars.length)];
       if (!this.rooms.has(code)) return code;
     }
-    return crypto.randomBytes(3).toString('hex').toUpperCase();
+    return crypto.randomBytes(4).toString('hex').toUpperCase();
   }
 
   makePlayer({ id, user = null, name, avatar, isHost = false, isBot = false, isGuest = false }) {

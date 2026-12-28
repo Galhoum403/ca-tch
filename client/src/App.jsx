@@ -134,7 +134,7 @@ export default function App() {
 
     try {
       const code = new URLSearchParams(window.location.search).get('room');
-      if (code) { setJoinCode(code.trim().toUpperCase()); setShowPrivateModal(true); }
+      if (code) { setJoinCode(code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)); setShowPrivateModal(true); }
     } catch {}
     return () => { alive = false; };
   }, []);
@@ -937,7 +937,7 @@ export default function App() {
               إنشاء طاولة جديدة ({catalog.tableTiers.find(t => t.id === selectedTier)?.fee} ⭐)
             </button>
             <div className="flex gap-2">
-              <input value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} placeholder="كود الغرفة (مثال ABCD)" maxLength={8} dir="ltr" className="flex-1 rounded-xl bg-black/60 border border-white/20 px-3 py-2 text-center font-mono text-sm text-white" />
+              <input value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} placeholder="كود الغرفة (مثال ABC234)" maxLength={9} dir="ltr" className="flex-1 rounded-xl bg-black/60 border border-white/20 px-3 py-2 text-center font-mono text-sm text-white" />
               <button disabled={!joinCode.trim()} onClick={() => { if (!joinCode.trim()) return notify('اكتب كود الغرفة الأول'); setShowPrivateModal(false); socketRef.current?.emit('join_room', { code: joinCode.trim() }); }} className={`px-4 rounded-xl text-xs font-black ${joinCode.trim() ? 'btn-emerald' : 'bg-white/10 text-white/40 cursor-not-allowed'}`}>دخول</button>
             </div>
             <button onClick={() => setShowPrivateModal(false)} className="w-full py-2 rounded-xl text-xs bg-white/10">إغلاق</button>
