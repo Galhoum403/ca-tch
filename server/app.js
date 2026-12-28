@@ -109,7 +109,12 @@ function createServerApp({ db }) {
   const adminLimiter = createRateLimiter({ max: 40, windowMs: 15 * 60 * 1000 });
 
   // Health & Config
-  app.get('/health', (req, res) => res.status(200).send('OK'));
+  app.get('/health', (req, res) => res.status(200).json({
+    ok: true,
+    db: db?.adapterName || 'unknown',
+    adminConfigured: Boolean(config.HAS_ADMIN_KEY),
+    adminPathConfigured: Boolean(config.ADMIN_PATH)
+  }));
   app.get('/api/catalog', (req, res) => res.json({ success: true, catalog: catalog.getPublicCatalog() }));
   app.get('/api/ice-servers', (req, res) => res.json({ success: true, iceServers: config.ICE_SERVERS, hasTurn: config.HAS_TURN }));
 
