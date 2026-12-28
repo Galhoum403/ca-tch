@@ -472,7 +472,7 @@ export default function App() {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-[#f7ebd2] font-cairo gap-4">
         <img src="/catch_logo.png" alt="CATCH" className="w-56 object-contain" />
-        <p className="text-sm font-black text-[#7a4a12]">{bootError || 'جاري الاتصال بسيرفر CATCH v3...'}</p>
+        <p className="text-sm font-black text-[#7a4a12]">{bootError || 'جاري الاتصال بسيرفر كاتش...'}</p>
         {bootError && (
           <button onClick={() => window.location.reload()} className="btn-gold px-5 py-2.5 rounded-xl text-sm font-black">حاول تاني</button>
         )}
@@ -570,7 +570,7 @@ export default function App() {
                 <div className="w-16 h-1.5 bg-white/15 rounded-full overflow-hidden">
                   <div className="h-full bg-gradient-to-l from-amber-400 to-emerald-400" style={{ width: `${lv.pct}%` }} />
                 </div>
-                <span className="text-[9px] font-bold text-emerald-300 whitespace-nowrap">+{formatNumber(lv.expRemaining)}</span>
+                <span className="text-[9px] font-bold text-emerald-300 whitespace-nowrap">EXP باقي {formatNumber(lv.expRemaining)}</span>
               </div>
             ) : (
               <span className="text-[10px] font-bold text-white/70">اضغط للتسجيل</span>
@@ -620,6 +620,7 @@ export default function App() {
                   </button>
                 ))}
               </div>
+              <p className="text-[11px] font-bold text-amber-100 bg-black/40 px-3 py-1.5 rounded-xl text-center">{catalog.tableTiers.find(t => t.id === selectedTier)?.desc}</p>
               <div className="flex items-center justify-between text-[11px] font-bold bg-black/40 px-3 py-1.5 rounded-xl">
                 <span className="text-white/80">عدد اللاعبين المطلوب:</span>
                 <div className="flex gap-1">
@@ -744,12 +745,14 @@ export default function App() {
                 <div className="flex gap-1.5">
                   <input value={friendInput} onChange={e => setFriendInput(e.target.value)} placeholder="اسم المستخدم أو #ID..." className="flex-1 rounded-xl bg-black/60 border border-white/20 px-3 py-2 text-xs text-white" />
                   <button
+                    disabled={!friendInput.trim()}
                     onClick={async () => {
+                      if (!friendInput.trim()) return notify('اكتب اسم المستخدم أو #ID الأول');
                       const { data } = await apiFetch('/api/friends/request', { method: 'POST', body: { target: friendInput.trim() } });
                       notify(data.message || data.error);
                       if (data.success) { setFriendInput(''); refreshFriends(); }
                     }}
-                    className="btn-gold px-3 rounded-xl text-xs font-black"
+                    className={`px-3 rounded-xl text-xs font-black ${friendInput.trim() ? 'btn-gold' : 'bg-white/10 text-white/40 cursor-not-allowed'}`}
                   >
                     إضافة
                   </button>
@@ -874,7 +877,7 @@ export default function App() {
             </button>
             <div className="flex gap-2">
               <input value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} placeholder="كود الغرفة (مثال ABCD)" dir="ltr" className="flex-1 rounded-xl bg-black/60 border border-white/20 px-3 py-2 text-center font-mono text-sm text-white" />
-              <button onClick={() => { if (joinCode.trim()) { setShowPrivateModal(false); socketRef.current?.emit('join_room', { code: joinCode.trim() }); } }} className="btn-emerald px-4 rounded-xl text-xs font-black">دخول</button>
+              <button disabled={!joinCode.trim()} onClick={() => { if (!joinCode.trim()) return notify('اكتب كود الغرفة الأول'); setShowPrivateModal(false); socketRef.current?.emit('join_room', { code: joinCode.trim() }); }} className={`px-4 rounded-xl text-xs font-black ${joinCode.trim() ? 'btn-emerald' : 'bg-white/10 text-white/40 cursor-not-allowed'}`}>دخول</button>
             </div>
             <button onClick={() => setShowPrivateModal(false)} className="w-full py-2 rounded-xl text-xs bg-white/10">إغلاق</button>
           </div>
@@ -897,7 +900,7 @@ export default function App() {
       {showWheel && (
         <div className="fixed inset-0 z-[480] bg-black/85 flex items-center justify-center p-4" onClick={() => setShowWheel(false)}>
           <div className="glass-card border-2 border-amber-400 rounded-3xl p-5 w-full max-w-xs text-center space-y-3" onClick={e => e.stopPropagation()}>
-            <h3 className="text-base font-black text-amber-300">عجلة الحظ اليومية</h3>
+            <div className="flex items-center justify-between"><h3 className="text-base font-black text-amber-300">عجلة الحظ اليومية</h3><button onClick={() => setShowWheel(false)} className="px-3 py-1 rounded-xl text-xs font-black bg-rose-600 text-white">إغلاق ✕</button></div>
             <div className="relative w-44 h-44 mx-auto">
               <div className="absolute left-1/2 -translate-x-1/2 -top-1.5 z-10 w-0 h-0 border-l-[10px] border-r-[10px] border-t-[16px] border-l-transparent border-r-transparent border-t-amber-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]" />
               <div
@@ -937,7 +940,7 @@ export default function App() {
       {showStreak && (
         <div className="fixed inset-0 z-[480] bg-black/85 flex items-center justify-center p-4" onClick={() => setShowStreak(false)}>
           <div className="glass-card border-2 border-emerald-400 rounded-3xl p-5 w-full max-w-sm space-y-3 text-center" onClick={e => e.stopPropagation()}>
-            <h3 className="text-base font-black text-emerald-300">مكافآت الدخول اليومي (7 أيام)</h3>
+            <div className="flex items-center justify-between"><h3 className="text-base font-black text-emerald-300">مكافآت الدخول اليومي (7 أيام)</h3><button onClick={() => setShowStreak(false)} className="px-3 py-1 rounded-xl text-xs font-black bg-rose-600 text-white">إغلاق ✕</button></div>
             <div className="grid grid-cols-4 gap-1.5">
               {(streakInfo?.rewards || catalog.streakRewards).map(r => (
                 <div key={r.day} className={`rounded-xl p-2 border text-[10px] font-bold ${streakInfo?.activeDay === r.day ? 'bg-emerald-500/25 border-emerald-300 text-white' : 'bg-black/45 border-white/10 text-white/75'}`}>

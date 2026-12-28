@@ -90,10 +90,12 @@ export default function LobbyScreen({
 
       {isHost ? (
         <div className="glass-card rounded-2xl p-3 space-y-2.5">
+          <p className="text-[11px] font-black text-amber-200">البوتات ({roomState.players.filter(p => p.isBot).length}) — الطاولة {roomState.players.length}/{roomState.maxPlayers || 8}</p>
           <div className="grid grid-cols-2 gap-2">
-            <button onClick={onAddBot} className="btn-blue py-2 rounded-xl text-xs">+ إضافة بوت</button>
-            <button onClick={onRemoveBot} className="bg-white/10 border border-white/20 text-white py-2 rounded-xl text-xs font-black">- إزالة بوت</button>
+            <button disabled={roomState.players.length >= (roomState.maxPlayers || 8)} onClick={onAddBot} className={`py-2 rounded-xl text-xs font-black ${roomState.players.length >= (roomState.maxPlayers || 8) ? 'bg-white/10 text-white/40 cursor-not-allowed' : 'btn-blue'}`}>+ إضافة بوت</button>
+            <button disabled={!roomState.players.some(p => p.isBot)} onClick={onRemoveBot} className={`py-2 rounded-xl text-xs font-black ${roomState.players.some(p => p.isBot) ? 'bg-white/10 border border-white/20 text-white' : 'bg-white/5 text-white/40 cursor-not-allowed'}`}>- إزالة بوت</button>
           </div>
+          <p className="text-[11px] font-black text-amber-200">سرعة الدور</p>
           <div className="grid grid-cols-3 gap-1.5 text-[11px]">
             {[{ id: 'fast', label: 'سريع (20ث)' }, { id: 'normal', label: 'متوازن (45ث)' }, { id: 'relaxed', label: 'رايق (60ث)' }].map(s => (
               <button
@@ -105,6 +107,7 @@ export default function LobbyScreen({
               </button>
             ))}
           </div>
+          <p className="text-[11px] font-black text-amber-200">شرط الفوز</p>
           <div className="grid grid-cols-2 gap-1.5 text-[11px]">
             {[{ id: 'full_deck', label: 'إنهاء الديك' }, { id: 'first_to_3', label: 'أول 3 لِمّات' }].map(w => (
               <button
