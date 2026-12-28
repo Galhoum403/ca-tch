@@ -20,22 +20,36 @@ function generateAdminSessionToken() {
   return 'adm_' + crypto.randomBytes(32).toString('hex');
 }
 
+// Session tokens are stored ONLY as this hash ('sha256:<hex>'), never in
+// plaintext: a leaked store.json / DB dump / backup cannot be replayed as a
+// login. Legacy plaintext rows are migrated on startup / first use, so
+// existing sessions keep working without forcing everyone to log in again.
+function hashSessionToken(token) {
+  return 'sha256:' + crypto.createHash('sha256').update('catch_sess_v1:' + String(token || '')).digest('hex');
+}
+
+function isHashedSessionToken(stored) {
+  return typeof stored === 'string' && stored.startsWith('sha256:');
+}
+
 function hashRecoveryCode(code) {
   const normalized = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   return crypto.createHash('sha256').update('catch_rc_v3:' + normalized).digest('hex');
 }
 
 function generateRecoveryCodes(count = 8) {
+  // 12 chars from a 32-symbol unambiguous alphabet = 60 bits (was 8 chars /
+  // ~40 bits). Old 8-char codes already issued keep working: verification
+  // hashes whatever was typed, so only NEW codes get the longer format.
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const plain = [];
   const hashes = [];
   for (let i = 0; i < count; i++) {
     let raw = '';
-    const bytes = crypto.randomBytes(8);
-    for (let j = 0; j < 8; j++) {
-      raw += alphabet[bytes[j] % alphabet.length];
+    for (let j = 0; j < 12; j++) {
+      raw += alphabet[crypto.randomInt(0, alphabet.length)];
     }
-    const formatted = `${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
+    const formatted = `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
     plain.push(formatted);
     hashes.push(hashRecoveryCode(formatted));
   }
@@ -288,6 +302,8 @@ module.exports = {
   hashPassword,
   verifyPassword,
   generateToken,
+  hashSessionToken,
+  isHashedSessionToken,
   generateAdminSessionToken,
   hashRecoveryCode,
   generateRecoveryCodes,
