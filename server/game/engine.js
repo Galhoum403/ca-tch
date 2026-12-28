@@ -197,6 +197,8 @@ class GameEngine {
       winner: null,
       winnerIds: [],
       winnerPrize: null,
+      collectedFees: 0,
+      prizePoolCoins: 0,
       tiebreakerIds: null,
       tiebreakerRound: 0,
       tiebreakerTimer: null,
@@ -403,6 +405,8 @@ class GameEngine {
       tier: room.tier,
       isBotTraining: room.isBotTraining,
       winnerPrize: room.winnerPrize || null,
+      collectedFees: room.collectedFees || 0,
+      prizePoolCoins: room.prizePoolCoins || 0,
       status: room.status,
       minPlayers: room.minPlayers,
       maxPlayers: room.maxPlayers,
@@ -498,8 +502,17 @@ class GameEngine {
     }
   }
 
+  // A table with original bots is free practice: no entry fee is charged
+  // from anyone (and no coin/gem prizes are paid). A disconnected human
+  // seat taken over by a bot keeps its userId and does not make it free.
+  hasOriginalBots(room) {
+    return room.players.some(p => p.isBot && !p.userId);
+  }
+
   async _collectEntryFees(room) {
-    if (room.isBotTraining) return { ok: true, charged: [] };
+    if (room.isBotTraining || this.hasOriginalBots(room)) {
+      return { ok: true, charged: [], free: true, collectedFees: 0 };
+    }
     const tierCfg = catalog.getTierConfig(room.tier);
     const charged = [];
     const failedPlayers = [];
@@ -536,7 +549,7 @@ class GameEngine {
         newCoins: entry.user.coins
       });
     }
-    return { ok: true, charged };
+    return { ok: true, charged, free: false, collectedFees: charged.length * tierCfg.fee };
   }
 
   async startGameInstance(room, { isRematch = false } = {}) {
@@ -560,9 +573,12 @@ class GameEngine {
 
     this._resetMatchFields(room);
     const tierCfg = catalog.getTierConfig(room.tier);
+    // Prize pool = fees actually collected from humans, minus the rake.
+    room.collectedFees = feeCheck.collectedFees || 0;
+    room.prizePoolCoins = catalog.computePrizePool(room.collectedFees, tierCfg.rakePct);
     room.logs = isRematch
-      ? [`ريماتش جديد! تم خصم رسوم الدخول (${room.isBotTraining ? 0 : tierCfg.fee} عملة).`]
-      : [`بدأت اللعبة بـ ${room.players.length} لاعبين!${room.isBotTraining ? ' (تدريب مجاني بدون خصم عملات)' : ` تم خصم ${tierCfg.fee} عملة.`}`];
+      ? [`ريماتش جديد! ${feeCheck.free ? 'طاولة بوتات: الدخول مجاني ومكافآت تدريب بس.' : `تم خصم رسوم الدخول (${tierCfg.fee} عملة) وجائزة الفائز ${room.prizePoolCoins} عملة.`}`]
+      : [`بدأت اللعبة بـ ${room.players.length} لاعبين!${feeCheck.free ? ' (طاولة بوتات: دخول مجاني ومكافآت تدريب بس)' : ` تم خصم ${tierCfg.fee} عملة وجائزة الفائز ${room.prizePoolCoins} عملة.`}`];
     room.lastEvent = { type: isRematch ? 'rematch_started' : 'game_started' };
 
     this.applySetCheck(room);
@@ -577,8 +593,8 @@ class GameEngine {
       this.startTurnTimer(room);
       if (firstP.isBot) this.scheduleBotTurn(room, 1800);
     }
-    if (!room.isBotTraining && room.players.some(p => p.isBot && !p.userId)) {
-      this.pushLog(room, 'الطاولة فيها بوتات: مكافآت الجولة دي مكافآت تدريب بس.');
+    if (!room.isBotTraining && this.hasOriginalBots(room)) {
+      this.pushLog(room, 'الطاولة فيها بوتات: الدخول مجاني ومكافآت الجولة دي مكافآت تدريب بس.');
     }
     return { ok: true };
     } finally {
@@ -905,21 +921,26 @@ class GameEngine {
     room.winner = winners.map(w => `${w.name} (${getPlayerSetsScore(w)} لِمّة)`).join(' و ');
 
     const tierCfg = catalog.getTierConfig(room.tier);
-    // A paid table filled with (original) bots pays training rewards only,
-    // so nobody can farm win coins/gems against bots. A disconnected human
-    // seat taken over by a bot keeps its userId and does not downgrade.
-    const hasOriginalBots = room.players.some(p => p.isBot && !p.userId);
-    const effectiveTraining = room.isBotTraining || hasOriginalBots;
+    // A table with (original) bots was free to enter and pays training
+    // rewards only. A disconnected human seat taken over by a bot keeps
+    // its userId and does not downgrade the table.
+    const effectiveTraining = room.isBotTraining || this.hasOriginalBots(room);
+    // Winner's coins come only from fees actually collected (pool - rake);
+    // losers get 0 coins. Tiebreaker rounds charge no extra fee and the
+    // pool collected at match start is paid once, here.
+    const prizeCoins = effectiveTraining ? 0 : (room.prizePoolCoins || 0);
     room.winnerPrize = effectiveTraining
       ? { coins: 0, gems: 0, exp: catalog.EXP_REWARDS.botTraining, tier: 'training' }
-      : { coins: tierCfg.winCoins, gems: tierCfg.winGems, exp: tierCfg.expWin, tier: room.tier };
+      : { coins: prizeCoins, gems: tierCfg.winGems, exp: tierCfg.expWin, tier: room.tier };
 
     this.pushLog(room, `انتهت الجولة! الفائز: ${room.winner}`);
     room.lastEvent = { type: 'gameover', winner: room.winner, winnerIds: room.winnerIds };
 
     // Persist rewards, stats, EXP & daily quest progress strictly on the server!
     Promise.all(room.players.map(async (p) => {
-      if (p.isBot || !p.userId) return;
+      // Original bots have no userId; a disconnected human seat played by
+      // a bot still owns its result (and prize) on its account.
+      if (!p.userId) return;
       const isWinner = room.winnerIds.includes(p.id);
       try {
         const result = await this.db.recordMatchResult(p.userId, {
@@ -928,6 +949,7 @@ class GameEngine {
           setsWon: p.sets.length,
           kdabBluffs: p.kdabBluffs || 0,
           isBotTraining: effectiveTraining,
+          prizeCoins: isWinner ? prizeCoins : 0,
           roomCode: room.code
         });
         if (result?.user) {

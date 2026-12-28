@@ -660,6 +660,9 @@ export default function GameTable({
           <div className="glass-card border-2 border-amber-400 rounded-3xl p-5 w-full max-w-sm text-center space-y-3 animate-pop-in">
             <h2 className="text-xl font-black text-amber-300">انتهت الجولة!</h2>
             <p className="text-sm font-black text-emerald-300">الفائز: {roomState.winner}</p>
+            {roomState.prizePoolCoins > 0 && (
+              <p className="text-[11px] font-bold text-amber-200">جائزة الفائز: {formatNumber(roomState.prizePoolCoins)} عملة (90% من رسوم دخول الطاولة {formatNumber(roomState.collectedFees || 0)} عملة)</p>
+            )}
 
             {matchRewards && (
               <div className="bg-black/50 rounded-2xl p-3 border border-amber-400/40 space-y-1">

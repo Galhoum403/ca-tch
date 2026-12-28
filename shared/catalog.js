@@ -307,15 +307,35 @@ const STORE_TOPUP_PACKS = [
   { id: 'gems_xl', title: 'كنز الجواهر', amount: '+1,300 جوهرة', priceEgp: '299.99 ج.م', comingSoon: true }
 ];
 
-// --- TABLE TIERS ---
+// --- TABLE TIERS & PRIZE-POOL ECONOMY (2026-12-29, Mohamed's decision) ---
+// Coin prizes are funded ONLY from entry fees actually collected from human
+// players at that table: the single winner takes the pool minus a 10% rake,
+// losers get 0 coins. Total coins paid can therefore never exceed total
+// fees collected, so alt-account collusion cannot mint coins.
+//   casual fee 50:   4 humans -> pool 200,   winner 180   (was 200 + 3x50 minted)
+//                    8 humans -> pool 400,   winner 360
+//   pro fee 500:     4 humans -> pool 2,000, winner 1,800 (was 2,000 + 3x100)
+//                    8 humans -> pool 4,000, winner 3,600
+//   legend fee 2500: 4 humans -> pool 10,000, winner 9,000 (was 10,000 + 3x250)
+//                    8 humans -> pool 20,000, winner 18,000
+// A table containing original bots charges NO entry fee at all and pays
+// training rewards only (0 coins/gems), so bot tables are free practice.
+const PRIZE_RAKE_PCT = 10;
 const TABLE_TIERS = [
-  { id: 'casual', name: 'روم البرونز', fee: 50, winCoins: 200, lossCoins: 50, winGems: 1, expWin: EXP_REWARDS.casualWin, expLoss: EXP_REWARDS.casualLoss, desc: 'دخول 50 عملة • جائزة 200 عملة + 1 جوهرة' },
-  { id: 'pro', name: 'روم المحترفين', fee: 500, winCoins: 2000, lossCoins: 100, winGems: 2, expWin: EXP_REWARDS.proWin, expLoss: EXP_REWARDS.proLoss, desc: 'دخول 500 عملة • جائزة 2,000 عملة + 2 جوهرة' },
-  { id: 'legend', name: 'روم VIP', fee: 2500, winCoins: 10000, lossCoins: 250, winGems: 10, expWin: EXP_REWARDS.legendWin, expLoss: EXP_REWARDS.legendLoss, desc: 'دخول 2,500 عملة • جائزة 10,000 عملة + 10 جواهر' }
+  { id: 'casual', name: 'روم البرونز', fee: 50, rakePct: PRIZE_RAKE_PCT, winGems: 1, expWin: EXP_REWARDS.casualWin, expLoss: EXP_REWARDS.casualLoss, desc: 'دخول 50 عملة • الفائز ياخد 90% من مجموع رسوم الطاولة + 1 جوهرة • الخاسر 0 عملة' },
+  { id: 'pro', name: 'روم المحترفين', fee: 500, rakePct: PRIZE_RAKE_PCT, winGems: 2, expWin: EXP_REWARDS.proWin, expLoss: EXP_REWARDS.proLoss, desc: 'دخول 500 عملة • الفائز ياخد 90% من مجموع رسوم الطاولة + 2 جوهرة • الخاسر 0 عملة' },
+  { id: 'legend', name: 'روم VIP', fee: 2500, rakePct: PRIZE_RAKE_PCT, winGems: 10, expWin: EXP_REWARDS.legendWin, expLoss: EXP_REWARDS.legendLoss, desc: 'دخول 2,500 عملة • الفائز ياخد 90% من مجموع رسوم الطاولة + 10 جواهر • الخاسر 0 عملة' }
 ];
 
 function getTierConfig(tierId) {
   return TABLE_TIERS.find(t => t.id === tierId) || TABLE_TIERS[0];
+}
+
+// Winner's coin prize from fees actually collected (never mints coins).
+function computePrizePool(collectedFees, rakePct = PRIZE_RAKE_PCT) {
+  const pool = Math.max(0, Math.floor(Number(collectedFees) || 0));
+  const rake = Math.min(100, Math.max(0, Number(rakePct) || 0));
+  return Math.floor(pool * (100 - rake) / 100);
 }
 
 // --- DAILY QUESTS (Server-tracked progress & authoritative rewards) ---
@@ -420,6 +440,7 @@ function getPublicCatalog() {
     consumables: CONSUMABLES,
     topupPacks: STORE_TOPUP_PACKS,
     tableTiers: TABLE_TIERS,
+    prizeRakePct: PRIZE_RAKE_PCT,
     quests: QUESTS,
     wheelSlices: WHEEL_SLICES,
     streakRewards: STREAK_REWARDS,
@@ -467,6 +488,8 @@ module.exports = {
   CONSUMABLES,
   STORE_TOPUP_PACKS,
   TABLE_TIERS,
+  PRIZE_RAKE_PCT,
+  computePrizePool,
   getTierConfig,
   QUESTS,
   WHEEL_SLICES,

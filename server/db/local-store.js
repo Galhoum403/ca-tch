@@ -777,7 +777,7 @@ class LocalStore {
     });
   }
 
-  async recordMatchResult(userId, { tier, isWinner, setsWon = 0, kdabBluffs = 0, isBotTraining = false, roomCode = '' }) {
+  async recordMatchResult(userId, { tier, isWinner, setsWon = 0, kdabBluffs = 0, isBotTraining = false, prizeCoins = 0, roomCode = '' }) {
     return this._runExclusive(async () => {
       const u = this._findUserById(userId);
       if (!u) return null;
@@ -800,7 +800,9 @@ class LocalStore {
         }
       } else {
         const tierCfg = catalog.getTierConfig(tier);
-        deltaCoins = isWinner ? tierCfg.winCoins : tierCfg.lossCoins;
+        // Coins come only from the collected-fee pool (engine-computed,
+        // capped here at a full 8-human table minus rake); losers get 0.
+        deltaCoins = isWinner ? Math.max(0, Math.min(Math.floor(Number(prizeCoins) || 0), catalog.computePrizePool(tierCfg.fee * 8, tierCfg.rakePct))) : 0;
         deltaGems = isWinner ? tierCfg.winGems : 0;
         const safeSets = Math.max(0, Math.min(13, Math.floor(Number(setsWon) || 0)));
         const safeBluffs = Math.max(0, Math.min(10, Math.floor(Number(kdabBluffs) || 0)));

@@ -610,7 +610,7 @@ class PostgresStore {
     });
   }
 
-  async recordMatchResult(userId, { tier, isWinner, setsWon = 0, kdabBluffs = 0, isBotTraining = false, roomCode = '' }) {
+  async recordMatchResult(userId, { tier, isWinner, setsWon = 0, kdabBluffs = 0, isBotTraining = false, prizeCoins = 0, roomCode = '' }) {
     return this._withTx(async (client) => {
       const { rows } = await client.query('SELECT * FROM users WHERE id = $1 FOR UPDATE', [Number(userId)]);
       const u = rows[0];
@@ -630,7 +630,9 @@ class PostgresStore {
         }
       } else {
         const tierCfg = catalog.getTierConfig(tier);
-        dC = isWinner ? tierCfg.winCoins : tierCfg.lossCoins;
+        // Coins come only from the collected-fee pool (engine-computed,
+        // capped here at a full 8-human table minus rake); losers get 0.
+        dC = isWinner ? Math.max(0, Math.min(Math.floor(Number(prizeCoins) || 0), catalog.computePrizePool(tierCfg.fee * 8, tierCfg.rakePct))) : 0;
         dG = isWinner ? tierCfg.winGems : 0;
         const safeSets = Math.max(0, Math.min(13, Math.floor(Number(setsWon) || 0)));
         const safeBluffs = Math.max(0, Math.min(10, Math.floor(Number(kdabBluffs) || 0)));

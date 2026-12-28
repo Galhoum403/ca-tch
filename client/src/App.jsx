@@ -669,7 +669,7 @@ export default function App() {
               </div>
               <p className="text-[11px] font-bold text-amber-100 bg-black/40 px-3 py-1.5 rounded-xl text-center">{catalog.tableTiers.find(t => t.id === selectedTier)?.desc}</p>
               {currentUser && currentUser.coins < (catalog.tableTiers.find(t => t.id === selectedTier)?.fee || 0) && (
-                <p className="text-[11px] font-black text-rose-300 bg-rose-950/50 border border-rose-400/40 px-3 py-1.5 rounded-xl text-center">عملاتك ({formatNumber(currentUser.coins)}) أقل من دخول الروم ده — العب تدريب بوتات أو لف العجلة والستريك الأول.</p>
+                <p className="text-[11px] font-black text-rose-300 bg-rose-950/50 border border-rose-400/40 px-3 py-1.5 rounded-xl text-center">عملاتك ({formatNumber(currentUser.coins)}) أقل من دخول الروم ده لو الطاولة كلها بشر — الطاولة اللي فيها بوتات دخولها مجاني، أو لف العجلة والستريك الأول.</p>
               )}
               <div className="flex items-center justify-between text-[11px] font-bold bg-black/40 px-3 py-1.5 rounded-xl">
                 <span className="text-white/80">عدد اللاعبين المطلوب:</span>

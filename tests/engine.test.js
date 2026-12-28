@@ -409,4 +409,37 @@ describe('Safe fixes: transition lock, start lock, bots, kefaya, joker secrecy',
     assert.equal(bot.pendingBosBosa, null);
     engine.clearRoomTimers(room);
   });
+
+  it('bot table charges no entry fee; all-human prize comes from collected fees', async () => {
+    let deducts = 0;
+    const seen = [];
+    const db = mockDb({
+      deductTableFeeStrict: async () => { deducts += 1; return { ok: true, user: { coins: 900 } }; },
+      recordMatchResult: async (uid, opts) => { seen.push({ uid, ...opts }); return { user: { exp: 0, level: 1 }, deltaCoins: opts.prizeCoins || 0, deltaGems: 0, deltaExp: 0 }; }
+    });
+    const engine = mkEngine(db);
+    // Paid tier + original bots: completely free start.
+    const botRoom = engine.createRoom({ hostSocketId: 's0', user: { id: 1, username: 'A', avatar: '/a.png', exp: 0 }, tier: 'legend', maxPlayers: 4 });
+    engine.addBotToRoom(botRoom); engine.addBotToRoom(botRoom); engine.addBotToRoom(botRoom);
+    assert.equal((await engine.startGameInstance(botRoom)).ok, true);
+    assert.equal(deducts, 0, 'no fee charged at a bot table');
+    assert.equal(botRoom.collectedFees, 0);
+    assert.equal(botRoom.prizePoolCoins, 0);
+    engine.clearRoomTimers(botRoom);
+    // All-human casual x4: fees 200, winner prize 180, losers 0.
+    const room = humanRoom(engine, 4); room.status = 'lobby';
+    assert.equal((await engine.startGameInstance(room)).ok, true);
+    assert.equal(deducts, 4);
+    assert.equal(room.collectedFees, 200);
+    assert.equal(room.prizePoolCoins, 180);
+    room.players[0].sets = [1, 2, 3];
+    engine.finalizeGameOver(room);
+    await new Promise(r => setTimeout(r, 30));
+    const winnerRow = seen.find(o => o.isWinner);
+    const loserRows = seen.filter(o => !o.isWinner);
+    assert.equal(winnerRow.prizeCoins, 180);
+    assert.ok(loserRows.length === 3 && loserRows.every(o => o.prizeCoins === 0));
+    assert.ok(seen.reduce((sum, o) => sum + o.prizeCoins, 0) <= room.collectedFees);
+    engine.clearRoomTimers(room);
+  });
 });

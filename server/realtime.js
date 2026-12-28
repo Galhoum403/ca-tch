@@ -231,10 +231,8 @@ function createRealtime({ io, server, db, engine }) {
         return;
       }
       const tierCfg = catalog.getTierConfig(tier);
-      if (user.coins < tierCfg.fee) {
-        socket.emit('room_error', { message: `رصيدك (${user.coins} عملة) غير كافٍ لدخول ${tierCfg.name}! تحتاج ${tierCfg.fee} عملة.` });
-        return;
-      }
+      // No balance gate here: if the table ends up with bots it is free.
+      // An all-human table enforces the fee at start (startGameInstance).
       engine.removeRoomsByUserId(user.id, null, 'انتقل لطاولة جديدة');
       const room = engine.createRoom({ hostSocketId: socket.id, user, tier: tierCfg.id, maxPlayers });
       socket.currentRoomCode = room.code;
@@ -310,11 +308,8 @@ function createRealtime({ io, server, db, engine }) {
       if (room.status !== 'lobby') { socket.emit('error_message', 'الجولة بدأت بالفعل في هذه الغرفة!'); return; }
       if (room.players.length >= room.maxPlayers) { socket.emit('error_message', 'الغرفة ممتلئة!'); return; }
 
-      const tierCfg = catalog.getTierConfig(room.tier);
-      if (!room.isBotTraining && user.coins < tierCfg.fee) {
-        socket.emit('error_message', `رصيدك (${user.coins} عملة) غير كافٍ لدخول ${tierCfg.name}! تحتاج ${tierCfg.fee} عملة.`);
-        return;
-      }
+      // No balance gate on join: bot-filled tables are free, and an
+      // all-human table enforces the fee at start with a clear message.
 
       engine.removeRoomsByUserId(user.id, null, 'انضم لطاولة أخرى');
       socket.currentRoomCode = rCode;

@@ -65,6 +65,25 @@ describe('Shared Catalog Integrity', () => {
   });
 });
 
+describe('Prize-pool economy (2026-12-29)', () => {
+  it('winner prize never exceeds collected human fees; losers get 0 coins', () => {
+    assert.equal(catalog.PRIZE_RAKE_PCT, 10);
+    const expected = { casual: [180, 360], pro: [1800, 3600], legend: [9000, 18000] };
+    for (const tier of catalog.TABLE_TIERS) {
+      assert.equal(tier.winCoins, undefined);
+      assert.equal(tier.lossCoins, undefined);
+      for (const [i, humans] of [4, 8].entries()) {
+        const collected = tier.fee * humans;
+        const prize = catalog.computePrizePool(collected, tier.rakePct);
+        assert.equal(prize, expected[tier.id][i], `${tier.id} x${humans}`);
+        assert.ok(prize <= collected, 'prize must not mint coins');
+      }
+    }
+    assert.equal(catalog.computePrizePool(0), 0);
+    assert.equal(catalog.computePrizePool(-50), 0);
+  });
+});
+
 describe('Reserved owner name', () => {
   it('blocks look-alike variants of the owner name', () => {
     assert.equal(catalog.isOwnerUsername('محمد1'), true);

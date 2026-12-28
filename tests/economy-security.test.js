@@ -176,19 +176,19 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     const uRef = db.state.users.find(u => u.id === uid);
     uRef.exp = catalog.getExpForLevel(5) - 50;
     uRef.level_rewarded_up_to = 4;
-    const res = await db.recordMatchResult(uid, { tier: 'casual', isWinner: true, setsWon: 0, kdabBluffs: 0 });
+    const res = await db.recordMatchResult(uid, { tier: 'casual', isWinner: true, setsWon: 0, kdabBluffs: 0, prizeCoins: 180 }); // 4-human casual pool 200 - 10% rake
     assert.equal(res.baseExp, 100);
     assert.equal(res.accessoryBonusPct, 2);
     assert.equal(res.deltaExp, 102);
     assert.deepEqual(res.levelUpRewards, [{ level: 5, coins: 70, gems: 1 }]);
     assert.equal(res.user.level, 5);
-    assert.equal(res.user.coins, 500 + 200 + 70);
+    assert.equal(res.user.coins, 500 + 180 + 70);
     assert.equal(res.user.gems, 30 + 1 + 1);
     assert.ok(db.state.wallet_ledger.some(e => e.user_id === uid && e.reason === 'level_up_reward' && e.item_id === '5'));
 
     // Drop back below Lv5 (reborn-style) and cross again: no second payout
     uRef.exp = catalog.getExpForLevel(5) - 10;
-    const again = await db.recordMatchResult(uid, { tier: 'casual', isWinner: true, setsWon: 0, kdabBluffs: 0 });
+    const again = await db.recordMatchResult(uid, { tier: 'casual', isWinner: true, setsWon: 0, kdabBluffs: 0, prizeCoins: 180 });
     assert.deepEqual(again.levelUpRewards, []);
   });
 
