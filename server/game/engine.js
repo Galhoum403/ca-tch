@@ -201,6 +201,9 @@ class GameEngine {
       winnerPrize: null,
       collectedFees: 0,
       prizePoolCoins: 0,
+      rematchReadyIds: [],
+      rematchDeadline: 0,
+      rematchTimer: null,
       tiebreakerIds: null,
       tiebreakerRound: 0,
       tiebreakerTimer: null,
@@ -222,6 +225,7 @@ class GameEngine {
     if (room.bosBosaTimer) { clearTimeout(room.bosBosaTimer); room.bosBosaTimer = null; }
     if (room.jokerTimer) { clearTimeout(room.jokerTimer); room.jokerTimer = null; }
     if (room.tiebreakerTimer) { clearTimeout(room.tiebreakerTimer); room.tiebreakerTimer = null; }
+    if (room.rematchTimer) { clearTimeout(room.rematchTimer); room.rematchTimer = null; }
     for (const t of room.timers) {
       clearTimeout(t);
     }
@@ -411,6 +415,8 @@ class GameEngine {
       winnerPrize: room.winnerPrize || null,
       collectedFees: room.collectedFees || 0,
       prizePoolCoins: room.prizePoolCoins || 0,
+      rematchReadyIds: room.rematchReadyIds || [],
+      rematchDeadline: room.rematchDeadline || 0,
       status: room.status,
       minPlayers: room.minPlayers,
       maxPlayers: room.maxPlayers,
@@ -486,6 +492,8 @@ class GameEngine {
     room.winner = null;
     room.winnerIds = [];
     room.winnerPrize = null;
+    room.rematchReadyIds = [];
+    room.rematchDeadline = 0;
     if (!tiebreaker) { room.tiebreakerIds = null; room.tiebreakerRound = 0; }
     room.matchSeq = (room.matchSeq || 0) + 1;
     room.isAdvancing = false;
@@ -608,6 +616,74 @@ class GameEngine {
     } finally {
       room.starting = false;
     }
+  }
+
+  // --- REMATCH READY (2026-12-29): every connected human must approve
+  // before any entry fee is charged; the host alone cannot start it. ---
+  rematchHumans(room) {
+    return room.players.filter(p => !p.isBot && p.connected);
+  }
+
+  async setRematchReady(room, playerId, ready = true) {
+    if (!room || room.status !== 'gameover') return { ok: false, error: 'الريماتش متاح بعد انتهاء الجولة بس' };
+    const player = room.players.find(p => p.id === playerId);
+    if (!player || player.isBot) return { ok: false, error: 'لاعب غير موجود على الطاولة' };
+    if (room.starting) return { ok: false, error: 'الريماتش بيبدأ دلوقتي، استنى ثانية!' };
+    const readySet = new Set(room.rematchReadyIds || []);
+    if (ready) readySet.add(playerId); else readySet.delete(playerId);
+    room.rematchReadyIds = [...readySet];
+    if (room.rematchReadyIds.length && !room.rematchTimer) {
+      room.rematchDeadline = Date.now() + 60000;
+      room.rematchTimer = setTimeout(() => {
+        room.rematchTimer = null;
+        room.rematchDeadline = 0;
+        if (room.status === 'gameover' && room.rematchReadyIds.length) {
+          room.rematchReadyIds = [];
+          this.pushLog(room, 'انتهى وقت موافقة الريماتش، اتلغى من غير خصم أي رسوم.');
+          this.emitToRoom(room.code, 'error_message', 'انتهى وقت موافقة الريماتش (60 ثانية) — اتلغى من غير خصم رسوم. دوسوا جاهز تاني لو عايزين تلعبوا.');
+          this.broadcastRoomState(room);
+        }
+      }, 60000);
+    }
+    if (!room.rematchReadyIds.length && room.rematchTimer) {
+      clearTimeout(room.rematchTimer); room.rematchTimer = null; room.rematchDeadline = 0;
+    }
+    this.broadcastRoomState(room);
+    return this.maybeStartRematch(room);
+  }
+
+  async maybeStartRematch(room) {
+    if (!room || room.status !== 'gameover' || room.starting) return { ok: true, started: false };
+    const humans = this.rematchHumans(room);
+    if (!humans.length) return { ok: true, started: false };
+    const readySet = new Set(room.rematchReadyIds || []);
+    if (!humans.every(p => readySet.has(p.id))) return { ok: true, started: false };
+    // Everyone present approved. Disconnected seats never approved a new
+    // fee, so they leave the table instead of being charged.
+    const dropped = room.players.filter(p => !p.connected);
+    if (dropped.length) {
+      room.players = room.players.filter(p => p.connected);
+      for (const p of dropped) {
+        this.pushLog(room, `خرج ${p.name} من الطاولة (مش متصل وقت الريماتش).`);
+        this.emitToPlayer(p.id, 'left_room_success');
+      }
+      if (room.players.length && !room.players.some(p => p.isHost)) {
+        room.players[0].isHost = true;
+        room.hostId = room.players[0].id;
+      }
+    }
+    if (room.players.length < room.minPlayers) {
+      room.rematchReadyIds = [];
+      if (room.rematchTimer) { clearTimeout(room.rematchTimer); room.rematchTimer = null; }
+      room.rematchDeadline = 0;
+      this.emitToRoom(room.code, 'error_message', 'الريماتش اتلغى: اللاعبين المتصلين أقل من 4، ومفيش رسوم اتخصمت.');
+      this.broadcastRoomState(room);
+      return { ok: false, started: false };
+    }
+    if (room.rematchTimer) { clearTimeout(room.rematchTimer); room.rematchTimer = null; }
+    room.rematchDeadline = 0;
+    const started = await this.startGameInstance(room, { isRematch: true });
+    return { ok: started.ok, started: started.ok };
   }
 
   startTiebreakerRound(room) {
@@ -1129,6 +1205,7 @@ class GameEngine {
     if (oldId !== newSocketId) {
       if (Array.isArray(room.tiebreakerIds)) room.tiebreakerIds = room.tiebreakerIds.map(id => id === oldId ? newSocketId : id);
       if (Array.isArray(room.winnerIds)) room.winnerIds = room.winnerIds.map(id => id === oldId ? newSocketId : id);
+      if (Array.isArray(room.rematchReadyIds)) room.rematchReadyIds = room.rematchReadyIds.map(id => id === oldId ? newSocketId : id);
       for (const j of room.jokerUsers || []) if (j.playerId === oldId) j.playerId = newSocketId;
       for (const p of room.players) {
         const mem = p.botMemory?.knownPlayerCards;

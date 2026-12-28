@@ -404,12 +404,21 @@ function createRealtime({ io, server, db, engine }) {
       await engine.startGameInstance(room, { isRematch: false });
     });
 
-    socket.on('rematch', async () => {
+    // Rematch needs every connected human's approval before fees are
+    // charged — any player toggles their own readiness, not just the host.
+    socket.on('rematch', async ({ ready } = {}) => {
       if (!allowEvent(3)) return;
       const room = engine.findRoomBySocket(socket);
-      if (!room || room.status !== 'gameover' || room.players[0]?.id !== socket.id) return;
-      if (room.starting) { socket.emit('error_message', 'الريماتش بيبدأ دلوقتي، استنى ثانية!'); return; }
-      await engine.startGameInstance(room, { isRematch: true });
+      if (!room || room.status !== 'gameover') return;
+      const res = await engine.setRematchReady(room, socket.id, ready !== false);
+      if (res && res.ok === false && res.error) socket.emit('error_message', res.error);
+    });
+
+    socket.on('rematch_cancel', async () => {
+      if (!allowEvent(3)) return;
+      const room = engine.findRoomBySocket(socket);
+      if (!room || room.status !== 'gameover') return;
+      await engine.setRematchReady(room, socket.id, false);
     });
 
     // Gameplay Events
@@ -721,6 +730,9 @@ function createRealtime({ io, server, db, engine }) {
       if (!p) return;
       p.connected = false;
       broadcastRoomState(room);
+      // If everyone still present already approved a rematch, start it
+      // without charging the disconnected seat.
+      if (room.status === 'gameover') engine.maybeStartRematch(room).catch(() => {});
       if (p.disconnectTimer) clearTimeout(p.disconnectTimer);
       p.disconnectTimer = setTimeout(() => {
         if (p.connected || !engine.rooms.has(room.code)) return;

@@ -703,7 +703,7 @@ export default function GameTable({
                   const rank = sorted.findIndex(x => x.score === p.score);
                   return (
                     <div key={p.id} className={`flex items-center justify-between px-3 py-1.5 rounded-xl border ${p.id === myId ? 'bg-amber-500/20 border-amber-300' : 'bg-black/40 border-white/10'}`}>
-                      <span className="font-black text-white">{['🥇', '🥈', '🥉'][rank] || `#${rank + 1}`} {p.name}{p.id === myId ? ' (انت)' : ''}</span>
+                      <span className="font-black text-white">{['🥇', '🥈', '🥉'][rank] || `#${rank + 1}`} {p.name}{p.id === myId ? ' (انت)' : ''}{(roomState.rematchReadyIds || []).includes(p.id) ? ' ✅ جاهز' : ''}</span>
                       <span className="font-black text-amber-300">{p.score} لِمّة{p.score > p.setsCount ? ' (منها +1 كا+تش)' : ''}</span>
                     </div>
                   );
@@ -711,15 +711,34 @@ export default function GameTable({
               })()}
             </div>
 
-            <div className="flex gap-2">
-              {roomState.players[0]?.id === myId && (
-                <button onClick={() => socket.emit('rematch')} className="flex-1 btn-gold py-2.5 rounded-xl text-xs font-black">
-                  ريماتش جديد
-                </button>
-              )}
-              <button onClick={onLeave} className="flex-1 bg-white/15 py-2.5 rounded-xl text-xs font-black text-white">الرئيسية</button>
-            </div>
-            {roomState.players[0]?.id !== myId && <p className="text-[11px] font-bold text-white/70">المضيف هو اللي يقدر يبدأ ريماتش.</p>}
+            {(() => {
+              const humans = roomState.players.filter(p => !p.isBot && p.connected);
+              const readyIds = roomState.rematchReadyIds || [];
+              const readyCount = humans.filter(p => readyIds.includes(p.id)).length;
+              const iAmReady = readyIds.includes(myId);
+              const iAmHuman = humans.some(p => p.id === myId);
+              const hasBots = roomState.players.some(p => p.isBot && !p.userId);
+              const fee = catalog.tableTiers?.find(t => t.id === roomState.tier)?.fee || 0;
+              return (
+                <div className="space-y-2">
+                  <p className="text-[11px] font-bold text-white/80">
+                    الريماتش بيبدأ لما كل اللاعبين يوافقوا ({readyCount}/{humans.length} جاهز)
+                    {hasBots || roomState.isBotTraining ? ' — طاولة بوتات: الدخول مجاني.' : ` — هيتخصم ${formatNumber(fee)} عملة من كل لاعب بعد موافقة الكل بس.`}
+                  </p>
+                  <div className="flex gap-2">
+                    {iAmHuman && (
+                      <button
+                        onClick={() => socket.emit(iAmReady ? 'rematch_cancel' : 'rematch', { ready: !iAmReady })}
+                        className={`flex-1 py-2.5 rounded-xl text-xs font-black ${iAmReady ? 'bg-emerald-500 text-black' : 'btn-gold'}`}
+                      >
+                        {iAmReady ? 'جاهز ✅ (اضغط للإلغاء)' : 'جاهز للريماتش'}
+                      </button>
+                    )}
+                    <button onClick={onLeave} className="flex-1 bg-white/15 py-2.5 rounded-xl text-xs font-black text-white">الرئيسية</button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}

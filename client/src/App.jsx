@@ -988,6 +988,18 @@ export default function App() {
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-[#1a092a] border-2 border-amber-300 flex items-center justify-center text-xs font-black">CATCH</div>
               </div>
             </div>
+            <div className="bg-black/45 border border-amber-400/30 rounded-2xl p-2 space-y-1 text-right">
+              <p className="text-[11px] font-black text-amber-200 text-center">احتمال كل جائزة بشفافية (المجموع 100%)</p>
+              {(catalog.wheelSlices || []).map(sl => (
+                <div key={sl.id} className="flex items-center justify-between text-[11px] font-bold text-white/90">
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block w-2.5 h-2.5 rounded-full border border-white/40" style={{ background: sl.color }} />
+                    {sl.label}
+                  </span>
+                  <span className="font-black text-amber-200">{Number(sl.weight).toLocaleString('en-US', { maximumFractionDigits: 2 })}%</span>
+                </div>
+              ))}
+            </div>
             {!wheelReward && !currentUser?.has_spun_today && <p className="text-[11px] font-bold text-amber-100/70">اسحب العجلة بصباعك وسيبها، أو دوس زر اللف</p>}
             {wheelReward && <p className="text-sm font-black text-emerald-300">ربحت: {wheelReward.label}!</p>}
             <button disabled={wheelBusy || currentUser?.has_spun_today} onClick={() => handleSpinWheel()} className={`w-full py-2.5 rounded-xl text-xs font-black ${wheelBusy || currentUser?.has_spun_today ? 'bg-white/10 text-white/40' : 'btn-gold'}`}>

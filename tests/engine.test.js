@@ -527,4 +527,31 @@ describe('Safe fixes: transition lock, start lock, bots, kefaya, joker secrecy',
     assert.equal(room.players[3].hand.filter(c => c.type === 'number' && c.value === 5).length, 2, 'magnet took immune player copy too');
     engine.clearRoomTimers(room);
   });
+
+  it('rematch starts only when every connected human approves, fees charged once after', async () => {
+    let deducts = 0;
+    const db = mockDb({ deductTableFeeStrict: async () => { deducts += 1; return { ok: true, user: { coins: 900 } }; } });
+    const engine = mkEngine(db);
+    const room = humanRoom(engine, 4);
+    room.status = 'gameover';
+    // Host alone cannot start it.
+    let res = await engine.setRematchReady(room, 's0', true);
+    assert.equal(res.started, false);
+    assert.equal(room.status, 'gameover');
+    assert.equal(deducts, 0, 'no fee before everyone approves');
+    await engine.setRematchReady(room, 's1', true);
+    await engine.setRematchReady(room, 's2', true);
+    assert.equal(deducts, 0);
+    // Un-ready blocks again.
+    await engine.setRematchReady(room, 's2', false);
+    res = await engine.setRematchReady(room, 's3', true);
+    assert.equal(res.started, false);
+    assert.equal(deducts, 0);
+    res = await engine.setRematchReady(room, 's2', true);
+    assert.equal(res.started, true);
+    assert.equal(room.status, 'playing');
+    assert.equal(deducts, 4, 'one fee per human after all approved');
+    assert.deepEqual(room.rematchReadyIds, []);
+    engine.clearRoomTimers(room);
+  });
 });

@@ -80,6 +80,9 @@ describe('Prize-pool economy (2026-12-29)', () => {
       }
     }
     assert.equal(catalog.computePrizePool(0), 0);
+    // Wheel transparency: every slice weight is a shown percent summing to 100.
+    assert.equal(catalog.WHEEL_SLICES.reduce((sum, sl) => sum + sl.weight, 0), 100);
+    assert.deepEqual(catalog.WHEEL_SLICES.map(sl => sl.weight), [25, 20, 15, 15, 10, 8, 5, 2]);
     assert.equal(catalog.computePrizePool(-50), 0);
   });
 });
