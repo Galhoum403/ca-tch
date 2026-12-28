@@ -608,7 +608,9 @@ class GameEngine {
 
       const n = room.players.length;
       let nextIdx = nextTurnIndex(room.currentIdx, room.direction, n);
-      if (room.players[nextIdx].skipNext) {
+      let skipGuard = 0;
+      while (room.players[nextIdx].skipNext && skipGuard < n) {
+        skipGuard += 1;
         const skipped = room.players[nextIdx];
         skipped.skipNext = false;
         this.pushLog(room, `${skipped.name} تخطى دوره (مش شايفك)!`);
@@ -952,7 +954,7 @@ class GameEngine {
       } else {
         target.pendingHatEntaPrompt = { askerIdx, requestedNumber };
         this.emitToPlayer(target.id, 'hat_enta_counter_prompt', { askerName: asker.name, requestedNumber });
-        this.pushLog(room, `${asker.name} طلب [${numLabel(requestedNumber)}] من ${target.name} (معاه هات انت).`);
+        this.pushLog(room, `${asker.name} طلب [${numLabel(requestedNumber)}] من ${target.name}.`);
         this.broadcastRoomState(room);
         if (room.hatEntaTimer) clearTimeout(room.hatEntaTimer);
         room.hatEntaTimer = setTimeout(() => {
@@ -1076,20 +1078,20 @@ class GameEngine {
       this.updateBotMemoryOnCatch(room, askerIdx, requestedNumber);
     }
 
-    this.pushLog(room, `هات انت! ${target.name} عكس الطلب على ${asker.name} وأخذ الدور!`);
+    this.pushLog(room, `هات انت! ${target.name} عكس الطلب على ${asker.name} والدور مكمل عادي!`);
     this.emitToRoom(room.code, 'ask_showdown_anim', {
       askerIdx: targetIdx, targetIdx: askerIdx, askerName: target.name, targetName: asker.name,
       askerAvatar: target.avatar, targetAvatar: asker.avatar,
       askerId: target.id, targetId: asker.id, cardValue: requestedNumber, success: gotCard, count: gotCard ? 1 : 0
     });
 
-    room.currentIdx = targetIdx;
-    target.successCount = 1;
+    // Turn continues normally with the asker (Mohamed's rule) — Hat Enta reverses the ask, it does not steal the turn.
+    room.currentIdx = askerIdx;
     this.applySetCheck(room, target);
     if (this.checkGameOver(room)) { this.broadcastRoomState(room); return; }
     this.startTurnTimer(room);
     this.broadcastRoomState(room);
-    if (target.isBot) this.scheduleBotTurn(room);
+    if (asker.isBot) this.scheduleBotTurn(room);
   }
 
   executeLiarLie(room, askerIdx, targetIdx, requestedNumber) {
@@ -1380,6 +1382,13 @@ class GameEngine {
             room.bosBosaTimer = null;
             if (player.pendingBosBosa) this.resolveBosBosaPick(room, player, 0);
           }, 12000);
+        } else {
+          // Bot peeks instantly and keeps its turn instead of stalling until the turn timer.
+          this.pushLog(room, `${player.name} لعب بص بصة على ${target.name}!`);
+          this.startTurnTimer(room);
+          this.broadcastRoomState(room);
+          this.scheduleBotTurn(room);
+          return { ok: true };
         }
         this.broadcastRoomState(room);
         return { ok: true };

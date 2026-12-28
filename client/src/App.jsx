@@ -22,7 +22,8 @@ export default function App() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authNotice, setAuthNotice] = useState('');
 
-  const [activeTab, setActiveTab] = useState('home'); // home | shop | custom | friends | leagues
+  const [activeTab, setActiveTab] = useState('home');
+  const [shopInitialTab, setShopInitialTab] = useState('stickers'); // home | shop | custom | friends | leagues
   const [selectedTier, setSelectedTier] = useState('casual');
   const [wantedPlayers, setWantedPlayers] = useState(4);
   const [joinCode, setJoinCode] = useState('');
@@ -209,6 +210,9 @@ export default function App() {
       soundFx.play(data.success ? 'celebration' : 'catch_slam');
       setTimeout(() => setAskShowdown(prev => prev === data ? null : prev), 2200);
     });
+    socket.on('action_announcement', (data) => { if (data?.title) notify(data.desc ? `${data.title} ${data.desc}` : data.title); if (data?.sound) soundFx.play(data.sound); });
+    socket.on('reaction_received', (data) => { if (data?.emoji) notify(`${data.playerName || ''} ${data.emoji}`); });
+    socket.on('set_completed_anim', (data) => { if (data?.pName) notify(`لمّة! ${data.pName} جمع لمّة`); soundFx.play('celebration'); });
     socket.on('liar_decision_prompt', (data) => { setLiarPrompt(data); soundFx.play('impact'); });
     socket.on('hat_enta_counter_prompt', (data) => { setHatEntaPrompt(data); soundFx.play('impact'); });
     socket.on('bos_bosa_choose', (data) => { setBosBosaChoose(data); soundFx.play('snap'); });
@@ -337,8 +341,8 @@ export default function App() {
     setWheelReward(null);
     const { ok, data } = await apiFetch('/api/wheel/spin', { method: 'POST' });
     if (!ok || !data.success) { setWheelBusy(false); notify(data.error || 'لا يمكن اللف الآن'); return; }
-    const deg = 360 * 5 + (360 - (data.sliceIndex * 45 + 22.5));
-    setWheelAngle(a => a + deg);
+    const targetMod = (360 - (data.sliceIndex * 45 + 22.5)) % 360;
+    setWheelAngle(a => a - (a % 360) + 360 * 5 + targetMod);
     setTimeout(() => {
       setWheelBusy(false);
       setWheelReward(data.reward);
@@ -603,6 +607,8 @@ export default function App() {
 
         {activeTab === 'shop' && (
           <ShopTab
+            key={shopInitialTab}
+            initialTab={shopInitialTab}
             catalog={catalog}
             currentUser={currentUser}
             onRequireAuth={requireAuth}
@@ -618,7 +624,7 @@ export default function App() {
             onRequireAuth={requireAuth}
             onRequestBuy={(item) => setConfirmBuy(item)}
             onEquip={handleEquip}
-            onOpenShopSpecial={() => setActiveTab('shop')}
+            onOpenShopSpecial={() => { setShopInitialTab('special'); setActiveTab('shop'); }}
           />
         )}
 
@@ -746,7 +752,7 @@ export default function App() {
         connectionStatus={connectionStatus}
         onOpenRules={() => setShowRules(true)}
         onOpenAuth={() => setShowAuthModal(true)}
-        onOpenShopSpecial={() => setActiveTab('shop')}
+        onOpenShopSpecial={() => { setShopInitialTab('special'); setActiveTab('shop'); }}
         onLogout={handleLogout}
         onUserUpdated={(u) => setCurrentUser(u)}
         onNotify={notify}
@@ -820,7 +826,7 @@ export default function App() {
               ))}
             </div>
             <button disabled={!streakInfo?.canClaimToday} onClick={handleClaimStreak} className={`w-full py-2.5 rounded-xl text-xs font-black ${streakInfo?.canClaimToday ? 'btn-emerald' : 'bg-white/10 text-white/40'}`}>
-              {streakInfo?.canClaimToday ? 'استلام مكافأة اليوم (+10 EXP)' : 'استلمت مكافأة اليوم ✓'}
+              {!streakInfo ? 'جاري تحميل مكافأة اليوم...' : streakInfo.canClaimToday ? 'استلام مكافأة اليوم (+10 EXP)' : 'استلمت مكافأة اليوم ✓'}
             </button>
           </div>
         </div>

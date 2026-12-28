@@ -11,8 +11,8 @@ const TABS = [
   { id: 'topup', label: 'الشحن' }
 ];
 
-export default function ShopTab({ catalog, currentUser, onRequireAuth, onRequestBuy, onEquip }) {
-  const [subtab, setSubtab] = useState('stickers');
+export default function ShopTab({ catalog, currentUser, onRequireAuth, onRequestBuy, onEquip, initialTab = 'stickers' }) {
+  const [subtab, setSubtab] = useState(initialTab);
 
   const ownedFrames = currentUser?.unlocked_frames || ['none'];
   const ownedBacks = currentUser?.unlocked_backs || ['classic'];

@@ -307,7 +307,7 @@ const ACTION_CARDS_META = {
   badl_edain:   { name: 'بدل إيدي', count: 2, color: 'teal', desc: 'بدّل إيدك مع لاعب أو بدّل اتنين ببعض' },
   bos_bosa:     { name: 'بص بصة', count: 2, color: 'teal', desc: 'اختار كارت محدد من إيد منافسك وبص عليه سراً' },
   sayad:        { name: 'صياد', count: 2, color: 'teal', desc: 'اسحب كارت عشوائي من لاعب' },
-  hat_enta:     { name: 'هات انت', count: 2, color: 'ruby', desc: 'رد فعل دفاعي فوري: لما حد يطلب منك تعكس الطلب وتاخد انت وتكسب الدور' },
+  hat_enta:     { name: 'هات انت', count: 2, color: 'ruby', desc: 'رد فعل دفاعي فوري: لما حد يطلب منك تعكس الطلب وتاخد انت والدور يكمل عادي' },
   kefaya_3leik: { name: 'كفاية عليك', count: 2, color: 'ruby', desc: 'يوقف سلسلة لاعب بعد أول طلب ناجح' },
   joker:        { name: 'جوكر', count: 2, color: 'gold', desc: '3 كروت بنفس الرقم + جوكر = لِمّة سرية (احذر مواجهة الكارت اليتيم!)' },
   msh_shaifak:  { name: 'مش شايفك', count: 2, color: 'ruby', desc: 'تخطي الدور القادم للاعب مستهدف' },
