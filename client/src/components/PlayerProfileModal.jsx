@@ -81,7 +81,7 @@ export default function PlayerProfileModal({ player, currentUser, catalog, onClo
           className="text-[10px] font-extrabold mt-0.5 px-1.5 rounded-full"
           style={{ color: unlocked ? tier.color : '#94a3b8', background: 'rgba(0,0,0,0.4)' }}
         >
-          {tier.label} Lv{acc.level}
+          {{1:'مصقولة',5:'فريدة',10:'نخبة',20:'خارقة'}[acc.level] || tier.label} • ليفل {acc.level}
         </span>
         <span className="text-[10px] font-black text-emerald-300 mt-0.5">+{tier.expBonusPct || 0}% EXP</span>
       </div>
@@ -120,7 +120,7 @@ export default function PlayerProfileModal({ player, currentUser, catalog, onClo
             باقي {formatNumber(levelInfo.expRemaining)} EXP للوصول إلى ليفل {levelInfo.level + 1}
           </p>
           <p className="text-[11px] font-bold text-amber-200">
-            كمالياتك: +{accessoryBonusPct}% EXP من الجولات
+            {isSelf ? 'كمالياتك' : 'كمالياته'}: +{accessoryBonusPct}% EXP من الجولات
             {nextLevelReward ? ` • مكافأة ليفل ${nextLevelReward.level}: ${formatNumber(nextLevelReward.coins)} عملة + ${nextLevelReward.gems} جوهرة` : ''}
           </p>
         </div>

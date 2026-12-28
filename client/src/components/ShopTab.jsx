@@ -93,7 +93,8 @@ export default function ShopTab({ catalog, currentUser, onRequireAuth, onRequest
                     {items.map(s => (
                       <div key={s.id} className="bg-black/50 rounded-xl p-1.5 text-center border border-white/10">
                         <img src={s.image} alt={s.actor} className="w-full aspect-square object-contain" />
-                        <p className="text-[10px] font-bold text-white/90 leading-tight line-clamp-1 mt-1">{s.actor}</p>
+                        <p className="text-[10px] font-bold text-white/90 leading-tight mt-1">{s.actor}</p>
+                        {s.quote && <p className="text-[10px] font-bold text-amber-200/90 leading-tight">«{s.quote}»</p>}
                       </div>
                     ))}
                   </div>
@@ -105,7 +106,7 @@ export default function ShopTab({ catalog, currentUser, onRequireAuth, onRequest
 
         {subtab === 'frames' && (
           <div className="grid grid-cols-2 gap-2.5">
-            {catalog.frames.filter(f => f.id !== 'none').map(f => {
+            {catalog.frames.map(f => {
               const isOwned = ownedFrames.includes(f.id) || f.free;
               const isActive = activeFrame === f.id;
               const tierLabel = f.tier === 'legendary' ? 'أسطوري' : f.tier === 'epic' ? 'ملحمي' : f.tier === 'rare' ? 'نادر' : 'عادي';
