@@ -236,3 +236,40 @@ describe('Game Engine Correctness & Anti-Exploit Tests', () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 });
+
+describe('Official tie rule', () => {
+  it('tied leaders replay a tiebreaker round until one leader, rewards once', async () => {
+    let rewards = 0;
+    const db = {
+      recordMatchResult: async () => { rewards += 1; return { user: { exp: 0, level: 1 }, deltaCoins: 0, deltaGems: 0, deltaExp: 0 }; },
+      logMatchHistory: async () => {},
+      deductTableFeeStrict: async () => ({ ok: true, user: { coins: 999 } }),
+      refundTableFee: async () => null
+    };
+    const engine = new GameEngine({ db, emitToRoom: () => {}, emitToPlayer: () => {}, broadcastRoomState: () => {}, onUserUpdated: () => {} });
+    const room = engine.createRoom({ hostSocketId: 's0', user: { id: 1, username: 'A', avatar: '/a.png', exp: 0 }, tier: 'casual', maxPlayers: 4 });
+    for (let i = 1; i < 4; i++) {
+      room.players.push(engine.makePlayer({ id: 's' + i, user: { id: i + 1, username: 'P' + i, avatar: '/a.png', exp: 0 }, name: 'P' + i, avatar: '/a.png' }));
+    }
+    room.status = 'playing';
+    room.players[0].sets = [1, 2]; room.players[1].sets = [3, 4];
+    room.players[2].sets = [5]; room.players[3].sets = [];
+    engine.finalizeGameOver(room);
+    assert.equal(room.status, 'tiebreaker');
+    assert.deepEqual(room.tiebreakerIds, ['s0', 's1']);
+    assert.equal(rewards, 0);
+    clearTimeout(room.tiebreakerTimer);
+    engine.startTiebreakerRound(room);
+    assert.equal(room.status, 'playing');
+    assert.equal(room.players[0].hand.length, 5);
+    assert.equal(room.players[2].hand.length, 0, 'non-tied players spectate');
+    assert.equal(engine.handleAsk(room, 2, 0, 1).ok, false);
+    room.players[0].sets = [1, 2]; room.players[1].sets = [3];
+    engine.finalizeGameOver(room);
+    assert.equal(room.status, 'gameover');
+    assert.deepEqual(room.winnerIds, ['s0']);
+    await new Promise(r => setTimeout(r, 50));
+    assert.equal(rewards, 4, 'rewards recorded once per player at the end');
+    engine.clearRoomTimers(room);
+  });
+});

@@ -632,6 +632,28 @@ export default function GameTable({
         </div>
       )}
 
+      {/* Tiebreaker Screen — official rule: tied leaders replay */}
+      {roomState.status === 'tiebreaker' && (
+        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4">
+          <div className="glass-card border-2 border-amber-400 rounded-3xl p-5 w-full max-w-sm text-center space-y-3 animate-pop-in">
+            <h2 className="text-xl font-black text-amber-300">تعادل في الصدارة! 🤝</h2>
+            <p className="text-sm font-black text-emerald-300">
+              جولة حسم {roomState.tiebreakerRound || 1} بين {roomState.players.filter(p => (roomState.tiebreakerIds || []).includes(p.id)).map(p => p.name).join(' و ')}
+            </p>
+            <p className="text-[11px] font-bold text-white/70">بتبدأ بعد ثواني تلقائياً، من غير رسوم إضافية، والباقي بيتفرج. لو اتعادلوا تاني تتكرر لحد ما يبقى قائد واحد.</p>
+            <div className="space-y-1 text-xs">
+              {roomState.players.slice().sort((a, b) => b.score - a.score).map((p) => (
+                <div key={p.id} className={`flex items-center justify-between px-3 py-1.5 rounded-xl border ${(roomState.tiebreakerIds || []).includes(p.id) ? 'bg-amber-500/20 border-amber-300' : 'bg-black/40 border-white/10'}`}>
+                  <span className="font-black text-white">{p.name}{p.id === myId ? ' (انت)' : ''}{(roomState.tiebreakerIds || []).includes(p.id) ? ' ⚔️' : ''}</span>
+                  <span className="font-black text-amber-300">{p.score} لِمّة{p.score > p.setsCount ? ' (منها +1 كا+تش)' : ''}</span>
+                </div>
+              ))}
+            </div>
+            <button onClick={onLeave} className="w-full bg-white/15 py-2.5 rounded-xl text-xs font-black text-white">الرئيسية</button>
+          </div>
+        </div>
+      )}
+
       {/* Game Over Screen */}
       {roomState.status === 'gameover' && (
         <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4">
@@ -658,7 +680,7 @@ export default function GameTable({
 
             <div className="space-y-1 text-xs">
               {(() => {
-                const sorted = roomState.players.slice().sort((a, b) => b.score - a.score);
+                const sorted = roomState.players.slice().sort((a, b) => ((roomState.winnerIds || []).includes(b.id) ? 1 : 0) - ((roomState.winnerIds || []).includes(a.id) ? 1 : 0) || b.score - a.score);
                 return sorted.map((p) => {
                   const rank = sorted.findIndex(x => x.score === p.score);
                   return (

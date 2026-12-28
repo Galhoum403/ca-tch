@@ -196,6 +196,9 @@ class GameEngine {
       winner: null,
       winnerIds: [],
       winnerPrize: null,
+      tiebreakerIds: null,
+      tiebreakerRound: 0,
+      tiebreakerTimer: null,
       matchSeq: 0,
       logs: ['تم إنشاء الغرفة بنجاح. في انتظار اللاعبين...'],
       lastEvent: null
@@ -213,6 +216,7 @@ class GameEngine {
     if (room.liarTimer) { clearTimeout(room.liarTimer); room.liarTimer = null; }
     if (room.bosBosaTimer) { clearTimeout(room.bosBosaTimer); room.bosBosaTimer = null; }
     if (room.jokerTimer) { clearTimeout(room.jokerTimer); room.jokerTimer = null; }
+    if (room.tiebreakerTimer) { clearTimeout(room.tiebreakerTimer); room.tiebreakerTimer = null; }
     for (const t of room.timers) {
       clearTimeout(t);
     }
@@ -377,6 +381,14 @@ class GameEngine {
     return targetCompletedSet;
   }
 
+  isTiebreakerParticipant(room, player) {
+    return !room.tiebreakerIds || room.tiebreakerIds.includes(player.id);
+  }
+
+  tiebreakerParticipants(room) {
+    return room.players.filter(p => this.isTiebreakerParticipant(room, p));
+  }
+
   getPlayerView(room, socketId) {
     const myIdx = room.players.findIndex(p => p.id === socketId);
     return {
@@ -401,6 +413,8 @@ class GameEngine {
       lastEvent: room.lastEvent,
       winner: room.winner,
       winnerIds: room.winnerIds || [],
+      tiebreakerIds: room.tiebreakerIds || null,
+      tiebreakerRound: room.tiebreakerRound || 0,
       jokerUsers: room.status === 'gameover' ? room.jokerUsers : [],
       jokerChallenge: room.status === 'joker_showdown' && room.activeJokerChallenge ? {
         challengerId: room.activeJokerChallenge.holder.id,
@@ -431,7 +445,7 @@ class GameEngine {
           connected: p.connected,
           cardCount: p.hand.length,
           setsCount: p.sets.length,
-          sets: (isSelf || room.status === 'gameover') ? p.sets : p.sets.map(() => '?'),
+          sets: (isSelf || room.status === 'gameover' || room.status === 'tiebreaker') ? p.sets : p.sets.map(() => '?'),
           score: getPlayerSetsScore(p),
           immune: p.immune,
           skipNext: p.skipNext,
@@ -441,12 +455,12 @@ class GameEngine {
     };
   }
 
-  _resetMatchFields(room) {
+  _resetMatchFields(room, { tiebreaker = false } = {}) {
     room.deck = shuffle(buildDeck());
     room.discardPile = [];
     room.lastPlayedCard = null;
     room.status = 'playing';
-    room.currentIdx = 0;
+    room.currentIdx = Math.max(0, room.players.findIndex(p => this.isTiebreakerParticipant(room, p)));
     room.direction = 1;
     room.emptyDeckPassCount = 0;
     room.kefayaTargets = new Set();
@@ -456,12 +470,14 @@ class GameEngine {
     room.winner = null;
     room.winnerIds = [];
     room.winnerPrize = null;
+    if (!tiebreaker) { room.tiebreakerIds = null; room.tiebreakerRound = 0; }
     room.matchSeq = (room.matchSeq || 0) + 1;
     room.isAdvancing = false;
 
     for (const p of room.players) {
-      p.hand = room.deck.splice(0, 5);
-      p.sets = [];
+      const participant = this.isTiebreakerParticipant(room, p);
+      p.hand = participant ? room.deck.splice(0, 5) : [];
+      if (participant) p.sets = [];
       p.immune = false;
       p.immuneTurnsLeft = 0;
       p.skipNext = false;
@@ -548,6 +564,29 @@ class GameEngine {
     return { ok: true };
   }
 
+  startTiebreakerRound(room) {
+    if (room.status !== 'tiebreaker') return { ok: false };
+    const tied = this.tiebreakerParticipants(room);
+    if (tied.length < 2) { room.tiebreakerIds = null; return this.finalizeGameOver(room); }
+    this.clearRoomTimers(room);
+    this._resetMatchFields(room, { tiebreaker: true });
+    room.logs = [`جولة حسم ${room.tiebreakerRound} بين المتعادلين: ${tied.map(p => p.name).join(' و ')} — من غير رسوم إضافية، والباقي بيتفرج.`];
+    room.lastEvent = { type: 'tiebreaker_started', tiebreakerRound: room.tiebreakerRound, tiebreakerIds: room.tiebreakerIds };
+    this.applySetCheck(room);
+    this.broadcastRoomState(room);
+    const firstIdx = room.currentIdx;
+    const firstP = room.players[firstIdx];
+    if (!firstP.hand.some(c => c.type === 'number') && !firstP.hand.some(c => c.type !== 'number' && !['hat_enta', 'kdab'].includes(c.type)) && room.deck.length > 0) {
+      firstP.hand.push(room.deck.shift());
+      this.pushLog(room, `${firstP.name} معندوش كروت لعب في إيده، سحب كارت وتمرّر الدور.`);
+      this.advanceTurn(room);
+    } else {
+      this.startTurnTimer(room);
+      if (firstP.isBot) this.scheduleBotTurn(room, 1800);
+    }
+    return { ok: true };
+  }
+
   startTurnTimer(room) {
     if (room.turnTimerInterval) { clearInterval(room.turnTimerInterval); room.turnTimerInterval = null; }
     if (room.status !== 'playing') return;
@@ -620,9 +659,13 @@ class GameEngine {
       const n = room.players.length;
       let nextIdx = nextTurnIndex(room.currentIdx, room.direction, n);
       let skipGuard = 0;
-      while (room.players[nextIdx].skipNext && skipGuard < n) {
+      while ((!this.isTiebreakerParticipant(room, room.players[nextIdx]) || room.players[nextIdx].skipNext) && skipGuard < n * 2) {
         skipGuard += 1;
         const skipped = room.players[nextIdx];
+        if (!this.isTiebreakerParticipant(room, skipped)) {
+          nextIdx = nextTurnIndex(nextIdx, room.direction, n);
+          continue;
+        }
         skipped.skipNext = false;
         this.pushLog(room, `${skipped.name} تخطى دوره (مش شايفك)!`);
         this.broadcastActionAnnouncement(room, {
@@ -697,18 +740,18 @@ class GameEngine {
   }
 
   checkGameOver(room) {
-    if (room.status === 'gameover' || room.status === 'joker_showdown') return true;
-    if (room.winTarget === 'first_to_3' && room.players.some(p => getPlayerSetsScore(p) >= 3)) {
+    if (room.status === 'gameover' || room.status === 'joker_showdown' || room.status === 'tiebreaker') return true;
+    if (room.winTarget === 'first_to_3' && this.tiebreakerParticipants(room).some(p => getPlayerSetsScore(p) >= 3)) {
       const challenges = this.findPendingJokerChallenges(room);
       if (challenges.length > 0) { this.startJokerShowdown(room, challenges); return true; }
       this.finalizeGameOver(room);
       return true;
     }
 
-    const remainingNumbers = room.players.flatMap(p => p.hand.filter(c => c.type === 'number'));
+    const remainingNumbers = this.tiebreakerParticipants(room).flatMap(p => p.hand.filter(c => c.type === 'number'));
     if (room.deck.length === 0) {
       const allOrphans = remainingNumbers.length > 0 && remainingNumbers.every(c => room.jokerUsers.some(j => j.value === c.value));
-      const emptyPasses = room.emptyDeckPassCount >= room.players.length;
+      const emptyPasses = room.emptyDeckPassCount >= this.tiebreakerParticipants(room).length;
       if (remainingNumbers.length === 0 || allOrphans || emptyPasses) {
         const challenges = this.findPendingJokerChallenges(room);
         if (challenges.length > 0) { this.startJokerShowdown(room, challenges); return true; }
@@ -805,12 +848,35 @@ class GameEngine {
   }
 
   finalizeGameOver(room) {
-    if (room.status === 'gameover') return true;
+    if (room.status === 'gameover' || room.status === 'tiebreaker') return true;
     this.clearRoomTimers(room);
-    room.status = 'gameover';
 
-    const maxScore = Math.max(...room.players.map(p => getPlayerSetsScore(p)));
-    const winners = room.players.filter(p => getPlayerSetsScore(p) === maxScore);
+    const contenders = this.tiebreakerParticipants(room);
+    const maxScore = Math.max(...contenders.map(p => getPlayerSetsScore(p)));
+    const winners = contenders.filter(p => getPlayerSetsScore(p) === maxScore);
+
+    // Official rule: a tie for first place is settled by another round
+    // between the tied players only, repeated until one leader remains.
+    // No extra entry fee, and rewards are paid once at the very end.
+    if (winners.length > 1) {
+      room.status = 'tiebreaker';
+      room.tiebreakerIds = winners.map(w => w.id);
+      room.tiebreakerRound = (room.tiebreakerRound || 0) + 1;
+      room.winner = null;
+      room.winnerIds = [];
+      room.winnerPrize = null;
+      const names = winners.map(w => `${w.name} (${getPlayerSetsScore(w)} لِمّة)`).join(' و ');
+      this.pushLog(room, `تعادل في الصدارة بين ${names}! جولة حسم ${room.tiebreakerRound} بين المتعادلين تبدأ بعد ثواني، من غير رسوم إضافية.`);
+      room.lastEvent = { type: 'tiebreaker', tiebreakerRound: room.tiebreakerRound, tiebreakerIds: room.tiebreakerIds };
+      this.broadcastRoomState(room);
+      room.tiebreakerTimer = setTimeout(() => {
+        room.tiebreakerTimer = null;
+        if (this.rooms.has(room.code) && room.status === 'tiebreaker') this.startTiebreakerRound(room);
+      }, 8000);
+      return true;
+    }
+
+    room.status = 'gameover';
     room.winnerIds = winners.map(w => w.id);
     room.winner = winners.map(w => `${w.name} (${getPlayerSetsScore(w)} لِمّة)`).join(' و ');
 
@@ -978,6 +1044,9 @@ class GameEngine {
 
     const asker = room.players[askerIdx];
     const target = room.players[targetIdx];
+    if (!this.isTiebreakerParticipant(room, asker) || !this.isTiebreakerParticipant(room, target)) {
+      return { ok: false, error: 'جولة الحسم بين المتعادلين بس' };
+    }
     room.lastPlayedCard = { type: 'number', value: requestedNumber };
 
     if (target.immune) {
@@ -1269,6 +1338,13 @@ class GameEngine {
     if (!isChameleonSub && this.hasPendingPrompt(room)) return { ok: false, error: 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!' };
     const pIdx = room.players.findIndex(p => p.id === player.id);
     if (pIdx === -1) return { ok: false, error: 'لاعب غير موجود' };
+    if (!this.isTiebreakerParticipant(room, player)) return { ok: false, error: 'جولة الحسم بين المتعادلين بس' };
+    for (const key of ['targetIdx', 'target1Idx', 'target2Idx']) {
+      if (extraData[key] !== undefined && isValidPlayerIdx(room, Number(extraData[key]))
+          && !this.isTiebreakerParticipant(room, room.players[Number(extraData[key])])) {
+        return { ok: false, error: 'جولة الحسم بين المتعادلين بس' };
+      }
+    }
 
     // Validate before mutating hand/discard!
     if (card.type === 'kdab' || card.type === 'hat_enta') {
@@ -1360,7 +1436,7 @@ class GameEngine {
       }
       case 'mana3a': {
         player.immune = true;
-        player.immuneTurnsLeft = room.players.length;
+        player.immuneTurnsLeft = this.tiebreakerParticipants(room).length;
         this.broadcastActionAnnouncement(room, {
           cardType: 'mana3a', title: 'مناعة!', actorName: player.name, actorAvatar: player.avatar,
           desc: `${player.name} محمي راوند كامل (إلا المغناطيس)!`, sound: 'impact', duration: 2200
@@ -1443,6 +1519,7 @@ class GameEngine {
         for (let i = 0; i < room.players.length; i++) {
           if (i === pIdx) continue;
           const victim = room.players[i];
+          if (!this.isTiebreakerParticipant(room, victim)) continue;
           const sIdx = victim.sets.indexOf(handCount);
           if (sIdx !== -1) {
             victim.sets.splice(sIdx, 1);

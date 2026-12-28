@@ -521,7 +521,7 @@ export default function App() {
     );
   }
 
-  if (roomState && ['playing', 'joker_showdown', 'gameover'].includes(roomState.status)) {
+  if (roomState && ['playing', 'joker_showdown', 'gameover', 'tiebreaker'].includes(roomState.status)) {
     return (
       <>
         <GameTable
