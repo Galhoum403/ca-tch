@@ -26,6 +26,7 @@ export default function App() {
   const [shopInitialTab, setShopInitialTab] = useState('stickers'); // home | shop | custom | friends | leagues
   const [selectedTier, setSelectedTier] = useState('casual');
   const [wantedPlayers, setWantedPlayers] = useState(4);
+  const [fillWithBots, setFillWithBots] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [showPrivateModal, setShowPrivateModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -566,12 +567,17 @@ export default function App() {
                 </div>
               </div>
 
+              <label className="flex items-center justify-between text-[11px] font-bold bg-black/40 px-3 py-1.5 rounded-xl cursor-pointer">
+                <span className="text-white/80">كمّل بالبوتات لو مفيش لاعبين كفاية بعد 10 ثواني</span>
+                <input type="checkbox" checked={fillWithBots} onChange={e => setFillWithBots(e.target.checked)} className="w-4 h-4 accent-amber-400" />
+              </label>
+
               <button
                 onClick={() => {
                   if (!currentUser) return requireAuth('سجّل حساباً مجانياً لدخول الأونلاين والربح وحفظ مستواك!');
                   soundFx.unlock();
                   setIsMatchmaking(true);
-                  socketRef.current?.emit('join_matchmaking', { tier: selectedTier, wantedPlayers });
+                  socketRef.current?.emit('join_matchmaking', { tier: selectedTier, wantedPlayers, fillWithBots });
                 }}
                 className="w-full btn-gold py-3 rounded-2xl text-sm font-black active:scale-95 transition"
               >
@@ -591,7 +597,7 @@ export default function App() {
                 <button
                   onClick={() => {
                     soundFx.unlock();
-                    socketRef.current?.emit('create_bot_room', { name: currentUser?.username || 'ضيف كاتش', avatar: currentUser?.avatar || '/avatars/saeedi.png', guestId: getGuestId() });
+                    socketRef.current?.emit('create_bot_room', { name: currentUser?.username || 'ضيف كاتش', avatar: currentUser?.avatar || '/avatars/saeedi.png', guestId: getGuestId(), wantedPlayers });
                   }}
                   className="btn-blue py-2.5 rounded-2xl text-xs font-black"
                 >

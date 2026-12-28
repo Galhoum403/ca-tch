@@ -1562,6 +1562,7 @@ class GameEngine {
     this.matchmakingQueue.push({
       ...entry,
       wantedPlayers,
+      fillWithBots: Boolean(entry.fillWithBots),
       queuedAt: Date.now()
     });
     this._broadcastQueueStatus();
@@ -1579,7 +1580,7 @@ class GameEngine {
 
   _broadcastQueueStatus() {
     for (const q of this.matchmakingQueue) {
-      const sameTier = this.matchmakingQueue.filter(x => x.tier === q.tier);
+      const sameTier = this.matchmakingQueue.filter(x => x.tier === q.tier && x.wantedPlayers === q.wantedPlayers);
       q.socket.emit('matchmaking_status', {
         status: 'searching',
         position: sameTier.length,
@@ -1601,16 +1602,19 @@ class GameEngine {
 
     const now = Date.now();
     for (const tierCfg of catalog.TABLE_TIERS) {
-      const q = this.matchmakingQueue.filter(x => x.tier === tierCfg.id);
+      for (const targetSize of [4, 5, 6, 7, 8]) {
+      const q = this.matchmakingQueue.filter(x => x.tier === tierCfg.id && x.wantedPlayers === targetSize);
       if (!q.length) continue;
-      const targetSize = Math.min(8, Math.max(4, q[0].wantedPlayers || 4));
-      if (q.length >= targetSize || (now - q[0].queuedAt >= 10000)) {
+      // Start with bots only if every matched player opted in; otherwise wait for exact humans.
+      const botFillOptIn = q.every(x => x.fillWithBots);
+      if (q.length >= targetSize || (botFillOptIn && now - q[0].queuedAt >= 10000)) {
         const matched = q.slice(0, targetSize);
         for (const m of matched) {
           const idx = this.matchmakingQueue.findIndex(x => x.socket.id === m.socket.id);
           if (idx !== -1) this.matchmakingQueue.splice(idx, 1);
         }
         this.launchMatchmakingRoom(matched, targetSize);
+      }
       }
     }
   }

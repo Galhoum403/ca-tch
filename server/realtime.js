@@ -237,7 +237,7 @@ function createRealtime({ io, server, db, engine }) {
     });
 
     // Bot Training (free practice for both guests and registered players — 0 coin/gem farming!)
-    socket.on('create_bot_room', async ({ name, avatar, guestId } = {}) => {
+    socket.on('create_bot_room', async ({ name, avatar, guestId, wantedPlayers } = {}) => {
       if (!allowEvent(4)) return;
       const user = await resolveAuthUser();
       if (user) engine.removeRoomsByUserId(user.id, null, 'بدأ تدريب جديد');
@@ -247,17 +247,17 @@ function createRealtime({ io, server, db, engine }) {
         guestName: sanitizeGuestName(name, 'ضيف كاتش'),
         guestAvatar: avatar || '/avatars/saeedi.png',
         isBotTraining: true,
-        maxPlayers: 4
+        maxPlayers: Math.min(8, Math.max(4, Math.floor(Number(wantedPlayers) || 4)))
       });
       if (!user && guestId) room.players[0].guestId = String(guestId).slice(0, 64);
       socket.currentRoomCode = room.code;
       socket.join(room.code);
-      while (room.players.length < 4) engine.addBotToRoom(room);
+      while (room.players.length < room.maxPlayers) engine.addBotToRoom(room);
       await engine.startGameInstance(room);
     });
 
     // Matchmaking (registered account + sufficient balance required!)
-    socket.on('join_matchmaking', async ({ tier, wantedPlayers } = {}) => {
+    socket.on('join_matchmaking', async ({ tier, wantedPlayers, fillWithBots } = {}) => {
       if (!allowEvent(4)) return;
       const user = await resolveAuthUser();
       if (!user) {
@@ -269,7 +269,7 @@ function createRealtime({ io, server, db, engine }) {
         socket.emit('matchmaking_error', { message: `رصيدك (${user.coins} عملة) غير كافٍ لدخول ${tierCfg.name}! تحتاج ${tierCfg.fee} عملة.` });
         return;
       }
-      engine.enqueueMatchmaking({ socket, user, tier: tierCfg.id, wantedPlayers });
+      engine.enqueueMatchmaking({ socket, user, tier: tierCfg.id, wantedPlayers, fillWithBots: Boolean(fillWithBots) });
     });
 
     socket.on('cancel_matchmaking', () => {
