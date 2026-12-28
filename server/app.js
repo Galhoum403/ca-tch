@@ -482,9 +482,13 @@ function createServerApp({ db }) {
   const publicDir = path.join(__dirname, '..', 'public');
   const staticRoot = fs.existsSync(path.join(distDir, 'index.html')) ? distDir : publicDir;
 
-  app.use('/stickers', express.static(path.join(publicDir, 'stickers'), { maxAge: '30d', immutable: true }));
-  app.use('/avatars', express.static(path.join(publicDir, 'avatars'), { maxAge: '30d', immutable: true }));
-  app.use('/cards', express.static(path.join(publicDir, 'cards'), { maxAge: '30d', immutable: true }));
+  // Prefer the optimized dist/ copies (scripts/optimize-assets.mjs thumbnails
+  // stickers/avatars/logo; cards lossless-only) and fall back to public/.
+  for (const assetDir of ['stickers', 'avatars', 'cards']) {
+    const distAssets = path.join(distDir, assetDir);
+    const assetRoot = fs.existsSync(distAssets) ? distAssets : path.join(publicDir, assetDir);
+    app.use(`/${assetDir}`, express.static(assetRoot, { maxAge: '30d', immutable: true }));
+  }
 
   app.use(express.static(staticRoot, {
     setHeaders(res, filePath) {

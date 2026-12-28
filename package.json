@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "node server.js",
     "dev:client": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/optimize-assets.mjs",
     "test": "node tests/catalog.test.js && node tests/economy-security.test.js && node tests/engine.test.js"
   },
   "dependencies": {

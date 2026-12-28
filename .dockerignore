@@ -4,3 +4,12 @@ npm-debug.log
 .github
 android
 .vscode
+godot_project
+plan
+tests
+docs
+sample*.webp
+Microsoft.Services.Store.winmd
+raw_caps.xml
+video_transcript.txt
+run_godot.bat

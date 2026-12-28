@@ -1,5 +1,24 @@
 apply plugin: 'com.android.application'
 
+// Auto-incrementing versionCode (no release signing involved):
+// VERSION_CODE env if set, else HEAD commit time as epoch seconds.
+def catchVersionCode = {
+    def envCode = System.getenv('VERSION_CODE')
+    if (envCode != null && envCode.isInteger()) return envCode.toInteger()
+    try {
+        def out = new ByteArrayOutputStream()
+        exec {
+            commandLine 'git', 'log', '-1', '--format=%ct'
+            workingDir = rootProject.projectDir.parentFile
+            standardOutput = out
+            ignoreExitValue = true
+        }
+        def ts = out.toString().trim()
+        if (ts.isLong()) return (int) ts.toLong()
+    } catch (Exception ignored) {}
+    return 3
+}()
+
 android {
     namespace = "com.catchgame.vip"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,7 +26,7 @@ android {
         applicationId "com.catchgame.vip"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
+        versionCode catchVersionCode
         versionName "3.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
