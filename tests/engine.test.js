@@ -273,3 +273,140 @@ describe('Official tie rule', () => {
     engine.clearRoomTimers(room);
   });
 });
+
+describe('Safe fixes: transition lock, start lock, bots, kefaya, joker secrecy', () => {
+  function mockDb(extra = {}) {
+    return {
+      recordMatchResult: async () => ({ user: { exp: 0, level: 1 }, deltaCoins: 0, deltaGems: 0, deltaExp: 0 }),
+      logMatchHistory: async () => {},
+      deductTableFeeStrict: async () => ({ ok: true, user: { coins: 999 } }),
+      refundTableFee: async () => null,
+      ...extra
+    };
+  }
+  function mkEngine(db, emitted = []) {
+    return new GameEngine({ db, emitToRoom: (c, ev, data) => emitted.push({ ev, data }), emitToPlayer: () => {}, broadcastRoomState: () => {}, onUserUpdated: () => {} });
+  }
+  function humanRoom(engine, n = 4) {
+    const room = engine.createRoom({ hostSocketId: 's0', user: { id: 1, username: 'A', avatar: '/a.png', exp: 0 }, tier: 'casual', maxPlayers: 8 });
+    for (let i = 1; i < n; i++) room.players.push(engine.makePlayer({ id: 's' + i, user: { id: i + 1, username: 'P' + i, avatar: '/a.png', exp: 0 } }));
+    room.status = 'playing';
+    room.deck = Array.from({ length: 30 }, (_, i) => ({ id: 'd' + i, type: 'number', value: i % 11 }));
+    room.players.forEach((p, i) => { p.hand = [{ id: 'n' + i, type: 'number', value: i }]; });
+    return room;
+  }
+
+  it('transition window after CATCH/immunity locks ask/action/joker', () => {
+    const engine = mkEngine(mockDb());
+    const room = humanRoom(engine);
+    room.actionTimeout = setTimeout(() => {}, 5000);
+    assert.equal(engine.handleAsk(room, 0, 1, 0).ok, false);
+    const act = { id: 'm1', type: 'mana3a' }; room.players[0].hand.push(act);
+    assert.equal(engine.handlePlayAction(room, room.players[0], act).ok, false);
+    assert.ok(room.players[0].hand.some(c => c.id === 'm1'));
+    const jok = { id: 'j1', type: 'joker' };
+    room.players[0].hand.push(jok, { id: 'a', type: 'number', value: 4 }, { id: 'b', type: 'number', value: 4 }, { id: 'c', type: 'number', value: 4 });
+    assert.equal(engine.executeJokerSet(room, room.players[0], jok, 4).ok, false);
+    engine.clearRoomTimers(room);
+  });
+
+  it('double start/rematch collects the entry fee only once; duplicate seats blocked', async () => {
+    let deducts = 0;
+    const db = mockDb({ deductTableFeeStrict: async () => { deducts += 1; await new Promise(r => setTimeout(r, 30)); return { ok: true, user: { coins: 900 } }; } });
+    const engine = mkEngine(db);
+    const room = humanRoom(engine); room.status = 'lobby';
+    const [r1, r2] = await Promise.all([engine.startGameInstance(room), engine.startGameInstance(room)]);
+    assert.equal([r1, r2].filter(r => r.ok).length, 1);
+    assert.equal(deducts, 4, 'one fee per human, once');
+    engine.clearRoomTimers(room);
+    const room2 = humanRoom(engine); room2.status = 'lobby';
+    room2.players[1].userId = room2.players[0].userId;
+    deducts = 0;
+    assert.equal((await engine.startGameInstance(room2)).ok, false);
+    assert.equal(deducts, 0);
+    engine.clearRoomTimers(room2);
+  });
+
+  it('paid table with original bots pays training rewards only', async () => {
+    const seen = [];
+    const db = mockDb({ recordMatchResult: async (uid, opts) => { seen.push(opts); return { user: { exp: 0, level: 1 }, deltaCoins: 0, deltaGems: 0, deltaExp: 15 }; } });
+    const engine = mkEngine(db);
+    const room = engine.createRoom({ hostSocketId: 's0', user: { id: 1, username: 'A', avatar: '/a.png', exp: 0 }, tier: 'pro', maxPlayers: 4 });
+    engine.addBotToRoom(room); engine.addBotToRoom(room); engine.addBotToRoom(room);
+    room.status = 'playing'; room.players[0].sets = [1, 2];
+    engine.finalizeGameOver(room);
+    assert.equal(room.status, 'gameover');
+    assert.equal(room.winnerPrize.coins, 0);
+    assert.equal(room.winnerPrize.tier, 'training');
+    await new Promise(r => setTimeout(r, 30));
+    assert.ok(seen.length >= 1 && seen.every(o => o.isBotTraining === true));
+    engine.clearRoomTimers(room);
+  });
+
+  it('reconnect rebind rewrites tiebreaker and joker references', () => {
+    const engine = mkEngine(mockDb());
+    const room = humanRoom(engine);
+    room.tiebreakerIds = ['s0', 's1'];
+    room.jokerUsers = [{ playerId: 's0', value: 7, busted: false }];
+    room.players[1].botMemory.knownPlayerCards = { s0: new Set([7]) };
+    const rebound = engine.rebindUserSeat(1, 'new-sock');
+    assert.equal(rebound.length, 1);
+    assert.deepEqual(room.tiebreakerIds, ['new-sock', 's1']);
+    assert.equal(room.jokerUsers[0].playerId, 'new-sock');
+    assert.ok(room.players[1].botMemory.knownPlayerCards['new-sock']);
+    assert.equal(engine.isTiebreakerParticipant(room, room.players[0]), true);
+    engine.clearRoomTimers(room);
+  });
+
+  it('proactive kefaya survives until target turn and magnet respects it; progress resets empty-deck passes', () => {
+    const engine = mkEngine(mockDb());
+    const room = humanRoom(engine);
+    room.currentIdx = 0;
+    const kef = { id: 'k1', type: 'kefaya_3leik' };
+    room.players[0].hand.push(kef);
+    assert.equal(engine.handlePlayAction(room, room.players[0], kef, { targetIdx: 2 }).ok, true);
+    engine.advanceTurn(room); // -> 1
+    engine.advanceTurn(room); // -> 2 (kefaya target): must NOT be erased on entry
+    assert.equal(room.currentIdx, 2);
+    assert.equal(room.kefayaTargets.has(2), true);
+    room.emptyDeckPassCount = 3;
+    room.players[2].hand = [{ id: 'mg', type: 'magnatees' }, { id: 'n5', type: 'number', value: 5 }];
+    room.players[1].hand = [{ id: 'n5b', type: 'number', value: 5 }];
+    assert.equal(engine.handlePlayAction(room, room.players[2], room.players[2].hand[0], { value: 5 }).ok, true);
+    assert.equal(room.emptyDeckPassCount, 0, 'magnet progress resets passes');
+    assert.equal(room.currentIdx, 3, 'kefaya ends the turn after magnet success');
+    assert.equal(room.kefayaTargets.has(2), false);
+    engine.clearRoomTimers(room);
+  });
+
+  it('joker set is secret in public log/animation and resets passes', () => {
+    const emitted = [];
+    const engine = mkEngine(mockDb(), emitted);
+    const room = humanRoom(engine);
+    room.emptyDeckPassCount = 2;
+    const p = room.players[0];
+    p.hand = [{ id: 'j1', type: 'joker' }, { id: 'a', type: 'number', value: 4 }, { id: 'b', type: 'number', value: 4 }, { id: 'c', type: 'number', value: 4 }];
+    assert.equal(engine.executeJokerSet(room, p, p.hand[0], 4).ok, true);
+    assert.equal(room.emptyDeckPassCount, 0);
+    assert.ok(!room.logs.some(l => l.includes('جوكر')), 'log must not reveal joker use');
+    const anim = emitted.find(e => e.ev === 'set_completed_anim');
+    assert.equal(anim.data.isJoker, false);
+    assert.notEqual(room.lastPlayedCard?.type, 'joker');
+    engine.clearRoomTimers(room);
+  });
+
+  it('bot bos-bosa without explicit target peeks instantly, never stalls', () => {
+    const engine = mkEngine(mockDb());
+    const room = engine.createRoom({ hostSocketId: 's0', guestName: 'H', isBotTraining: true });
+    engine.addBotToRoom(room); engine.addBotToRoom(room); engine.addBotToRoom(room);
+    room.status = 'playing';
+    const bot = room.players[1];
+    room.currentIdx = 1;
+    bot.hand = [{ id: 'bb', type: 'bos_bosa' }, { id: 'n1', type: 'number', value: 1 }];
+    room.players[0].hand = [{ id: 'x', type: 'number', value: 9 }];
+    const res = engine.handlePlayAction(room, bot, bot.hand[0], {});
+    assert.equal(res.ok, true);
+    assert.equal(bot.pendingBosBosa, null);
+    engine.clearRoomTimers(room);
+  });
+});

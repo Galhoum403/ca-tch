@@ -188,6 +188,7 @@ class GameEngine {
       jokerTimer: null,
       lastActionTime: 0,
       isAdvancing: false,
+      starting: false,
       emptyDeckPassCount: 0,
       kefayaTargets: new Set(),
       jokerUsers: [],
@@ -239,9 +240,11 @@ class GameEngine {
     if (room.actionTimeout) { clearTimeout(room.actionTimeout); room.actionTimeout = null; }
     room.actionTimeout = setTimeout(() => {
       room.actionTimeout = null;
-      if (this.rooms.has(room.code) && (room.status === 'playing' || room.status === 'joker_showdown')) {
-        fn();
-      }
+      if (!this.rooms.has(room.code)) return;
+      // A transition timer must never fire underneath a pending prompt
+      // (hat-enta / liar / bos-bosa): defer until the prompt resolves.
+      if (this.hasPendingPrompt(room)) { this.scheduleActionTimeout(room, fn, 800); return; }
+      if (room.status === 'playing' || room.status === 'joker_showdown') fn();
     }, ms);
   }
 
@@ -348,6 +351,7 @@ class GameEngine {
           const removeIds = new Set(s.cards.map(c => c.id));
           player.hand = player.hand.filter(c => !removeIds.has(c.id));
           player.sets.push(s.value);
+          room.emptyDeckPassCount = 0; // progress resets empty-deck passes
           this.pushLog(room, `${player.name} قفل لِمّة سرية جديدة!`);
           this.emitToRoom(room.code, 'set_completed_anim', {
             pIdx: room.players.indexOf(player), pName: player.name, pAvatar: player.avatar, isJoker: false
@@ -363,13 +367,15 @@ class GameEngine {
           const removeIds = new Set([...s.cards.map(c => c.id), s.joker.id]);
           player.hand = player.hand.filter(c => !removeIds.has(c.id));
           player.sets.push(s.value);
+          room.emptyDeckPassCount = 0;
           room.discardPile.push(s.joker);
           room.jokerUsers.push({
             playerId: player.id, playerName: player.name, playerAvatar: player.avatar, value: s.value, busted: false
           });
-          this.pushLog(room, `${player.name} قفل لِمّة سرية بالجوكر!`);
+          // Joker secrecy: public log/animation identical to a natural set.
+          this.pushLog(room, `${player.name} قفل لِمّة سرية جديدة!`);
           this.emitToRoom(room.code, 'set_completed_anim', {
-            pIdx: room.players.indexOf(player), pName: player.name, pAvatar: player.avatar, isJoker: true
+            pIdx: room.players.indexOf(player), pName: player.name, pAvatar: player.avatar, isJoker: false
           });
           this.clearNumberFromBotMemory(room, s.value);
           if (targetPlayer && player.id === targetPlayer.id) targetCompletedSet = true;
@@ -534,6 +540,16 @@ class GameEngine {
   }
 
   async startGameInstance(room, { isRematch = false } = {}) {
+    // Synchronous lock BEFORE any await: a double start/rematch tap (or a
+    // second socket) can never collect the entry fee twice.
+    if (room.starting) return { ok: false, error: 'الجولة بتبدأ دلوقتي، استنى ثانية!' };
+    const seatUserIds = room.players.filter(p => p.userId).map(p => p.userId);
+    const seatSocketIds = room.players.filter(p => !p.isBot).map(p => p.id);
+    if (new Set(seatUserIds).size !== seatUserIds.length || new Set(seatSocketIds).size !== seatSocketIds.length) {
+      return { ok: false, error: 'فيه مقعد مكرر على الطاولة، اخرج وادخل تاني.' };
+    }
+    room.starting = true;
+    try {
     this.clearRoomTimers(room);
     const feeCheck = await this._collectEntryFees(room);
     if (!feeCheck.ok) {
@@ -561,7 +577,13 @@ class GameEngine {
       this.startTurnTimer(room);
       if (firstP.isBot) this.scheduleBotTurn(room, 1800);
     }
+    if (!room.isBotTraining && room.players.some(p => p.isBot && !p.userId)) {
+      this.pushLog(room, 'الطاولة فيها بوتات: مكافآت الجولة دي مكافآت تدريب بس.');
+    }
     return { ok: true };
+    } finally {
+      room.starting = false;
+    }
   }
 
   startTiebreakerRound(room) {
@@ -647,7 +669,7 @@ class GameEngine {
       if (curP && curP.extraTurns > 0) {
         curP.extraTurns -= 1;
         curP.successCount = 0;
-        room.kefayaTargets.delete(room.currentIdx);
+        // Proactive kefaya survives into the extra turn (first success ends it).
         this.pushLog(room, `دور إضافي لـ ${curP.name} (العب تاني)!`);
         if (this.checkGameOver(room)) { this.broadcastRoomState(room); return; }
         this.broadcastRoomState(room);
@@ -676,10 +698,12 @@ class GameEngine {
         nextIdx = nextTurnIndex(nextIdx, room.direction, n);
       }
 
+      // Kefaya expires when its target's turn ENDS, not when it begins:
+      // a proactive kefaya played before their turn must still cap it.
+      room.kefayaTargets.delete(room.currentIdx);
       room.currentIdx = nextIdx;
       const nextP = room.players[nextIdx];
       nextP.successCount = 0;
-      room.kefayaTargets.delete(nextIdx);
 
       if (nextP.mustDiscardKdab) {
         const kIdx = nextP.hand.findIndex(c => c.type === 'kdab');
@@ -794,9 +818,9 @@ class GameEngine {
         if (room.status !== 'joker_showdown' || room.activeJokerChallenge !== active) return;
         const others = room.players.filter(p => p.id !== holder.id);
         if (!others.length) return this.resolveJokerChallenge(room, null);
-        const actual = room.players.find(p => p.id === active.jokerEntry.playerId);
-        let picked = others[crypto.randomInt(0, others.length)].id;
-        if (actual && Math.random() < 0.6) picked = actual.id;
+        // Fair guess only: uniform random among the other players.
+        // (No hidden-information bias toward the real joker user.)
+        const picked = others[crypto.randomInt(0, others.length)].id;
         this.resolveJokerChallenge(room, picked);
       }, 2800);
     }
@@ -881,7 +905,12 @@ class GameEngine {
     room.winner = winners.map(w => `${w.name} (${getPlayerSetsScore(w)} لِمّة)`).join(' و ');
 
     const tierCfg = catalog.getTierConfig(room.tier);
-    room.winnerPrize = room.isBotTraining
+    // A paid table filled with (original) bots pays training rewards only,
+    // so nobody can farm win coins/gems against bots. A disconnected human
+    // seat taken over by a bot keeps its userId and does not downgrade.
+    const hasOriginalBots = room.players.some(p => p.isBot && !p.userId);
+    const effectiveTraining = room.isBotTraining || hasOriginalBots;
+    room.winnerPrize = effectiveTraining
       ? { coins: 0, gems: 0, exp: catalog.EXP_REWARDS.botTraining, tier: 'training' }
       : { coins: tierCfg.winCoins, gems: tierCfg.winGems, exp: tierCfg.expWin, tier: room.tier };
 
@@ -898,7 +927,7 @@ class GameEngine {
           isWinner,
           setsWon: p.sets.length,
           kdabBluffs: p.kdabBluffs || 0,
-          isBotTraining: room.isBotTraining,
+          isBotTraining: effectiveTraining,
           roomCode: room.code
         });
         if (result?.user) {
@@ -915,7 +944,7 @@ class GameEngine {
             accessoryBonusExp: result.accessoryBonusExp || 0,
             levelUpRewards: result.levelUpRewards || [],
             level: result.user.level,
-            isBotTraining: room.isBotTraining
+            isBotTraining: effectiveTraining
           });
         }
       } catch (err) {
@@ -953,6 +982,17 @@ class GameEngine {
       }
 
       const actions = bot.hand.filter(c => c.type !== 'number' && !['hat_enta', 'kdab', 'joker', 'herbaiya'].includes(c.type));
+      // If a bot action is rejected (e.g. bos-bosa without a target) the bot
+      // must never stall the table: draw/pass and advance instead.
+      const botPlay = (card, opts) => {
+        const res = this.handlePlayAction(room, bot, card, opts);
+        if (res && res.ok === false) {
+          if (room.deck.length > 0) { bot.hand.push(room.deck.shift()); this.applySetCheck(room, bot); }
+          else room.emptyDeckPassCount += 1;
+          if (!this.checkGameOver(room)) this.advanceTurn(room);
+        }
+        return res;
+      };
       const nums = bot.hand.filter(c => c.type === 'number');
 
       const leader = room.players
@@ -962,7 +1002,7 @@ class GameEngine {
 
       if (leader && getPlayerSetsScore(leader.p) >= (room.winTarget === 'first_to_3' ? 2 : 3)) {
         const stop = actions.find(c => ['msh_shaifak', 'kefaya_3leik', 'sayad'].includes(c.type));
-        if (stop) { this.handlePlayAction(room, bot, stop, { targetIdx: leader.idx }); return; }
+        if (stop) { botPlay(stop, { targetIdx: leader.idx }); return; }
       }
 
       const selfAction = actions.find(c => ['el3ab_tani', 'mana3a', 'magnatees'].includes(c.type));
@@ -970,11 +1010,11 @@ class GameEngine {
         if (selfAction.type === 'magnatees' && nums.length > 0) {
           const freq = {}; nums.forEach(c => freq[c.value] = (freq[c.value] || 0) + 1);
           const bestVal = Number(Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0]);
-          this.handlePlayAction(room, bot, selfAction, { value: bestVal });
+          botPlay(selfAction, { value: bestVal });
           return;
         }
         if (selfAction.type !== 'magnatees') {
-          this.handlePlayAction(room, bot, selfAction);
+          botPlay(selfAction);
           return;
         }
       }
@@ -1001,7 +1041,20 @@ class GameEngine {
       }
 
       const safeAction = actions.find(c => !['special', 'magnatees'].includes(c.type));
-      if (safeAction) { this.handlePlayAction(room, bot, safeAction); return; }
+      if (safeAction) {
+        const opts = {};
+        if (['bos_bosa', 'sayad', 'msh_shaifak', 'kefaya_3leik', 'badl_edain'].includes(safeAction.type)) {
+          const cands = room.players.map((p, idx) => ({ p, idx }))
+            .filter(t => t.idx !== botIdx && !t.p.immune && t.p.hand.length > 0)
+            .sort((a, b) => b.p.hand.length - a.p.hand.length);
+          if (!cands.length && safeAction.type === 'bos_bosa') {
+            // Nobody to peek at: fall through to draw/pass below.
+          } else {
+            if (cands.length) opts.targetIdx = cands[0].idx;
+            botPlay(safeAction, opts); return;
+          }
+        } else { botPlay(safeAction, opts); return; }
+      }
 
       if (room.deck.length > 0) {
         bot.hand.push(room.deck.shift());
@@ -1017,18 +1070,42 @@ class GameEngine {
     return Boolean(room && room.players.some(p => p.pendingHatEntaPrompt || p.pendingLiarPrompt || p.pendingBosBosa));
   }
 
+  // Post-CATCH / immunity / turn-transition window: no new ask/action/joker
+  // may start until the scheduled transition fires.
+  isTransitionLocked(room) {
+    return Boolean(room && room.actionTimeout);
+  }
+
   // Rebind a registered player's seat to a fresh socket after a disconnect /
   // new login, preserving hand, sets, turn position and any pending prompt.
+  // Move a seat to a new socket id and rewrite EVERY stored reference to the
+  // old id, so tiebreaker membership, joker ownership/challenges, winner
+  // ids and bot memory survive a reconnect intact.
+  rebindSeat(room, seat, newSocketId) {
+    const oldId = seat.id;
+    if (seat.disconnectTimer) { clearTimeout(seat.disconnectTimer); seat.disconnectTimer = null; }
+    seat.id = newSocketId;
+    seat.connected = true;
+    if (seat.isBot) { seat.isBot = false; seat.name = seat.name.replace(/ \(بوت\)$/, ''); }
+    if (seat.isHost) room.hostId = newSocketId;
+    if (oldId !== newSocketId) {
+      if (Array.isArray(room.tiebreakerIds)) room.tiebreakerIds = room.tiebreakerIds.map(id => id === oldId ? newSocketId : id);
+      if (Array.isArray(room.winnerIds)) room.winnerIds = room.winnerIds.map(id => id === oldId ? newSocketId : id);
+      for (const j of room.jokerUsers || []) if (j.playerId === oldId) j.playerId = newSocketId;
+      for (const p of room.players) {
+        const mem = p.botMemory?.knownPlayerCards;
+        if (mem && mem[oldId]) { mem[newSocketId] = mem[oldId]; delete mem[oldId]; }
+      }
+    }
+    return seat;
+  }
+
   rebindUserSeat(userId, newSocketId) {
     const rebound = [];
     for (const room of this.rooms.values()) {
       const seat = room.players.find(p => p.userId === userId && p.id !== newSocketId);
       if (!seat) continue;
-      if (seat.disconnectTimer) { clearTimeout(seat.disconnectTimer); seat.disconnectTimer = null; }
-      seat.id = newSocketId;
-      seat.connected = true;
-      if (seat.isBot) { seat.isBot = false; seat.name = seat.name.replace(/ \(بوت\)$/, ''); }
-      if (seat.isHost) room.hostId = newSocketId;
+      this.rebindSeat(room, seat, newSocketId);
       rebound.push({ room, seat });
     }
     return rebound;
@@ -1037,6 +1114,7 @@ class GameEngine {
   handleAsk(room, askerIdx, targetIdx, requestedNumber) {
     if (room.status !== 'playing') return { ok: false, error: 'الجولة غير نشطة' };
     if (this.hasPendingPrompt(room)) return { ok: false, error: 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!' };
+    if (this.isTransitionLocked(room)) return { ok: false, error: 'استنى لحظة، الدور بيتنقل دلوقتي!' };
     if (!isValidPlayerIdx(room, askerIdx) || !isValidPlayerIdx(room, targetIdx) || askerIdx === targetIdx) {
       return { ok: false, error: 'هدف غير صالح' };
     }
@@ -1189,6 +1267,7 @@ class GameEngine {
     const cIdx = asker.hand.findIndex(c => c.type === 'number' && c.value === requestedNumber);
     const gotCard = cIdx !== -1;
     if (gotCard) {
+      room.emptyDeckPassCount = 0;
       target.hand.push(asker.hand.splice(cIdx, 1)[0]);
       this._emitCardTransfer(room, askerIdx, targetIdx, requestedNumber, 1);
       this.updateBotMemoryOnSuccess(room, targetIdx, askerIdx, requestedNumber);
@@ -1239,6 +1318,7 @@ class GameEngine {
       const drawn = room.deck.shift();
       asker.hand.push(drawn);
       if (drawn.type === 'number' && drawn.value === requestedNumber) {
+        room.emptyDeckPassCount = 0;
         this.pushLog(room, `${asker.name} سحب نفس الرقم المطلوب [${lbl}] من الديك — يكمل دوره!`);
         this.applySetCheck(room, asker);
         if (this.checkGameOver(room)) { this.broadcastRoomState(room); return; }
@@ -1271,6 +1351,7 @@ class GameEngine {
   }
 
   executeJokerSet(room, player, jokerCard, rawVal) {
+    if (this.isTransitionLocked(room)) return { ok: false, error: 'استنى لحظة، الدور بيتنقل دلوقتي!' };
     const val = Number(rawVal);
     if (!isValidCardNumber(val)) return { ok: false, error: 'رقم غير صالح' };
     const matching = player.hand.filter(c => c.type === 'number' && c.value === val);
@@ -1280,15 +1361,17 @@ class GameEngine {
     const removeIds = new Set([...matching.slice(0, 3).map(c => c.id), jokerCard.id]);
     player.hand = player.hand.filter(c => !removeIds.has(c.id));
     player.sets.push(val);
+    room.emptyDeckPassCount = 0;
     room.discardPile.push(jokerCard);
-    room.lastPlayedCard = jokerCard;
+    // Joker secrecy: do not surface the joker as lastPlayedCard, and keep the
+    // public log/animation identical to a natural set.
     room.jokerUsers.push({
       playerId: player.id, playerName: player.name, playerAvatar: player.avatar, value: val, busted: false
     });
-    this.pushLog(room, `${player.name} قفل لِمّة سرية بالجوكر!`);
+    this.pushLog(room, `${player.name} قفل لِمّة سرية كاملة!`);
     this.clearNumberFromBotMemory(room, val);
     this.emitToRoom(room.code, 'set_completed_anim', {
-      pIdx: room.players.indexOf(player), pName: player.name, pAvatar: player.avatar, isJoker: true
+      pIdx: room.players.indexOf(player), pName: player.name, pAvatar: player.avatar, isJoker: false
     });
     const ended = this.checkGameOver(room);
     if (!ended && room.players[room.currentIdx]?.id === player.id) this.startTurnTimer(room);
@@ -1336,6 +1419,7 @@ class GameEngine {
   handlePlayAction(room, player, card, extraData = {}, isChameleonSub = false) {
     if (room.status !== 'playing') return { ok: false, error: 'الجولة غير نشطة' };
     if (!isChameleonSub && this.hasPendingPrompt(room)) return { ok: false, error: 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!' };
+    if (!isChameleonSub && this.isTransitionLocked(room)) return { ok: false, error: 'استنى لحظة، الدور بيتنقل دلوقتي!' };
     const pIdx = room.players.findIndex(p => p.id === player.id);
     if (pIdx === -1) return { ok: false, error: 'لاعب غير موجود' };
     if (!this.isTiebreakerParticipant(room, player)) return { ok: false, error: 'جولة الحسم بين المتعادلين بس' };
@@ -1388,6 +1472,13 @@ class GameEngine {
     }
     if (card.type === 'bos_bosa') {
       let tIdx = Number(extraData.targetIdx);
+      if ((!isValidPlayerIdx(room, tIdx) || tIdx === pIdx) && player.isBot) {
+        // Bots peek at the biggest non-immune hand instead of stalling.
+        const cands = room.players.map((p, idx) => ({ p, idx }))
+          .filter(t => t.idx !== pIdx && !t.p.immune && t.p.hand.length > 0)
+          .sort((a, b) => b.p.hand.length - a.p.hand.length);
+        if (cands.length) { tIdx = cands[0].idx; extraData = { ...extraData, targetIdx: tIdx }; }
+      }
       if (!isValidPlayerIdx(room, tIdx) || tIdx === pIdx) {
         return { ok: false, error: 'اختر لاعباً مستهدفاً صالحاً' };
       }
@@ -1503,6 +1594,7 @@ class GameEngine {
         if (target && target.hand.length > 0 && !target.immune) {
           const [stolen] = target.hand.splice(crypto.randomInt(0, target.hand.length), 1);
           player.hand.push(stolen);
+          room.emptyDeckPassCount = 0;
           this._emitCardTransfer(room, tIdx, pIdx, null, 1);
           this.pushLog(room, `${player.name} اصطاد كارت عشوائي من ${target.name}!`);
           this.applySetCheck(room, player);
@@ -1524,6 +1616,7 @@ class GameEngine {
           if (sIdx !== -1) {
             victim.sets.splice(sIdx, 1);
             player.sets.push(handCount);
+            room.emptyDeckPassCount = 0;
             stolen = true;
             this.pushLog(room, `قد لحافك! ${player.name} سرق لِمّة [${numLabel(handCount)}] من ${victim.name}!`);
             break;
@@ -1603,9 +1696,19 @@ class GameEngine {
           }
         }
         if (total > 0) {
+          room.emptyDeckPassCount = 0;
+          player.successCount = (player.successCount || 0) + 1;
           this.pushLog(room, `مغناطيس! ${player.name} جمع ${total} كارت [${numLabel(num)}]!`);
           this.applySetCheck(room, player);
           if (this.checkGameOver(room)) { this.broadcastRoomState(room); return { ok: true }; }
+          // Kefaya caps a magnet success exactly like a successful ask.
+          if (room.kefayaTargets.has(pIdx) && pIdx === room.currentIdx) {
+            this.pushLog(room, `كفاية عليك! انتهى دور ${player.name}.`);
+            room.kefayaTargets.delete(pIdx);
+            this.broadcastRoomState(room);
+            this.advanceTurn(room);
+            return { ok: true };
+          }
           this.startTurnTimer(room);
           this.broadcastRoomState(room);
           if (player.isBot) this.scheduleBotTurn(room);
@@ -1653,6 +1756,10 @@ class GameEngine {
   // --- MATCHMAKING (Consolidated per tier — honors preferred maxPlayers!) ---
   enqueueMatchmaking(entry) {
     this.removeFromMatchmaking(entry.socket.id);
+    // One queue seat per account, even across sockets/devices.
+    if (entry.user?.id) {
+      this.matchmakingQueue = this.matchmakingQueue.filter(q => q.user?.id !== entry.user.id);
+    }
     const wantedPlayers = Math.min(8, Math.max(4, Math.floor(Number(entry.wantedPlayers) || 4)));
     this.matchmakingQueue.push({
       ...entry,
@@ -1715,6 +1822,14 @@ class GameEngine {
   }
 
   async launchMatchmakingRoom(matched, targetSize) {
+    // Dedupe by account and socket: never two seats for the same player.
+    const seenUsers = new Set(); const seenSockets = new Set();
+    matched = matched.filter(m => {
+      const uid = m.user?.id;
+      if (seenSockets.has(m.socket.id) || (uid && seenUsers.has(uid))) return false;
+      seenSockets.add(m.socket.id); if (uid) seenUsers.add(uid);
+      return true;
+    });
     if (!matched.length) return;
     const host = matched[0];
     const room = this.createRoom({

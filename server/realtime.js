@@ -289,15 +289,13 @@ function createRealtime({ io, server, db, engine }) {
       const room = engine.rooms.get(rCode);
       if (!room) { socket.emit('error_message', 'كود الغرفة غير موجود!'); return; }
 
-      const existing = room.players.find(p => !p.isBot && p.userId === user.id);
+      const existing = room.players.find(p => p.userId === user.id);
       if (existing) {
-        if (existing.disconnectTimer) { clearTimeout(existing.disconnectTimer); existing.disconnectTimer = null; }
-        existing.id = socket.id;
-        existing.connected = true;
-        if (existing.isHost) room.hostId = socket.id;
+        engine.rebindSeat(room, existing, socket.id);
         socket.currentRoomCode = rCode;
         socket.join(rCode);
         socket.emit('reconnect_success', { code: rCode, name: existing.name });
+        reemitPendingPrompt(socket, room, existing);
         broadcastRoomState(room);
         return;
       }
@@ -332,11 +330,7 @@ function createRealtime({ io, server, db, engine }) {
         ? room.players.find(p => p.userId === user.id)
         : (guestId ? room.players.find(p => p.guestId && p.guestId === String(guestId).slice(0, 64)) : null);
       if (!existing) { socket.emit('reconnect_failed', { reason: 'player_not_found' }); return; }
-      if (existing.disconnectTimer) { clearTimeout(existing.disconnectTimer); existing.disconnectTimer = null; }
-      existing.id = socket.id;
-      existing.connected = true;
-      if (existing.isBot) { existing.isBot = false; existing.name = existing.name.replace(/ \(بوت\)$/, ''); }
-      if (existing.isHost) room.hostId = socket.id;
+      engine.rebindSeat(room, existing, socket.id);
       socket.currentRoomCode = rCode;
       socket.join(rCode);
       socket.emit('reconnect_success', { code: rCode, name: existing.name });
@@ -399,6 +393,7 @@ function createRealtime({ io, server, db, engine }) {
       if (!allowEvent(3)) return;
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'lobby' || room.players[0]?.id !== socket.id) return;
+      if (room.starting) { socket.emit('error_message', 'الجولة بتبدأ دلوقتي، استنى ثانية!'); return; }
       if (room.players.length < room.minPlayers) {
         socket.emit('error_message', 'الحد الأدنى لبدء اللعبة 4 لاعبين! أضف بوتات لإكمال الطاولة.');
         return;
@@ -410,6 +405,7 @@ function createRealtime({ io, server, db, engine }) {
       if (!allowEvent(3)) return;
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'gameover' || room.players[0]?.id !== socket.id) return;
+      if (room.starting) { socket.emit('error_message', 'الريماتش بيبدأ دلوقتي، استنى ثانية!'); return; }
       await engine.startGameInstance(room, { isRematch: true });
     });
 
@@ -419,6 +415,7 @@ function createRealtime({ io, server, db, engine }) {
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'playing') return;
       if (engine.hasPendingPrompt(room)) { socket.emit('error_message', 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!'); return; }
+      if (engine.isTransitionLocked(room)) { socket.emit('error_message', 'استنى لحظة، الدور بيتنقل دلوقتي!'); return; }
       const pIdx = room.players.findIndex(p => p.id === socket.id);
       if (pIdx !== room.currentIdx) return;
       const num = Number(value);
@@ -438,6 +435,7 @@ function createRealtime({ io, server, db, engine }) {
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'playing') return;
       if (engine.hasPendingPrompt(room)) { socket.emit('error_message', 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!'); return; }
+      if (engine.isTransitionLocked(room)) { socket.emit('error_message', 'استنى لحظة، الدور بيتنقل دلوقتي!'); return; }
       const pIdx = room.players.findIndex(p => p.id === socket.id);
       if (pIdx !== room.currentIdx) return;
       const player = room.players[pIdx];
@@ -462,6 +460,7 @@ function createRealtime({ io, server, db, engine }) {
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'playing') return;
       if (engine.hasPendingPrompt(room)) { socket.emit('error_message', 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!'); return; }
+      if (engine.isTransitionLocked(room)) { socket.emit('error_message', 'استنى لحظة، الدور بيتنقل دلوقتي!'); return; }
       const pIdx = room.players.findIndex(p => p.id === socket.id);
       if (pIdx === -1) return;
       const player = room.players[pIdx];
@@ -491,6 +490,7 @@ function createRealtime({ io, server, db, engine }) {
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'playing') return;
       if (engine.hasPendingPrompt(room)) { socket.emit('error_message', 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!'); return; }
+      if (engine.isTransitionLocked(room)) { socket.emit('error_message', 'استنى لحظة، الدور بيتنقل دلوقتي!'); return; }
       const pIdx = room.players.findIndex(p => p.id === socket.id);
       if (pIdx !== room.currentIdx) {
         socket.emit('error_message', 'تفعيل الجوكر متاح في دورك فقط!');
@@ -508,6 +508,7 @@ function createRealtime({ io, server, db, engine }) {
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'playing') return;
       if (engine.hasPendingPrompt(room)) { socket.emit('error_message', 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!'); return; }
+      if (engine.isTransitionLocked(room)) { socket.emit('error_message', 'استنى لحظة، الدور بيتنقل دلوقتي!'); return; }
       const pIdx = room.players.findIndex(p => p.id === socket.id);
       if (pIdx === -1) return;
       const player = room.players[pIdx];
@@ -518,6 +519,7 @@ function createRealtime({ io, server, db, engine }) {
       const removeIds = new Set(matching.slice(0, 4).map(c => c.id));
       player.hand = player.hand.filter(c => !removeIds.has(c.id));
       player.sets.push(val);
+      room.emptyDeckPassCount = 0;
       engine.pushLog(room, `${player.name} نزل لِمّة سرية كاملة!`);
       engine.clearNumberFromBotMemory(room, val);
       emitToRoom(room.code, 'set_completed_anim', { pIdx, pName: player.name, pAvatar: player.avatar, isJoker: false });
