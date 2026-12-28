@@ -60,20 +60,24 @@ export default function GameTable({
     return map;
   }, [me?.hand]);
 
+  const INSTANT_CARDS = ['el3ab_tani', 'mana3a', 'lef_w_erga3', 'od_le7afak'];
   function handleSelectCard(card) {
+    const outOfTurn = catalog.outOfTurnCards.includes(card.type);
     if (selectedCardId === card.id) {
+      // Instant cards need a confirming second tap so a stray touch never plays them.
+      if (INSTANT_CARDS.includes(card.type) && (isMyTurn || outOfTurn)) {
+        socket.emit('play_action_card', { cardId: card.id });
+      }
       setSelectedCardId(null);
       return;
     }
     setSelectedCardId(card.id);
     if (card.type === 'number') return;
-
-    const outOfTurn = catalog.outOfTurnCards.includes(card.type);
     if (!isMyTurn && !outOfTurn) return;
 
-    if (['el3ab_tani', 'mana3a', 'lef_w_erga3', 'od_le7afak'].includes(card.type)) {
-      socket.emit('play_action_card', { cardId: card.id });
-      setSelectedCardId(null);
+    if (INSTANT_CARDS.includes(card.type)) {
+      // First tap only selects + shows the description; second tap plays it.
+      return;
     } else if (['magnatees', 'special', 'joker', 'badl_edain', 'herbaiya'].includes(card.type)) {
       setModalValue(null);
       setModalTarget(null);
@@ -227,13 +231,13 @@ export default function GameTable({
       {/* Table Center: Real Card Back Deck + Last Played Card */}
       <div className="absolute inset-0 flex items-center justify-center gap-5 z-0 pointer-events-none">
         <button
-          disabled={!isMyTurn}
+          disabled={!isMyTurn || myUniqueNumbers.length > 0}
           onClick={() => socket.emit('draw_card')}
           className="pointer-events-auto flex flex-col items-center gap-1 active:scale-95 transition"
         >
           <CardBackPreview skinId={myCardBack} cardBacks={catalog.cardBacks} className="w-16 h-24 shadow-2xl" />
           <span className="text-[10px] font-black bg-black/65 px-2 py-0.5 rounded-full text-amber-200 border border-amber-400/30">
-            {isMyTurn ? 'اسحب من الديك' : 'الديك'}: {roomState.deckCount}
+            {isMyTurn && myUniqueNumbers.length === 0 ? 'اسحب من الديك' : 'الديك'}: {roomState.deckCount}
           </span>
         </button>
 
@@ -271,7 +275,9 @@ export default function GameTable({
           )}
           {isTargetable
             ? 'اضغط على اللاعب المستهدف فوق لتنفيذ الكارت!'
-            : !isMyTurn
+            : ['el3ab_tani', 'mana3a', 'lef_w_erga3', 'od_le7afak'].includes(selectedCard.type) && (isMyTurn || catalog.outOfTurnCards.includes(selectedCard.type))
+              ? 'اضغط على الكارت تاني للتنفيذ، أو اضغط أي كارت تاني للإلغاء'
+              : !isMyTurn
               ? 'استنى دورك (أو استخدم كروت الرد الدفاعي وقت الطلب)'
               : 'اختر خيار الكارت'}
         </div>
@@ -305,7 +311,7 @@ export default function GameTable({
             ))}
           </div>
           <button onClick={() => setShowTray(t => !t)} className="px-2.5 py-1 rounded-xl text-[11px] font-black bg-purple-700/70 border border-purple-300/40 text-white">
-            ملصقات
+            ملصقات وشات
           </button>
         </div>
 
@@ -331,6 +337,18 @@ export default function GameTable({
                   </button>
                 );
               })}
+            </div>
+            <div className="flex gap-1 overflow-x-auto no-scrollbar">
+              {['👍', '👏', '😂', '🔥', '😡', '😭', '😱', '👋', '🤡', '💀'].map(e => (
+                <button
+                  key={e}
+                  onClick={() => { socket.emit('send_reaction', { emoji: e }); setShowTray(false); }}
+                  className="px-2.5 py-1 rounded-xl bg-white/10 text-base whitespace-nowrap shrink-0"
+                  aria-label={`ريأكشن ${e}`}
+                >
+                  {e}
+                </button>
+              ))}
             </div>
             <div className="flex gap-1 overflow-x-auto no-scrollbar">
               {catalog.quickChats.map(c => (
@@ -543,6 +561,9 @@ export default function GameTable({
                 )}
                 {copiedAction && catalog.actionCards[copiedAction] && (
                   <p className="text-[11px] font-bold text-purple-200">{catalog.actionCards[copiedAction].name}: {catalog.actionCards[copiedAction].desc}</p>
+                )}
+                {copiedAction === 'magnatees' && myUniqueNumbers.length === 0 && (
+                  <p className="text-xs font-bold text-amber-200">معندكش أرقام في إيدك تطلبها بالمغناطيس — اختر كارت تاني تقلده.</p>
                 )}
                 {copiedAction === 'magnatees' && (
                   <div className="flex flex-wrap gap-1.5">

@@ -234,7 +234,13 @@ export default function App() {
       setTimeout(() => setAskShowdown(prev => prev === data ? null : prev), 2200);
     });
     socket.on('action_announcement', (data) => { if (data?.title) notify(data.desc ? `${data.title} ${data.desc}` : data.title); if (data?.sound) soundFx.play(data.sound); });
-    socket.on('reaction_received', (data) => { if (data?.emoji) notify(`${data.playerName || ''} ${data.emoji}`); });
+    socket.on('reaction_received', (data) => {
+      if (!data?.emoji) return;
+      if (data.playerId) {
+        setSpeechBubbles(prev => ({ ...prev, [data.playerId]: { text: '', emoji: data.emoji } }));
+        setTimeout(() => setSpeechBubbles(prev => { const n = { ...prev }; delete n[data.playerId]; return n; }), 2600);
+      } else notify(`${data.playerName || ''} ${data.emoji}`);
+    });
     socket.on('set_completed_anim', (data) => { if (data?.pName) notify(`لمّة! ${data.pName} جمع لمّة`); soundFx.play('celebration'); });
     socket.on('liar_decision_prompt', (data) => { setLiarPrompt(data); soundFx.play('impact'); });
     socket.on('hat_enta_counter_prompt', (data) => { setHatEntaPrompt(data); soundFx.play('impact'); });

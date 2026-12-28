@@ -624,7 +624,7 @@ class GameEngine {
         skipped.skipNext = false;
         this.pushLog(room, `${skipped.name} تخطى دوره (مش شايفك)!`);
         this.broadcastActionAnnouncement(room, {
-          cardType: 'msh_shaifak', title: 'تخطي الدور!', actorName: 'مش شايفك',
+          cardType: 'msh_shaifak', title: 'تخطي الدور!', actorName: skipped.name, actorAvatar: skipped.avatar,
           targetName: skipped.name, targetAvatar: skipped.avatar,
           desc: `تم تخطي دور ${skipped.name} بكارت مش شايفك!`, sound: 'impact', duration: 2200
         });
@@ -1349,7 +1349,7 @@ class GameEngine {
         player.immuneTurnsLeft = room.players.length;
         this.broadcastActionAnnouncement(room, {
           cardType: 'mana3a', title: 'مناعة!', actorName: player.name, actorAvatar: player.avatar,
-          desc: `${player.name} محمي لدور كامل (إلا المغناطيس)!`, sound: 'impact', duration: 2200
+          desc: `${player.name} محمي راوند كامل (إلا المغناطيس)!`, sound: 'impact', duration: 2200
         });
         if (pIdx === room.currentIdx) this.startTurnTimer(room);
         this.broadcastRoomState(room);
