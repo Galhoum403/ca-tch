@@ -136,7 +136,14 @@ function createServerApp({ db }) {
       res.json({ success: true, catalog: catalog.getPublicCatalog() });
     }
   });
-  app.get('/api/ice-servers', (req, res) => res.json({ success: true, iceServers: config.ICE_SERVERS, hasTurn: config.HAS_TURN }));
+  // ICE/TURN config requires a logged-in account: TURN credentials (when
+  // configured) must never be served to anonymous callers who could abuse
+  // the relay. Voice chat only happens inside rooms, which already require
+  // an account for online tables. no-store so credentials are not cached.
+  app.get('/api/ice-servers', requireAuth, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, iceServers: config.ICE_SERVERS, hasTurn: config.HAS_TURN });
+  });
 
   // Latest Android APK redirect (prevents stale bundled APKs inside public/)
   app.get(['/catch.apk', '/catch-live.apk'], (req, res) => {

@@ -368,6 +368,15 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     assert.notEqual(upgraded.token, legacyToken);
   });
 
+  it('ice-servers requires auth so TURN credentials are never anonymous', async () => {
+    const anon = await req('/api/ice-servers');
+    assert.equal(anon.status, 401);
+    const reg = await req('/api/register', { method: 'POST', body: { username: 'IceCheck', password: 'password123' } });
+    const authed = await req('/api/ice-servers', { token: reg.data.token });
+    assert.equal(authed.status, 200);
+    assert.ok(Array.isArray(authed.data.iceServers) && authed.data.iceServers.length >= 1);
+  });
+
   it('checks username uniqueness across MORE than 200 users (fixes old slice(0,200) bug)', async () => {
     for (let i = 0; i < 205; i++) {
       db.state.users.push({
