@@ -4,6 +4,7 @@ import CardBackPreview from './CardBackPreview';
 
 export default function CustomTab({ catalog, currentUser, onRequireAuth, onRequestBuy, onEquip, onOpenShopSpecial, onOpenShop }) {
   const [subtab, setSubtab] = useState('avatars');
+  const [confirmLockAvatar, setConfirmLockAvatar] = useState(null);
 
   const ownedAvatars = currentUser?.unlocked_avatars || ['saeedi', 'kid'];
   const ownedFrames = currentUser?.unlocked_frames || ['none'];
@@ -29,7 +30,8 @@ export default function CustomTab({ catalog, currentUser, onRequireAuth, onReque
     if (charLocked) {
       return onOpenShopSpecial();
     }
-    onEquip('avatar', av.id);
+    // First character pick locks it: always confirm before equipping.
+    setConfirmLockAvatar(av);
   }
 
   return (
@@ -61,6 +63,18 @@ export default function CustomTab({ catalog, currentUser, onRequireAuth, onReque
         ))}
       </div>
 
+      {confirmLockAvatar && (
+        <div className="fixed inset-0 z-[580] bg-black/70 flex items-center justify-center p-4">
+          <div className="glass-card border-2 border-amber-400 rounded-3xl p-4 max-w-xs w-full text-center space-y-3">
+            <p className="text-sm font-black text-amber-300">تأكيد قفل الشخصية</p>
+            <p className="text-xs font-bold text-white/85">هتختار «{confirmLockAvatar.name}» كشخصيتك الأساسية وهتتقفل عليها. التبديل بعد كده بيحتاج كارت ريبورن (500 جوهرة). متأكد؟</p>
+            <div className="flex gap-2">
+              <button onClick={() => { const av = confirmLockAvatar; setConfirmLockAvatar(null); onEquip('avatar', av.id); }} className="flex-1 btn-gold py-2 rounded-xl text-xs font-black">أيوه، اقفلها</button>
+              <button onClick={() => setConfirmLockAvatar(null)} className="flex-1 bg-white/15 border border-white/25 py-2 rounded-xl text-xs font-black text-white">إلغاء</button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="flex-1 overflow-y-auto space-y-2.5 min-h-0">
         {subtab === 'avatars' && (
           <div className="space-y-2">

@@ -16,6 +16,7 @@ export default function SettingsModal({
   const [newCodes, setNewCodes] = useState(null);
   const [busy, setBusy] = useState(false);
   const [codesCopied, setCodesCopied] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   if (!isOpen) return null;
 
@@ -169,7 +170,14 @@ export default function SettingsModal({
                 )}
               </div>
 
-              <button onClick={onLogout} className="w-full btn-ruby py-2 rounded-xl text-xs font-black">تسجيل الخروج</button>
+              {confirmLogout ? (
+                <div className="flex gap-2">
+                  <button onClick={() => { setConfirmLogout(false); onLogout(); }} className="flex-1 btn-ruby py-2 rounded-xl text-xs font-black">تأكيد تسجيل الخروج؟</button>
+                  <button onClick={() => setConfirmLogout(false)} className="flex-1 bg-white/15 border border-white/25 py-2 rounded-xl text-xs font-black text-white">إلغاء</button>
+                </div>
+              ) : (
+                <button onClick={() => setConfirmLogout(true)} className="w-full btn-ruby py-2 rounded-xl text-xs font-black">تسجيل الخروج</button>
+              )}
             </div>
           ) : (
             <div className="bg-amber-950/50 border border-amber-400/40 rounded-2xl p-3 space-y-2 text-center">

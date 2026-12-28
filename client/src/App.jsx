@@ -33,6 +33,7 @@ export default function App() {
   const [showRules, setShowRules] = useState(false);
   const [profileTarget, setProfileTarget] = useState(null);
   const [confirmBuy, setConfirmBuy] = useState(null);
+  const [confirmRemoveFriendId, setConfirmRemoveFriendId] = useState(null);
   const [buyBusy, setBuyBusy] = useState(false);
 
   const [showWheel, setShowWheel] = useState(false);
@@ -114,10 +115,15 @@ export default function App() {
         if (alive && meRes.ok && meRes.data.user) {
           setCurrentUser(meRes.data.user);
           setIsGuest(false);
-        } else if (alive) {
+        } else if (alive && meRes.status === 401) {
+          // Only a real 401 invalidates the stored token. A network blip or
+          // a 5xx must never log the player out / wipe their session.
           setToken('');
           setCurrentUser(null);
           setShowAuthModal(true);
+        } else if (alive) {
+          setCurrentUser(null);
+          setAuthNotice('مش قادرين نتحقق من جلستك دلوقتي (مشكلة اتصال) — جلستك محفوظة، حاول تاني بعد شوية.');
         }
       } else if (alive) {
         setShowAuthModal(true);
@@ -478,9 +484,33 @@ export default function App() {
     setVoiceMuted(next);
   }
 
+  // Invite + disconnect banner render on EVERY screen (boot, lobby, table, home).
+  const globalOverlays = (
+    <>
+      {connectionStatus !== 'connected' && (
+        <div className="fixed top-2 inset-x-3 max-w-sm mx-auto z-[570] bg-rose-600 text-white font-black text-[11px] text-center py-2 px-3 rounded-2xl shadow-2xl border border-rose-300">
+          انقطع الاتصال بالسيرفر — جاري إعادة الاتصال تلقائياً...
+        </div>
+      )}
+      {pendingInvite && (
+        <div className="fixed top-12 inset-x-3 max-w-sm mx-auto z-[560] glass-card border-2 border-amber-400 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div className="text-right">
+            <p className="text-xs font-black text-amber-300">دعوة من {pendingInvite.fromName}</p>
+            <p className="text-[10px] text-white/80">طاولة #{pendingInvite.roomCode}</p>
+          </div>
+          <div className="flex gap-1.5">
+            <button onClick={() => { socketRef.current?.emit('join_room', { code: pendingInvite.roomCode }); setPendingInvite(null); }} className="btn-emerald px-3 py-1.5 rounded-xl text-[11px]">دخول</button>
+            <button onClick={() => setPendingInvite(null)} className="bg-white/15 px-2.5 py-1.5 rounded-xl text-[11px]">✕</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
   if (!catalog || !authReady) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-[#f7ebd2] font-cairo gap-4">
+        {globalOverlays}
         <img src="/catch_logo.png" alt="CATCH" className="w-56 object-contain" />
         <p className="text-sm font-black text-[#7a4a12]">{bootError || 'جاري الاتصال بسيرفر كاتش...'}</p>
         {bootError && (
@@ -516,6 +546,7 @@ export default function App() {
           }}
         />
         <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} onEditSelf={() => { socketRef.current?.emit('leave_room'); setActiveTab('custom'); }} />
+        {globalOverlays}
         {toast && <div className="fixed bottom-4 inset-x-4 max-w-sm mx-auto z-[600] bg-amber-400 text-[#1c1002] font-black text-xs text-center py-2.5 px-4 rounded-2xl shadow-2xl">{toast}</div>}
       </>
     );
@@ -552,6 +583,7 @@ export default function App() {
           onNotify={notify}
         />
         <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} />
+        {globalOverlays}
         {toast && <div className="fixed bottom-4 inset-x-4 max-w-sm mx-auto z-[600] bg-amber-400 text-[#1c1002] font-black text-xs text-center py-2.5 px-4 rounded-2xl shadow-2xl">{toast}</div>}
       </>
     );
@@ -798,7 +830,14 @@ export default function App() {
                       </div>
                       </button>
                       <span className="text-[10px] font-bold text-amber-200 whitespace-nowrap">{f.games_won} فوز</span>
-                      <button onClick={async () => { const { data } = await apiFetch('/api/friends/remove', { method: 'POST', body: { friendId: f.id } }); notify(data.success ? `اتشال ${f.username} من أصدقائك` : (data.error || 'تعذر الحذف')); refreshFriends(); }} className="px-2 py-1 rounded-lg text-[10px] font-black bg-rose-600/25 border border-rose-400/40 text-rose-200 whitespace-nowrap">حذف</button>
+                      {confirmRemoveFriendId === f.id ? (
+                        <span className="flex gap-1">
+                          <button onClick={async () => { setConfirmRemoveFriendId(null); const { data } = await apiFetch('/api/friends/remove', { method: 'POST', body: { friendId: f.id } }); notify(data.success ? `اتشال ${f.username} من أصدقائك` : (data.error || 'تعذر الحذف')); refreshFriends(); }} className="px-2 py-1 rounded-lg text-[10px] font-black bg-rose-600 border border-rose-300 text-white whitespace-nowrap">تأكيد الحذف؟</button>
+                          <button onClick={() => setConfirmRemoveFriendId(null)} className="px-2 py-1 rounded-lg text-[10px] font-black bg-white/15 border border-white/25 text-white whitespace-nowrap">إلغاء</button>
+                        </span>
+                      ) : (
+                        <button onClick={() => setConfirmRemoveFriendId(f.id)} className="px-2 py-1 rounded-lg text-[10px] font-black bg-rose-600/25 border border-rose-400/40 text-rose-200 whitespace-nowrap">حذف</button>
+                      )}
                     </div>
                   ))}
                   {!friends.length && !friendRequests.length && <p className="text-xs text-white/60 text-center py-6">لا يوجد أصدقاء بعد</p>}
@@ -978,19 +1017,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Incoming Room Invite */}
-      {pendingInvite && (
-        <div className="fixed top-3 inset-x-3 max-w-sm mx-auto z-[550] glass-card border-2 border-amber-400 rounded-2xl p-3 flex items-center justify-between gap-2">
-          <div className="text-right">
-            <p className="text-xs font-black text-amber-300">دعوة من {pendingInvite.fromName}</p>
-            <p className="text-[10px] text-white/80">طاولة #{pendingInvite.roomCode}</p>
-          </div>
-          <div className="flex gap-1.5">
-            <button onClick={() => { socketRef.current?.emit('join_room', { code: pendingInvite.roomCode }); setPendingInvite(null); }} className="btn-emerald px-3 py-1.5 rounded-xl text-[11px]">دخول</button>
-            <button onClick={() => setPendingInvite(null)} className="bg-white/15 px-2.5 py-1.5 rounded-xl text-[11px]">✕</button>
-          </div>
-        </div>
-      )}
+      {globalOverlays}
 
       {toast && (
         <div className="fixed bottom-16 inset-x-4 max-w-sm mx-auto z-[600] bg-amber-400 text-[#1c1002] font-black text-xs text-center py-2.5 px-4 rounded-2xl shadow-2xl">

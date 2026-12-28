@@ -143,6 +143,9 @@ export default function LobbyScreen({
               </button>
             ))}
           </div>
+          {!roomState.isBotTraining && roomState.players.some(pl => pl.isBot) && (
+            <p className="text-[11px] font-bold text-amber-200 bg-amber-950/60 border border-amber-400/40 rounded-xl p-2 text-center">الطاولة فيها بوتات: مكافآت الجولة هتكون مكافآت تدريب بس.</p>
+          )}
           <button
             disabled={roomState.players.length < roomState.minPlayers}
             onClick={onStart}
