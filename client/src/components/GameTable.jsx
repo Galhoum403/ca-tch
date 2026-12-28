@@ -10,7 +10,7 @@ export default function GameTable({
   speakingPlayers, speechBubbles, activeMeme, askShowdown,
   liarPrompt, setLiarPrompt, hatEntaPrompt, setHatEntaPrompt,
   bosBosaChoose, setBosBosaChoose, peekData, setPeekData,
-  matchRewards, onOpenShopStickers, onNotify, onNotify
+  matchRewards, onOpenShopStickers, onNotify
 }) {
   const [selectedCardId, setSelectedCardId] = useState(null);
   const [handSorted, setHandSorted] = useState(true);
@@ -97,21 +97,6 @@ export default function GameTable({
       setSelectedCardId(null);
     }
   }
-
-  const modalReady = (() => {
-    if (!activeModal) return false;
-    const { type } = activeModal;
-    if (type === 'magnatees' || type === 'joker') return modalValue !== null;
-    if (type === 'special') return modalValue !== null && modalTarget !== null;
-    if (type === 'badl_edain') return modalTarget !== null;
-    if (type === 'herbaiya') {
-      if (!copiedAction) return false;
-      if (['magnatees', 'special'].includes(copiedAction) && modalValue === null) return false;
-      if (['special', 'bos_bosa', 'sayad', 'msh_shaifak', 'kefaya_3leik', 'badl_edain'].includes(copiedAction) && modalTarget === null) return false;
-      return true;
-    }
-    return false;
-  })();
 
   const modalReady = (() => {
     if (!activeModal) return false;
