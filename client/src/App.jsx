@@ -993,29 +993,44 @@ export default function App() {
           <div className="glass-card border-2 border-amber-400 rounded-3xl p-4 w-full max-w-[min(96vw,430px)] text-center space-y-3" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between"><h3 className="text-base font-black text-amber-300">عجلة الحظ اليومية</h3><button onClick={() => setShowWheel(false)} className="px-3 py-1 rounded-xl text-xs font-black bg-rose-600 text-white">إغلاق ✕</button></div>
             <div className="relative w-[min(84vw,350px)] aspect-square mx-auto">
-              <div className="absolute left-1/2 -translate-x-1/2 -top-1.5 z-10 w-0 h-0 border-l-[10px] border-r-[10px] border-t-[16px] border-l-transparent border-r-transparent border-t-amber-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]" />
+              {/* Gold engraved frame with bulbs */}
+              <div className="absolute inset-0 rounded-full pointer-events-none" style={{ background: 'conic-gradient(from 0deg, #b8860b, #ffd700, #8b6508, #ffec8b, #b8860b, #ffd700, #8b6508, #ffec8b, #b8860b)', boxShadow: '0 18px 40px rgba(0,0,0,0.65), inset 0 0 0 3px rgba(120,72,0,0.55), inset 0 0 22px rgba(120,72,0,0.65)' }} />
+              {Array.from({ length: 16 }).map((_, i) => (
+                <span key={i} className="absolute left-1/2 top-1/2 w-2.5 h-2.5 rounded-full pointer-events-none" style={{ background: i % 2 ? '#fff7cc' : '#ffb703', boxShadow: '0 0 8px 2px rgba(255,200,60,0.85)', transform: `translate(-50%,-50%) rotate(${i * 22.5}deg) translateY(calc(min(84vw,350px) * -0.465))` }} />
+              ))}
+              {/* Chameleon tongue pointer */}
+              <svg className="absolute left-1/2 -translate-x-1/2 -top-2 z-20 w-9 h-14 pointer-events-none drop-shadow-[0_3px_3px_rgba(0,0,0,0.7)]" viewBox="0 0 36 56">
+                <path d="M18 0 C15 14 14 26 15 38 L8 52 L16 44 L18 54 L20 44 L28 52 L21 38 C22 26 21 14 18 0 Z" fill="#f472b6" stroke="#be185d" strokeWidth="2" />
+                <ellipse cx="18" cy="6" rx="7" ry="5" fill="#f9a8d4" />
+              </svg>
               <div
                 onPointerDown={onWheelPointerDown}
                 onPointerMove={onWheelPointerMove}
                 onPointerUp={onWheelPointerUp}
                 onPointerCancel={onWheelPointerUp}
-                className={`w-full h-full rounded-full border-4 border-amber-300 shadow-2xl relative touch-none select-none ${wheelDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                className={`absolute inset-[7%] rounded-full shadow-inner touch-none select-none overflow-hidden ${wheelDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
                 style={{
                   transition: wheelDragging ? 'none' : `transform ${wheelSpinMs}ms cubic-bezier(0.05, 0.85, 0.08, 1)`, willChange: 'transform',
                   transform: `rotate(${wheelAngle}deg)`,
-                  background: `conic-gradient(${(catalog.wheelSlices || []).map((sl, i, arr) => `${sl.color} ${i * (360 / arr.length)}deg ${(i + 1) * (360 / arr.length)}deg`).join(',')})`
+                  background: `conic-gradient(${(catalog.wheelSlices || []).map((sl, i, arr) => `${sl.color} ${i * (360 / arr.length)}deg ${(i + 1) * (360 / arr.length)}deg`).join(',')})`,
+                  boxShadow: 'inset 0 0 0 3px rgba(255,215,0,0.75), inset 0 0 34px rgba(0,0,0,0.45)'
                 }}
               >
+                <div className="absolute inset-0 rounded-full pointer-events-none" style={{ background: `repeating-conic-gradient(from 0deg, rgba(255,215,0,0.9) 0deg 1.6deg, transparent 1.6deg ${360 / Math.max((catalog.wheelSlices || []).length, 1)}deg)` }} />
                 {(catalog.wheelSlices || []).map((sl, i, arr) => (
                   <span
                     key={sl.id}
-                    className="absolute left-1/2 top-1/2 text-xs font-black text-white bg-black/45 rounded-full px-2.5 py-1 whitespace-nowrap"
-                    style={{ transform: `translate(-50%,-50%) rotate(${i * (360 / arr.length) + 180 / arr.length}deg) translateY(calc(min(84vw,350px) * -0.39)) rotate(${-(i * (360 / arr.length) + 180 / arr.length)}deg)`, textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}
+                    className="absolute left-1/2 top-1/2 flex flex-col items-center gap-0.5 text-[13px] font-black text-white whitespace-nowrap pointer-events-none"
+                    style={{ transform: `translate(-50%,-50%) rotate(${i * (360 / arr.length) + 180 / arr.length}deg) translateY(calc(min(84vw,350px) * -0.335)) rotate(${-(i * (360 / arr.length) + 180 / arr.length)}deg)`, textShadow: '0 1px 3px rgba(0,0,0,0.95)' }}
                   >
-                    {sl.label}
+                    {sl.type === 'gems' ? <GemIcon size="26px" /> : <CoinIcon size="26px" />}
+                    <span className="bg-black/45 rounded-full px-2 py-0.5">{sl.label}</span>
                   </span>
                 ))}
-                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-[#1a092a] border-2 border-amber-300 flex items-center justify-center text-xs font-black">CATCH</div>
+              </div>
+              {/* Catchaya chameleon face center */}
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 rounded-full pointer-events-none" style={{ boxShadow: '0 6px 18px rgba(0,0,0,0.6), 0 0 0 4px #ffd700, 0 0 0 7px rgba(120,72,0,0.8)' }}>
+                <CoinIcon size="84px" />
               </div>
             </div>
             {!wheelReward && !currentUser?.has_spun_today && <p className="text-[11px] font-bold text-amber-100/70">اسحب العجلة بصباعك وسيبها، أو دوس زر اللف</p>}
