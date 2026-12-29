@@ -55,8 +55,15 @@ export default function App() {
 
   const [toast, setToast] = useState('');
   const toastTimerRef = useRef(null);
-  const [muted, setMuted] = useState(() => {
-    try { return localStorage.getItem(STORAGE_KEYS.MUTED) === '1'; } catch { return false; }
+  const [soundOn, setSoundOn] = useState(() => {
+    try {
+      const v = localStorage.getItem(STORAGE_KEYS.SOUND_ON);
+      if (v !== null) return v === '1';
+      return localStorage.getItem(STORAGE_KEYS.MUTED) !== '1';
+    } catch { return true; }
+  });
+  const [musicOn, setMusicOn] = useState(() => {
+    try { return localStorage.getItem(STORAGE_KEYS.MUSIC_ON) !== '0'; } catch { return true; }
   });
   const [lang, setLang] = useState(() => {
     try { return localStorage.getItem(STORAGE_KEYS.LANG) || 'ar'; } catch { return 'ar'; }
@@ -119,7 +126,8 @@ export default function App() {
     toastTimerRef.current = setTimeout(() => setToast(''), 3800);
   }, []);
 
-  useEffect(() => { soundFx.muted = muted; try { localStorage.setItem(STORAGE_KEYS.MUTED, muted ? '1' : '0'); } catch {} }, [muted]);
+  useEffect(() => { soundFx.muted = !soundOn; try { localStorage.setItem(STORAGE_KEYS.SOUND_ON, soundOn ? '1' : '0'); } catch {} }, [soundOn]);
+  useEffect(() => { soundFx.setMusicOn(musicOn); try { localStorage.setItem(STORAGE_KEYS.MUSIC_ON, musicOn ? '1' : '0'); } catch {} }, [musicOn]);
   useEffect(() => { try { localStorage.setItem(STORAGE_KEYS.LANG, lang); } catch {} }, [lang]);
   useEffect(() => { catalogRef.current = catalog; }, [catalog]);
 
@@ -566,12 +574,32 @@ export default function App() {
           voiceMuted={voiceMuted}
           voiceStatus={voiceStatus}
           onToggleMute={handleToggleMute}
-          onPlayCharEmote={() => socketRef.current?.emit('char_voice_emote')}
+          onOpenSettings={() => setShowSettings(true)}
           friends={friends}
           onInviteFriend={(friendId, friendName) => {
             socketRef.current?.emit('invite_friend_to_room', { friendId, roomCode: roomState.code });
             notify(`اتبعتت دعوة الطاولة لـ ${friendName}`);
           }}
+        />
+        <SettingsModal
+          isOpen={showSettings}
+          onClose={() => setShowSettings(false)}
+          currentUser={currentUser}
+          catalog={catalog}
+          musicOn={musicOn}
+          onToggleMusic={() => setMusicOn(m => !m)}
+          soundOn={soundOn}
+          onToggleSound={() => setSoundOn(v => !v)}
+          lang={lang}
+          onToggleLang={() => setLang(l => l === 'ar' ? 'en' : 'ar')}
+          ping={ping}
+          connectionStatus={connectionStatus}
+          onOpenRules={() => setShowRules(true)}
+          onOpenAuth={() => setShowAuthModal(true)}
+          onOpenShopSpecial={() => setShowSettings(false)}
+          onLogout={handleLogout}
+          onUserUpdated={(u) => setCurrentUser(u)}
+          onNotify={notify}
         />
         <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} isMuted={profileTarget ? isPlayerMuted(profileTarget.name, profileTarget.userId) : false} onToggleMutePlayer={() => toggleMutePlayer(profileTarget)} onReportPlayer={() => socketRef.current?.emit('report_player', { targetPlayerId: profileTarget?.id, reason: 'chat' })} onEditSelf={() => { socketRef.current?.emit('leave_room'); setActiveTab('custom'); }} />
         {globalOverlays}
@@ -598,7 +626,7 @@ export default function App() {
           voiceMuted={voiceMuted}
           voiceStatus={voiceStatus}
           onToggleMute={handleToggleMute}
-          onPlayCharEmote={() => socketRef.current?.emit('char_voice_emote')}
+          onOpenSettings={() => setShowSettings(true)}
           speakingPlayers={speakingPlayers}
           speechBubbles={speechBubbles}
           activeMeme={activeMeme}
@@ -609,6 +637,26 @@ export default function App() {
           peekData={peekData} setPeekData={setPeekData}
           matchRewards={matchRewards}
           onOpenShopStickers={() => { socketRef.current?.emit('leave_room'); setActiveTab('shop'); }}
+          onNotify={notify}
+        />
+        <SettingsModal
+          isOpen={showSettings}
+          onClose={() => setShowSettings(false)}
+          currentUser={currentUser}
+          catalog={catalog}
+          musicOn={musicOn}
+          onToggleMusic={() => setMusicOn(m => !m)}
+          soundOn={soundOn}
+          onToggleSound={() => setSoundOn(v => !v)}
+          lang={lang}
+          onToggleLang={() => setLang(l => l === 'ar' ? 'en' : 'ar')}
+          ping={ping}
+          connectionStatus={connectionStatus}
+          onOpenRules={() => setShowRules(true)}
+          onOpenAuth={() => setShowAuthModal(true)}
+          onOpenShopSpecial={() => setShowSettings(false)}
+          onLogout={handleLogout}
+          onUserUpdated={(u) => setCurrentUser(u)}
           onNotify={notify}
         />
         <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} isMuted={profileTarget ? isPlayerMuted(profileTarget.name, profileTarget.userId) : false} onToggleMutePlayer={() => toggleMutePlayer(profileTarget)} onReportPlayer={() => socketRef.current?.emit('report_player', { targetPlayerId: profileTarget?.id, reason: 'chat' })} />
@@ -940,8 +988,10 @@ export default function App() {
         onClose={() => setShowSettings(false)}
         currentUser={currentUser}
         catalog={catalog}
-        muted={muted}
-        onToggleMute={() => setMuted(m => !m)}
+        musicOn={musicOn}
+        onToggleMusic={() => setMusicOn(m => !m)}
+        soundOn={soundOn}
+        onToggleSound={() => setSoundOn(v => !v)}
         lang={lang}
         onToggleLang={() => setLang(l => l === 'ar' ? 'en' : 'ar')}
         ping={ping}

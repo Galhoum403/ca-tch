@@ -6,6 +6,8 @@ export const STORAGE_KEYS = {
   TOKEN: 'catch_v3_token',
   LANG: 'catch_v3_lang',
   MUTED: 'catch_v3_muted',
+  MUSIC_ON: 'catch_music_on',
+  SOUND_ON: 'catch_sound_on',
   ROOM_CODE: 'catch_v3_room_code',
   GUEST_ID: 'catch_v3_guest_id'
 };

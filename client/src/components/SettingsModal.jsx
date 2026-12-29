@@ -3,7 +3,7 @@ import { apiFetch, formatNumber } from '../lib/config';
 import AvatarWithFrame from './AvatarWithFrame';
 
 export default function SettingsModal({
-  isOpen, onClose, currentUser, catalog, muted, onToggleMute,
+  isOpen, onClose, currentUser, catalog, musicOn, onToggleMusic, soundOn, onToggleSound,
   lang, onToggleLang, ping, connectionStatus, onOpenRules,
   onOpenAuth, onOpenShopSpecial, onLogout, onUserUpdated, onNotify
 }) {
@@ -72,9 +72,15 @@ export default function SettingsModal({
         <div className="flex-1 overflow-y-auto space-y-2.5 pl-0.5">
           {/* Sound & Language & Rules & Update */}
           <div className="flex items-center justify-between bg-black/45 p-2.5 rounded-xl border border-white/10 text-xs font-bold">
-            <span>المؤثرات الصوتية</span>
-            <button onClick={onToggleMute} className={`px-3 py-1 rounded-lg font-black ${muted ? 'bg-rose-700 text-white' : 'btn-emerald'}`}>
-              {muted ? 'مكتوم' : 'شغال'}
+            <span>🎵 الموسيقى</span>
+            <button onClick={onToggleMusic} className={`px-3 py-1 rounded-lg font-black ${musicOn ? 'btn-emerald' : 'bg-rose-700 text-white'}`}>
+              {musicOn ? 'شغالة' : 'مقفولة'}
+            </button>
+          </div>
+          <div className="flex items-center justify-between bg-black/45 p-2.5 rounded-xl border border-white/10 text-xs font-bold">
+            <span>🔊 الصوت والمؤثرات</span>
+            <button onClick={onToggleSound} className={`px-3 py-1 rounded-lg font-black ${soundOn ? 'btn-emerald' : 'bg-rose-700 text-white'}`}>
+              {soundOn ? 'شغال' : 'مقفول'}
             </button>
           </div>
           <div className="flex items-center justify-between bg-black/45 p-2.5 rounded-xl border border-white/10 text-xs font-bold">

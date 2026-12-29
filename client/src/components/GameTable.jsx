@@ -6,7 +6,7 @@ import { formatNumber } from '../lib/config';
 
 export default function GameTable({
   roomState, myId, catalog, currentUser, turnTimer, turnTimerTotal,
-  socket, onLeave, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, voiceStatus, onToggleMute, onPlayCharEmote,
+  socket, onLeave, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, voiceStatus, onToggleMute, onOpenSettings,
   speakingPlayers, speechBubbles, activeMeme, askShowdown,
   liarPrompt, setLiarPrompt, hatEntaPrompt, setHatEntaPrompt,
   bosBosaChoose, setBosBosaChoose, peekData, setPeekData,
@@ -165,7 +165,7 @@ export default function GameTable({
           {isMyTurn ? `دورك • ${turnTimer}ث` : `دور ${roomState.players[roomState.currentIdx]?.name || '...'} • ${turnTimer}ث`}
         </div>
         <div className="flex gap-1.5">
-          <button onClick={onPlayCharEmote} className="px-2 py-1 rounded-xl text-xs font-bold bg-amber-500/25 border border-amber-400/50 text-amber-100" title="صوت شخصيتك">♪ نغمة</button>
+          <button onClick={onOpenSettings} className="px-2 py-1 rounded-xl text-xs font-bold bg-black/55 border border-white/20 text-white" title="الإعدادات">⚙</button>
           {voiceActive && (
             <button onClick={onToggleMute} className={`px-2 py-1 rounded-xl text-xs font-bold border ${voiceMuted ? 'bg-rose-600 text-white border-rose-300' : 'bg-black/55 text-white border-white/20'}`} title={voiceMuted ? 'إلغاء الكتم' : 'كتم'}>
               {voiceMuted ? 'مكتوم 🔇' : 'كتم'}

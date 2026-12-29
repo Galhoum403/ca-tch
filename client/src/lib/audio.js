@@ -2,7 +2,10 @@
 class SoundEngine {
   constructor() {
     this.ctx = null;
-    this.muted = false;
+    this.muted = false; // sound effects
+    this.musicOn = true;
+    this.musicTimer = null;
+    this.musicStep = 0;
   }
 
   _ensureCtx() {
@@ -18,6 +21,37 @@ class SoundEngine {
 
   unlock() {
     this._ensureCtx();
+    if (this.musicOn) this.startMusic();
+  }
+
+  setMusicOn(on) {
+    this.musicOn = Boolean(on);
+    if (this.musicOn) this.startMusic(); else this.stopMusic();
+  }
+
+  startMusic() {
+    if (!this.musicOn || this.musicTimer) return;
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    // Gentle original loop (hijaz-flavoured), low volume under the game.
+    const melody = [392, 415, 494, 587, 494, 415, 392, 330, 392, 415, 494, 659, 587, 494, 415, 392];
+    const tick = () => {
+      if (!this.musicOn) return;
+      const f = melody[this.musicStep % melody.length];
+      this.musicStep += 1;
+      const wasMuted = this.muted;
+      this.muted = false;
+      this.tone(f, { type: 'triangle', dur: 0.42, gain: 0.028 });
+      if (this.musicStep % 4 === 0) this.tone(f / 2, { type: 'sine', dur: 0.8, gain: 0.02 });
+      this.muted = wasMuted;
+    };
+    tick();
+    this.musicTimer = setInterval(tick, 460);
+  }
+
+  stopMusic() {
+    if (this.musicTimer) clearInterval(this.musicTimer);
+    this.musicTimer = null;
   }
 
   tone(freq, { type = 'sine', start = 0, dur = 0.14, gain = 0.12, endFreq = null } = {}) {
