@@ -10,7 +10,7 @@ export default function LobbyScreen({
   const shareUrl = `${window.location.origin}/?room=${roomState.code}`;
 
   const [copied, setCopied] = useState(false);
-  const [shareMsg, setShareMsg] = useState('');
+  const [showShareMenu, setShowShareMenu] = useState(false);
 
   async function handleCopyCode() {
     try {
@@ -27,14 +27,33 @@ export default function LobbyScreen({
     setTimeout(() => setCopied(false), 2000);
   }
 
-  function handleShare() {
-    const text = `تعال العب معايا كاتش أونلاين على طاولة [${roomState.code}]!\n${shareUrl}`;
-    if (navigator.share) {
-      navigator.share({ title: 'CATCH VIP', text, url: shareUrl }).catch(() => {});
-      return;
+  const shareText = `تعال العب معايا كاتش أونلاين على طاولة [${roomState.code}]!`;
+  const shareLinks = [
+    { label: 'واتساب', href: `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${shareUrl}`)}` },
+    { label: 'تيليجرام', href: `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}` },
+    { label: 'فيسبوك', href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}` },
+  ];
+
+  async function handleShare() {
+    // Android WebView (Capacitor) has no navigator.share, so try the native
+    // Share plugin when the installed APK includes it, then Web Share, and
+    // finally show direct app share links. Never silently copy.
+    const nativeShare = window.Capacitor?.Plugins?.Share;
+    if (nativeShare?.share) {
+      try {
+        await nativeShare.share({ title: 'CATCH VIP', text: shareText, url: shareUrl });
+        return;
+      } catch { /* fall through to links */ }
     }
-    setShareMsg('المشاركة مش متاحة على الجهاز ده، استخدم زر نسخ');
-    setTimeout(() => setShareMsg(''), 3000);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'CATCH VIP', text: shareText, url: shareUrl });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    setShowShareMenu(v => !v);
   }
 
   return (
@@ -62,7 +81,15 @@ export default function LobbyScreen({
           <button onClick={handleCopyCode} className="btn-emerald shrink-0 px-3 py-2 rounded-xl text-xs">{copied ? 'اتنسخ ✓' : 'نسخ'}</button>
           <button onClick={handleShare} className="shrink-0 px-3 py-2 rounded-xl text-xs font-black bg-white/10 border border-white/20 text-white">مشاركة</button>
         </div>
-        {shareMsg && <p className="text-[11px] font-bold text-amber-200">{shareMsg}</p>}
+        {showShareMenu && (
+          <div className="grid grid-cols-3 gap-1.5">
+            {shareLinks.map(l => (
+              <a key={l.label} href={l.href} target="_blank" rel="noreferrer" onClick={() => setShowShareMenu(false)} className="py-2 rounded-xl text-xs font-black bg-emerald-500/20 border border-emerald-400/50 text-emerald-200">
+                {l.label}
+              </a>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="glass-card rounded-2xl p-2.5 space-y-1.5">
