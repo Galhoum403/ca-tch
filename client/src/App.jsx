@@ -410,7 +410,7 @@ export default function App() {
 
   async function handleSpinWheel(flick = null) {
     if (!currentUser) return requireAuth('سجّل حساباً مجانياً للف عجلة الحظ!');
-    if (wheelBusy || currentUser.has_spun_today) return;
+    if (wheelBusy || (currentUser.has_spun_today && !(currentUser.extra_wheel_spins > 0))) return;
     setWheelBusy(true);
     setWheelReward(null);
     const { ok, data } = await apiFetch('/api/wheel/spin', { method: 'POST' });
@@ -418,8 +418,9 @@ export default function App() {
     // Server is authoritative: if admin retuned the wheel, show its slices.
     const slices = Array.isArray(data.wheelSlices) && data.wheelSlices.length ? data.wheelSlices : (catalog.wheelSlices || []);
     if (slices !== catalog.wheelSlices) setCatalog(prev => prev ? { ...prev, wheelSlices: slices } : prev);
-    const sliceDeg = 360 / Math.max(slices.length, 1);
-    const targetMod = (360 - (data.sliceIndex * sliceDeg + sliceDeg / 2)) % 360;
+    const artCenters = data.reward?.type === 'gems' ? [0, 72, 144, 216, 288] : [36, 108, 180, 252, 324];
+    const targetCenter = artCenters[Math.abs(data.sliceIndex || 0) % artCenters.length];
+    const targetMod = (360 - targetCenter) % 360;
     const dir = flick && flick.velocity < 0 ? -1 : 1;
     const speed = flick ? Math.min(Math.abs(flick.velocity), 2.5) : 1;
     const turns = flick ? Math.round(3 + speed * 1.6) : 5;
@@ -446,7 +447,7 @@ export default function App() {
   }
 
   function onWheelPointerDown(e) {
-    if (wheelBusy || currentUser?.has_spun_today) return;
+    if (wheelBusy || (currentUser?.has_spun_today && !(currentUser?.extra_wheel_spins > 0))) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     wheelDragRef.current = { last: wheelPointerAngle(e), time: performance.now(), velocity: 0, moved: 0 };
     setWheelDragging(true);
@@ -1010,36 +1011,16 @@ export default function App() {
                 }}
               >
                 <img src={WHEEL_DISC} alt="" draggable={false} className="absolute inset-0 w-full h-full pointer-events-none" />
-                {(catalog.wheelSlices || []).map((sl, i, arr) => (
-                  <span
-                    key={sl.id}
-                    className="absolute left-1/2 top-1/2 z-[5] flex flex-col items-center gap-0.5 font-black text-white whitespace-nowrap pointer-events-none rounded-2xl px-1.5 py-1"
-                    style={{
-                      transform: `translate(-50%,-50%) rotate(${i * (360 / arr.length) + 180 / arr.length}deg) translateY(calc(min(88vw,380px) * -0.295)) rotate(${-(i * (360 / arr.length) + 180 / arr.length)}deg)`,
-                      
-                      textShadow: '0 1px 3px rgba(0,0,0,0.95)'
-                    }}
-                  >
-                    {sl.type === 'gems' ? <GemIcon size="40px" /> : (
-                      <span className="relative block w-[46px] h-[34px]">
-                        <span className="absolute left-0 bottom-0"><CoinIcon size="26px" /></span>
-                        <span className="absolute right-0 bottom-0"><CoinIcon size="26px" /></span>
-                        <span className="absolute left-1/2 -translate-x-1/2 top-0"><CoinIcon size="28px" /></span>
-                      </span>
-                    )}
-                    <span dir="ltr" className="text-[15px] leading-none bg-black/55 rounded-full px-2 py-0.5">{Number(sl.amount).toLocaleString('en-US')}</span>
-                  </span>
-                ))}
               </div>
               {/* Static chameleon medallion from the design */}
               <img src={WHEEL_CENTER_ART} alt="" draggable={false} className="absolute inset-0 w-full h-full z-10 pointer-events-none" />
               {/* Static gold frame, bulbs, ornaments and tongue pointer from the design */}
               <img src={WHEEL_FRAME} alt="" draggable={false} className="absolute inset-0 w-full h-full z-20 pointer-events-none" />
             </div>
-            {!wheelReward && !currentUser?.has_spun_today && <p className="text-[11px] font-bold text-amber-100/70">اسحب العجلة بصباعك وسيبها، أو دوس زر اللف</p>}
+            {!wheelReward && (!currentUser?.has_spun_today || currentUser?.extra_wheel_spins > 0) && <p className="text-[11px] font-bold text-amber-100/70">اسحب العجلة بصباعك وسيبها، أو دوس زر اللف</p>}
             {wheelReward && <p className="text-sm font-black text-emerald-300">ربحت: {wheelReward.label}!</p>}
-            <button disabled={wheelBusy || currentUser?.has_spun_today} onClick={() => handleSpinWheel()} className={`w-full py-2.5 rounded-xl text-xs font-black ${wheelBusy || currentUser?.has_spun_today ? 'bg-white/10 text-white/40' : 'btn-gold'}`}>
-              {currentUser?.has_spun_today ? 'استخدمت لفة اليوم ✓' : wheelBusy ? 'جاري اللف...' : 'لف العجلة الآن!'}
+            <button disabled={wheelBusy || (currentUser?.has_spun_today && !(currentUser?.extra_wheel_spins > 0))} onClick={() => handleSpinWheel()} className={`w-full py-2.5 rounded-xl text-xs font-black ${wheelBusy || (currentUser?.has_spun_today && !(currentUser?.extra_wheel_spins > 0)) ? 'bg-white/10 text-white/40' : 'btn-gold'}`}>
+              {wheelBusy ? 'جاري اللف...' : currentUser?.has_spun_today && currentUser?.extra_wheel_spins > 0 ? `لف تاني! فاضل ${currentUser.extra_wheel_spins} لفات` : currentUser?.has_spun_today ? 'استخدمت لفة اليوم ✓' : 'لف العجلة الآن!'}
             </button>
           </div>
         </div>

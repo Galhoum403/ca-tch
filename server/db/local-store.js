@@ -270,6 +270,8 @@ class LocalStore {
         quest_data: {},
         last_daily_claim: null,
         last_spin_date: null,
+        extra_wheel_spins: catalog.isOwnerUsername(cleanUsername) ? 10 : 0,
+        extra_wheel_spins_granted: catalog.isOwnerUsername(cleanUsername),
         login_streak: 1,
         last_streak_claim_date: null,
         bot_exp_date: null,
@@ -330,6 +332,17 @@ class LocalStore {
           reason: 'owner_level_99_grant'
         });
       }
+      // Owner account: one-time grant of 10 extra wheel spins (flag-guarded,
+      // server-side only; no endpoint can add spins).
+      if (catalog.isOwnerUsername(user.username) && !user.extra_wheel_spins_granted) {
+        user.extra_wheel_spins = (Number(user.extra_wheel_spins) || 0) + 10;
+        user.extra_wheel_spins_granted = true;
+        this._appendLedger({
+          userId: user.id, deltaCoins: 0, deltaGems: 0, deltaExp: 0,
+          coinsAfter: user.coins, gemsAfter: user.gems, expAfter: user.exp || 0,
+          reason: 'owner_extra_wheel_spins_grant'
+        });
+      }
       const token = this._createSession(user.id);
       await this._persistNow(false);
       return { token, user: H.sanitizeUser(user) };
@@ -350,6 +363,16 @@ class LocalStore {
       if (!sess) return null;
       const u = this._findUserById(sess.user_id);
       if (!u || u.is_banned) return null;
+      if (catalog.isOwnerUsername(u.username) && !u.extra_wheel_spins_granted) {
+        u.extra_wheel_spins = (Number(u.extra_wheel_spins) || 0) + 10;
+        u.extra_wheel_spins_granted = true;
+        this._appendLedger({
+          userId: u.id, deltaCoins: 0, deltaGems: 0, deltaExp: 0,
+          coinsAfter: u.coins, gemsAfter: u.gems, expAfter: u.exp || 0,
+          reason: 'owner_extra_wheel_spins_grant'
+        });
+        await this._persistNow(false);
+      }
       return H.sanitizeUser(u);
     });
   }
@@ -685,7 +708,19 @@ class LocalStore {
       const u = this._findUserById(userId);
       if (!u || u.is_banned) throw new Error('الحساب غير موجود');
       const today = catalog.getCairoDateStr();
-      if (u.last_spin_date === today) {
+      // One-time owner grant, applied here too so an already logged-in
+      // owner session receives it without re-login. Flag prevents repeats.
+      if (catalog.isOwnerUsername(u.username) && !u.extra_wheel_spins_granted) {
+        u.extra_wheel_spins = (Number(u.extra_wheel_spins) || 0) + 10;
+        u.extra_wheel_spins_granted = true;
+        this._appendLedger({
+          userId: u.id, deltaCoins: 0, deltaGems: 0, deltaExp: 0,
+          coinsAfter: u.coins, gemsAfter: u.gems, expAfter: u.exp || 0,
+          reason: 'owner_extra_wheel_spins_grant'
+        });
+      }
+      const useExtraSpin = u.last_spin_date === today;
+      if (useExtraSpin && !(Number(u.extra_wheel_spins) > 0)) {
         throw new Error('لقد قمت بلف العجلة اليوم بالفعل! عد غداً.');
       }
       const { sliceIndex, reward, wheelSlices } = H.rollWheelSlice(this.state.settings?.wheelSlices);
@@ -693,10 +728,12 @@ class LocalStore {
       const addGems = reward.type === 'gems' ? reward.amount : 0;
       u.coins += addCoins;
       u.gems += addGems;
-      u.last_spin_date = today;
+      if (useExtraSpin) u.extra_wheel_spins = Math.max(0, (Number(u.extra_wheel_spins) || 0) - 1);
+      else u.last_spin_date = today;
       this._appendLedger({
         userId: u.id, deltaCoins: addCoins, deltaGems: addGems, deltaExp: 0,
-        coinsAfter: u.coins, gemsAfter: u.gems, expAfter: u.exp || 0, reason: 'daily_wheel'
+        coinsAfter: u.coins, gemsAfter: u.gems, expAfter: u.exp || 0,
+        reason: useExtraSpin ? 'extra_wheel' : 'daily_wheel'
       });
       await this._persistNow(false);
       return { sliceIndex, reward, wheelSlices, user: H.sanitizeUser(u) };

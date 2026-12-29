@@ -47,6 +47,8 @@ class PostgresStore {
         quest_data JSONB NOT NULL DEFAULT '{}'::jsonb,
         last_daily_claim TEXT,
         last_spin_date TEXT,
+        extra_wheel_spins INTEGER NOT NULL DEFAULT 0 CHECK (extra_wheel_spins >= 0),
+        extra_wheel_spins_granted BOOLEAN NOT NULL DEFAULT FALSE,
         login_streak INTEGER NOT NULL DEFAULT 1,
         last_streak_claim_date TEXT,
         bot_exp_date TEXT,
@@ -60,6 +62,8 @@ class PostgresStore {
         last_login TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
       ALTER TABLE users ALTER COLUMN gems SET DEFAULT 30;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_wheel_spins INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_wheel_spins_granted BOOLEAN NOT NULL DEFAULT FALSE;
       CREATE TABLE IF NOT EXISTS sessions (
         token TEXT PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -196,9 +200,9 @@ class PostgresStore {
       return await this._withTx(async (client) => {
         const ownerExp = catalog.isOwnerUsername(clean) ? catalog.OWNER_EXP : 0;
         const { rows } = await client.query(
-          `INSERT INTO users (username, username_lower, password_hash, exp, level_rewarded_up_to, unlocked_avatars, recovery_codes_hash)
-           VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb) RETURNING *`,
-          [clean, clean.toLowerCase(), hash, ownerExp, ownerExp ? catalog.OWNER_LEVEL : 1, JSON.stringify(catalog.DEFAULT_UNLOCKED_AVATARS), JSON.stringify(hashes)]
+          `INSERT INTO users (username, username_lower, password_hash, exp, level_rewarded_up_to, unlocked_avatars, recovery_codes_hash, extra_wheel_spins, extra_wheel_spins_granted)
+           VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,$9) RETURNING *`,
+          [clean, clean.toLowerCase(), hash, ownerExp, ownerExp ? catalog.OWNER_LEVEL : 1, JSON.stringify(catalog.DEFAULT_UNLOCKED_AVATARS), JSON.stringify(hashes), ownerExp ? 10 : 0, Boolean(ownerExp)]
         );
         const u = rows[0];
         const token = await this._createSession(client, u.id);
@@ -251,6 +255,21 @@ class PostgresStore {
           current = topped[0];
         }
       }
+      // Owner account: one-time grant of 10 extra wheel spins (flag-guarded).
+      if (catalog.isOwnerUsername(current.username) && !current.extra_wheel_spins_granted) {
+        const { rows: spun } = await client.query(
+          'UPDATE users SET extra_wheel_spins = extra_wheel_spins + 10, extra_wheel_spins_granted = TRUE WHERE id = $1 AND extra_wheel_spins_granted = FALSE RETURNING *',
+          [current.id]
+        );
+        if (spun[0]) {
+          await this._ledger(client, {
+            userId: current.id, deltaCoins: 0, deltaGems: 0, deltaExp: 0,
+            coinsAfter: current.coins, gemsAfter: current.gems, expAfter: current.exp,
+            reason: 'owner_extra_wheel_spins_grant'
+          });
+          current = spun[0];
+        }
+      }
       const token = await this._createSession(client, user.id);
       return { token, user: H.sanitizeUser(current) };
     });
@@ -270,6 +289,13 @@ class PostgresStore {
       await this.pool.query('UPDATE sessions SET token = $1 WHERE token = $2', [hashed, token]).catch(() => {});
     }
     const { _session_stored, ...user } = rows[0];
+    if (catalog.isOwnerUsername(user.username) && !user.extra_wheel_spins_granted) {
+      const { rows: spun } = await this.pool.query(
+        'UPDATE users SET extra_wheel_spins = extra_wheel_spins + 10, extra_wheel_spins_granted = TRUE WHERE id = $1 AND extra_wheel_spins_granted = FALSE RETURNING *',
+        [user.id]
+      );
+      if (spun[0]) return H.sanitizeUser(spun[0]);
+    }
     return H.sanitizeUser(user);
   }
 
@@ -531,18 +557,32 @@ class PostgresStore {
       const u = rows[0];
       if (!u || u.is_banned) throw new Error('الحساب غير موجود');
       const today = catalog.getCairoDateStr();
-      if (u.last_spin_date === today) throw new Error('لقد قمت بلف العجلة اليوم بالفعل! عد غداً.');
+      let extraSpins = Number(u.extra_wheel_spins) || 0;
+      if (catalog.isOwnerUsername(u.username) && !u.extra_wheel_spins_granted) {
+        extraSpins += 10;
+        await client.query('UPDATE users SET extra_wheel_spins = $1, extra_wheel_spins_granted = TRUE WHERE id = $2', [extraSpins, u.id]);
+        await this._ledger(client, {
+          userId: u.id, deltaCoins: 0, deltaGems: 0, deltaExp: 0,
+          coinsAfter: u.coins, gemsAfter: u.gems, expAfter: u.exp,
+          reason: 'owner_extra_wheel_spins_grant'
+        });
+      }
+      const useExtraSpin = u.last_spin_date === today;
+      if (useExtraSpin && extraSpins <= 0) throw new Error('لقد قمت بلف العجلة اليوم بالفعل! عد غداً.');
       const cfg = await client.query("SELECT value FROM settings WHERE key = 'wheel_slices'");
       const { sliceIndex, reward, wheelSlices } = H.rollWheelSlice(cfg.rows[0]?.value);
       const addCoins = reward.type === 'coins' ? reward.amount : 0;
       const addGems = reward.type === 'gems' ? reward.amount : 0;
       const { rows: upd } = await client.query(
-        'UPDATE users SET coins=coins+$1, gems=gems+$2, last_spin_date=$3 WHERE id=$4 RETURNING *',
+        useExtraSpin
+          ? 'UPDATE users SET coins=coins+$1, gems=gems+$2, extra_wheel_spins=GREATEST(extra_wheel_spins-1,0) WHERE id=$4 RETURNING *'
+          : 'UPDATE users SET coins=coins+$1, gems=gems+$2, last_spin_date=$3 WHERE id=$4 RETURNING *',
         [addCoins, addGems, today, u.id]
       );
       await this._ledger(client, {
         userId: u.id, deltaCoins: addCoins, deltaGems: addGems,
-        coinsAfter: upd[0].coins, gemsAfter: upd[0].gems, expAfter: upd[0].exp, reason: 'daily_wheel'
+        coinsAfter: upd[0].coins, gemsAfter: upd[0].gems, expAfter: upd[0].exp,
+        reason: useExtraSpin ? 'extra_wheel' : 'daily_wheel'
       });
       return { sliceIndex, reward, wheelSlices, user: H.sanitizeUser(upd[0]) };
     });

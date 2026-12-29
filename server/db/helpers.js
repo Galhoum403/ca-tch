@@ -169,6 +169,7 @@ function sanitizeUser(user) {
     quests: buildQuestState(user, today),
     last_spin_date: user.last_spin_date || null,
     has_spun_today: user.last_spin_date === today,
+    extra_wheel_spins: Math.max(0, Math.floor(Number(user.extra_wheel_spins) || 0)),
     login_streak: Math.min(7, Math.max(1, Number(user.login_streak) || 1)),
     last_streak_claim_date: user.last_streak_claim_date || null,
     recovery_codes_remaining: recoveryHashes.length,
