@@ -16,7 +16,7 @@ export default function RulesModal({ isOpen, catalog, onClose }) {
             <p>جمّع أكبر عدد من اللّمّات (كل لِمّة = 4 كروت من نفس الرقم من 0 إلى 12). لِمّتا «كا» (11) و«تش» (12) معاً تمنح بونص +1 لِمّة إضافية!</p>
           </div>
           <div className="bg-black/45 p-3 rounded-2xl border border-amber-400/25">
-            <p className="font-black text-amber-300 mb-1">دورك بيتمشي إزاي</p>
+            <p className="font-black text-amber-300 mb-1">دورك بيمشي إزاي</p>
             <p>اطلب رقم معاك من لاعب تختاره: لو معاه هيديهولك وتكمل طلب، ولو مش معاه هيقول CATCH وتسحب كارت ويخلص دورك (إلا لو سحبت نفس الرقم اللي طلبته أو كمّلت لِمّة، ساعتها تكمل). لو معندكش أرقام أصلاً اسحب من الديك. الكروت الفيروزية بتتلعب في دورك بس، والحمرا في أي وقت.</p>
           </div>
           <div className="bg-black/45 p-3 rounded-2xl border border-emerald-400/25">

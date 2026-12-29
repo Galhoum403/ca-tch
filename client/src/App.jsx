@@ -989,18 +989,18 @@ export default function App() {
       {/* Daily Wheel */}
       {showWheel && (
         <div className="fixed inset-0 z-[480] bg-black/85 flex items-center justify-center p-4" onClick={() => setShowWheel(false)}>
-          <div className="glass-card border-2 border-amber-400 rounded-3xl p-5 w-full max-w-xs text-center space-y-3" onClick={e => e.stopPropagation()}>
+          <div className="glass-card border-2 border-amber-400 rounded-3xl p-4 w-full max-w-[min(96vw,430px)] text-center space-y-3" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between"><h3 className="text-base font-black text-amber-300">عجلة الحظ اليومية</h3><button onClick={() => setShowWheel(false)} className="px-3 py-1 rounded-xl text-xs font-black bg-rose-600 text-white">إغلاق ✕</button></div>
-            <div className="relative w-44 h-44 mx-auto">
+            <div className="relative w-[min(84vw,350px)] aspect-square mx-auto">
               <div className="absolute left-1/2 -translate-x-1/2 -top-1.5 z-10 w-0 h-0 border-l-[10px] border-r-[10px] border-t-[16px] border-l-transparent border-r-transparent border-t-amber-300 drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]" />
               <div
                 onPointerDown={onWheelPointerDown}
                 onPointerMove={onWheelPointerMove}
                 onPointerUp={onWheelPointerUp}
                 onPointerCancel={onWheelPointerUp}
-                className={`w-44 h-44 rounded-full border-4 border-amber-300 shadow-2xl relative touch-none select-none ${wheelDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                className={`w-full h-full rounded-full border-4 border-amber-300 shadow-2xl relative touch-none select-none ${wheelDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
                 style={{
-                  transition: wheelDragging ? 'none' : `transform ${wheelSpinMs}ms cubic-bezier(0.12, 0.8, 0.08, 1)`,
+                  transition: wheelDragging ? 'none' : `transform ${wheelSpinMs}ms cubic-bezier(0.05, 0.85, 0.08, 1)`, willChange: 'transform',
                   transform: `rotate(${wheelAngle}deg)`,
                   background: `conic-gradient(${(catalog.wheelSlices || []).map((sl, i, arr) => `${sl.color} ${i * (360 / arr.length)}deg ${(i + 1) * (360 / arr.length)}deg`).join(',')})`
                 }}
@@ -1008,26 +1008,14 @@ export default function App() {
                 {(catalog.wheelSlices || []).map((sl, i, arr) => (
                   <span
                     key={sl.id}
-                    className="absolute left-1/2 top-1/2 text-[10px] font-black text-white bg-black/40 rounded-full px-1.5 py-0.5 whitespace-nowrap"
-                    style={{ transform: `translate(-50%,-50%) rotate(${i * (360 / arr.length) + 180 / arr.length}deg) translateY(-64px) rotate(${-(i * (360 / arr.length) + 180 / arr.length)}deg)`, textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}
+                    className="absolute left-1/2 top-1/2 text-xs font-black text-white bg-black/45 rounded-full px-2.5 py-1 whitespace-nowrap"
+                    style={{ transform: `translate(-50%,-50%) rotate(${i * (360 / arr.length) + 180 / arr.length}deg) translateY(calc(min(84vw,350px) * -0.39)) rotate(${-(i * (360 / arr.length) + 180 / arr.length)}deg)`, textShadow: '0 1px 2px rgba(0,0,0,0.9)' }}
                   >
                     {sl.label}
                   </span>
                 ))}
-                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-[#1a092a] border-2 border-amber-300 flex items-center justify-center text-xs font-black">CATCH</div>
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-[#1a092a] border-2 border-amber-300 flex items-center justify-center text-xs font-black">CATCH</div>
               </div>
-            </div>
-            <div className="bg-black/45 border border-amber-400/30 rounded-2xl p-2 space-y-1 text-right">
-              <p className="text-[11px] font-black text-amber-200 text-center">احتمال كل جائزة بشفافية (المجموع 100%)</p>
-              {(catalog.wheelSlices || []).map(sl => (
-                <div key={sl.id} className="flex items-center justify-between text-[11px] font-bold text-white/90">
-                  <span className="flex items-center gap-1.5">
-                    <span className="inline-block w-2.5 h-2.5 rounded-full border border-white/40" style={{ background: sl.color }} />
-                    {sl.label}
-                  </span>
-                  <span className="font-black text-amber-200">{Number(sl.weight).toLocaleString('en-US', { maximumFractionDigits: 2 })}%</span>
-                </div>
-              ))}
             </div>
             {!wheelReward && !currentUser?.has_spun_today && <p className="text-[11px] font-bold text-amber-100/70">اسحب العجلة بصباعك وسيبها، أو دوس زر اللف</p>}
             {wheelReward && <p className="text-sm font-black text-emerald-300">ربحت: {wheelReward.label}!</p>}
