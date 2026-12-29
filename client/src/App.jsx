@@ -60,6 +60,9 @@ export default function App() {
   const [muted, setMuted] = useState(() => {
     try { return localStorage.getItem(STORAGE_KEYS.MUTED) === '1'; } catch { return false; }
   });
+  const [musicOn, setMusicOn] = useState(() => {
+    try { return localStorage.getItem(STORAGE_KEYS.MUSIC) !== '0'; } catch { return true; }
+  });
   const [lang, setLang] = useState(() => {
     try { return localStorage.getItem(STORAGE_KEYS.LANG) || 'ar'; } catch { return 'ar'; }
   });
@@ -122,6 +125,11 @@ export default function App() {
   }, []);
 
   useEffect(() => { soundFx.muted = muted; try { localStorage.setItem(STORAGE_KEYS.MUTED, muted ? '1' : '0'); } catch {} }, [muted]);
+  useEffect(() => {
+    soundFx.musicOn = musicOn;
+    if (!musicOn) soundFx.stopMusic();
+    try { localStorage.setItem(STORAGE_KEYS.MUSIC, musicOn ? '1' : '0'); } catch {}
+  }, [musicOn]);
   useEffect(() => { try { localStorage.setItem(STORAGE_KEYS.LANG, lang); } catch {} }, [lang]);
   useEffect(() => { catalogRef.current = catalog; }, [catalog]);
 
@@ -514,6 +522,32 @@ export default function App() {
     setVoiceMuted(next);
   }
 
+  const settingsModal = (
+    <>
+    <SettingsModal
+      isOpen={showSettings}
+      onClose={() => setShowSettings(false)}
+      currentUser={currentUser}
+      catalog={catalog}
+      muted={muted}
+      onToggleMute={() => setMuted(m => !m)}
+      musicOn={musicOn}
+      onToggleMusic={() => { const next = !musicOn; setMusicOn(next); soundFx.setMusicOn(next); }}
+      lang={lang}
+      onToggleLang={() => setLang(l => l === 'ar' ? 'en' : 'ar')}
+      ping={ping}
+      connectionStatus={connectionStatus}
+      onOpenRules={() => setShowRules(true)}
+      onOpenAuth={() => setShowAuthModal(true)}
+      onOpenShopSpecial={() => { if (roomState) socketRef.current?.emit('leave_room'); setShopInitialTab('special'); setActiveTab('shop'); }}
+      onLogout={handleLogout}
+      onUserUpdated={(u) => setCurrentUser(u)}
+      onNotify={notify}
+    />
+    <RulesModal isOpen={showRules} catalog={catalog} onClose={() => setShowRules(false)} />
+    </>
+  );
+
   // Invite + disconnect banner render on EVERY screen (boot, lobby, table, home).
   const globalOverlays = (
     <>
@@ -569,7 +603,7 @@ export default function App() {
           voiceMuted={voiceMuted}
           voiceStatus={voiceStatus}
           onToggleMute={handleToggleMute}
-          onPlayCharEmote={() => socketRef.current?.emit('char_voice_emote')}
+          onOpenSettings={() => setShowSettings(true)}
           friends={friends}
           onInviteFriend={(friendId, friendName) => {
             socketRef.current?.emit('invite_friend_to_room', { friendId, roomCode: roomState.code });
@@ -577,6 +611,7 @@ export default function App() {
           }}
         />
         <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} isMuted={profileTarget ? isPlayerMuted(profileTarget.name, profileTarget.userId) : false} onToggleMutePlayer={() => toggleMutePlayer(profileTarget)} onReportPlayer={() => socketRef.current?.emit('report_player', { targetPlayerId: profileTarget?.id, reason: 'chat' })} onEditSelf={() => { socketRef.current?.emit('leave_room'); setActiveTab('custom'); }} />
+        {settingsModal}
         {globalOverlays}
         {toast && <div className="fixed bottom-4 inset-x-4 max-w-sm mx-auto z-[600] bg-amber-400 text-[#1c1002] font-black text-xs text-center py-2.5 px-4 rounded-2xl shadow-2xl">{toast}</div>}
       </>
@@ -601,7 +636,7 @@ export default function App() {
           voiceMuted={voiceMuted}
           voiceStatus={voiceStatus}
           onToggleMute={handleToggleMute}
-          onPlayCharEmote={() => socketRef.current?.emit('char_voice_emote')}
+          onOpenSettings={() => setShowSettings(true)}
           speakingPlayers={speakingPlayers}
           speechBubbles={speechBubbles}
           activeMeme={activeMeme}
@@ -615,6 +650,7 @@ export default function App() {
           onNotify={notify}
         />
         <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} isMuted={profileTarget ? isPlayerMuted(profileTarget.name, profileTarget.userId) : false} onToggleMutePlayer={() => toggleMutePlayer(profileTarget)} onReportPlayer={() => socketRef.current?.emit('report_player', { targetPlayerId: profileTarget?.id, reason: 'chat' })} />
+        {settingsModal}
         {globalOverlays}
         {toast && <div className="fixed bottom-4 inset-x-4 max-w-sm mx-auto z-[600] bg-amber-400 text-[#1c1002] font-black text-xs text-center py-2.5 px-4 rounded-2xl shadow-2xl">{toast}</div>}
       </>
@@ -938,24 +974,7 @@ export default function App() {
         onAuthenticated={handleAuthenticated}
         onGuestPlay={() => { setIsGuest(true); setShowAuthModal(false); notify('دخلت كضيف للتجربة — سجّل حساباً لحفظ تقدمك.'); }}
       />
-      <SettingsModal
-        isOpen={showSettings}
-        onClose={() => setShowSettings(false)}
-        currentUser={currentUser}
-        catalog={catalog}
-        muted={muted}
-        onToggleMute={() => setMuted(m => !m)}
-        lang={lang}
-        onToggleLang={() => setLang(l => l === 'ar' ? 'en' : 'ar')}
-        ping={ping}
-        connectionStatus={connectionStatus}
-        onOpenRules={() => setShowRules(true)}
-        onOpenAuth={() => setShowAuthModal(true)}
-        onOpenShopSpecial={() => { setShopInitialTab('special'); setActiveTab('shop'); }}
-        onLogout={handleLogout}
-        onUserUpdated={(u) => setCurrentUser(u)}
-        onNotify={notify}
-      />
+      {settingsModal}
       <RulesModal isOpen={showRules} catalog={catalog} onClose={() => setShowRules(false)} />
       <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} isMuted={profileTarget ? isPlayerMuted(profileTarget.name, profileTarget.userId) : false} onToggleMutePlayer={() => toggleMutePlayer(profileTarget)} onReportPlayer={() => socketRef.current?.emit('report_player', { targetPlayerId: profileTarget?.id, reason: 'chat' })} onEditSelf={() => setActiveTab('custom')} />
       <ConfirmPurchaseModal item={confirmBuy} gems={currentUser?.gems || 0} loading={buyBusy} onConfirm={handleConfirmPurchase} onCancel={() => setConfirmBuy(null)} />

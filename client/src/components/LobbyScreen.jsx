@@ -3,13 +3,14 @@ import AvatarWithFrame from './AvatarWithFrame';
 
 export default function LobbyScreen({
   roomState, myId, catalog, onLeave, onStart, onAddBot, onRemoveBot,
-  onUpdateSettings, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, voiceStatus, onToggleMute, onPlayCharEmote,
+  onUpdateSettings, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, voiceStatus, onToggleMute, onOpenSettings,
   friends = [], onInviteFriend
 }) {
   const isHost = roomState.players[0]?.id === myId;
   const shareUrl = `${window.location.origin}/?room=${roomState.code}`;
 
   const [copied, setCopied] = useState(false);
+  const [shareMsg, setShareMsg] = useState('');
 
   async function handleCopyCode() {
     try {
@@ -32,36 +33,36 @@ export default function LobbyScreen({
       navigator.share({ title: 'CATCH VIP', text, url: shareUrl }).catch(() => {});
       return;
     }
-    handleCopyCode();
+    setShareMsg('المشاركة مش متاحة على الجهاز ده، استخدم زر نسخ');
+    setTimeout(() => setShareMsg(''), 3000);
   }
 
   return (
     <div className="w-full h-[100dvh] max-w-[480px] mx-auto portrait-game-bg flex flex-col p-3 gap-3 select-none">
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
-        <button onClick={onLeave} className="btn-ruby px-3 py-1.5 rounded-xl text-xs">خروج</button>
-        <span className="text-xs font-black text-amber-300">طاولة #{roomState.code}</span>
-        <div className="flex gap-1.5">
-          <button onClick={onPlayCharEmote} className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500/20 border border-amber-400/40 text-amber-200">نغمة</button>
-          {voiceActive && (
-            <button onClick={onToggleMute} className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border ${voiceMuted ? 'bg-rose-600 border-rose-300 text-white' : 'bg-white/10 border-white/20 text-white'}`}>
-              {voiceMuted ? 'مكتوم 🔇' : 'كتم'}
-            </button>
-          )}
-          <button onClick={onToggleVoice} className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border ${voiceActive ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-white/10 border-white/20 text-white'}`}>
-            {!voiceActive ? 'المايك' : voiceStatus === 'connected' ? '🎙️ مايك متصل' : voiceStatus === 'failed' ? '⚠️ المايك فشل الاتصال' : voiceStatus === 'waiting' ? '🎙️ مايك شغال — مستني لاعبين' : '🎙️ المايك بيتصل…'}
+      <div className="flex items-center gap-1.5 pb-2 border-b border-white/10 min-w-0">
+        <button onClick={onLeave} className="btn-ruby shrink-0 px-2.5 py-1.5 rounded-xl text-[11px]">خروج</button>
+        <span className="flex-1 min-w-0 text-center truncate text-[11px] font-black text-amber-300">طاولة #{roomState.code}</span>
+        {voiceActive && (
+          <button onClick={onToggleMute} className={`shrink-0 px-2 py-1.5 rounded-xl text-[11px] font-bold border ${voiceMuted ? 'bg-rose-600 border-rose-300 text-white' : 'bg-white/10 border-white/20 text-white'}`}>
+            {voiceMuted ? 'مكتوم' : 'كتم'}
           </button>
-        </div>
+        )}
+        <button onClick={onToggleVoice} title={voiceActive ? 'اضغط لقفل المايك' : 'اضغط لتشغيل المايك'} className={`shrink-0 px-2 py-1.5 rounded-xl text-[11px] font-bold border ${voiceActive ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-white/10 border-white/20 text-white'}`}>
+          {!voiceActive ? '🎙️ المايك' : voiceStatus === 'connected' ? '🎙️ متصل' : voiceStatus === 'failed' ? '⚠️ فشل' : voiceStatus === 'waiting' ? '🎙️ شغال' : '🎙️ بيتصل…'}
+        </button>
+        <button onClick={onOpenSettings} title="الإعدادات" aria-label="الإعدادات" className="shrink-0 w-8 h-8 rounded-xl text-sm font-black bg-white/10 border border-white/20 text-white">⚙</button>
       </div>
 
       <div className="glass-card rounded-2xl p-3 text-center space-y-2">
         <p className="text-xs text-amber-100/80 font-bold">كود الدعوة لصحابك</p>
-        <div className="flex items-center justify-center gap-2">
-          <button onClick={handleCopyCode} title="اضغط لنسخ الكود" className="text-3xl font-black tracking-[0.25em] text-amber-300 bg-black/60 px-5 py-1.5 rounded-2xl border border-amber-400/50" dir="ltr">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-stretch gap-1.5 w-full">
+          <button onClick={handleCopyCode} title="اضغط لنسخ الكود" className="min-w-0 truncate text-xl sm:text-2xl font-black tracking-[0.18em] text-amber-300 bg-black/60 px-2 py-2 rounded-2xl border border-amber-400/50" dir="ltr">
             {roomState.code}
           </button>
-          <button onClick={handleCopyCode} className="btn-emerald px-3.5 py-2.5 rounded-xl text-xs">{copied ? 'اتنسخ ✓' : 'نسخ'}</button>
-          <button onClick={handleShare} className="px-3.5 py-2.5 rounded-xl text-xs font-black bg-white/10 border border-white/20 text-white">مشاركة</button>
+          <button onClick={handleCopyCode} className="btn-emerald shrink-0 px-3 py-2 rounded-xl text-xs">{copied ? 'اتنسخ ✓' : 'نسخ'}</button>
+          <button onClick={handleShare} className="shrink-0 px-3 py-2 rounded-xl text-xs font-black bg-white/10 border border-white/20 text-white">مشاركة</button>
         </div>
+        {shareMsg && <p className="text-[11px] font-bold text-amber-200">{shareMsg}</p>}
       </div>
 
       <div className="glass-card rounded-2xl p-2.5 space-y-1.5">
