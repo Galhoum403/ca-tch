@@ -89,12 +89,30 @@
 }
 
 
+/* Safe areas: browsers report env(safe-area-inset-*); the Android app
+   (edge-to-edge WebView) reports 0, so native runs get a fixed fallback
+   that clears the status bar on top and the navigation bar at bottom. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html.native-app {
+  --safe-top: max(env(safe-area-inset-top, 0px), 36px);
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), 52px);
+}
+/* App shell: every screen (lobby, home, table) stays inside the safe area */
+#root > div {
+  box-sizing: border-box;
+  padding-top: calc(var(--safe-top) + 8px) !important;
+  padding-bottom: calc(var(--safe-bottom) + 8px) !important;
+}
+
 /* Modals: never clipped by mobile keyboard / small screens */
 .fixed.inset-0 {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding-top: max(0.75rem, env(safe-area-inset-top));
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  padding-top: calc(var(--safe-top) + 0.75rem);
+  padding-bottom: calc(var(--safe-bottom) + 0.75rem);
 }
 .fixed.inset-0 > div {
   max-height: calc(100dvh - 1.5rem);
@@ -108,8 +126,9 @@
 
 /* --- Table fit: safe areas, touch targets, short/narrow screens --- */
 .table-safe {
-  padding-top: max(0.625rem, env(safe-area-inset-top));
-  padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+  /* shell (#root > div) already applies the safe-area insets */
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
   padding-left: max(0.625rem, env(safe-area-inset-left));
   padding-right: max(0.625rem, env(safe-area-inset-right));
 }
