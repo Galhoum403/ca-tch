@@ -8,7 +8,7 @@ const { createDatabase } = require('../server/db');
 
 describe('Game Engine Correctness & Anti-Exploit Tests', () => {
   it('room codes are 6 unambiguous chars and unique across rooms', () => {
-    const engine = makeTestEngine(null);
+    const { engine } = makeTestEngine(null);
     const codes = new Set();
     for (let i = 0; i < 200; i++) {
       const room = engine.createRoom({ hostSocketId: 'h' + i, guestName: 'P', isBotTraining: true });
