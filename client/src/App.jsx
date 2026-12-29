@@ -14,7 +14,7 @@ import CustomTab from './components/CustomTab';
 import LobbyScreen from './components/LobbyScreen';
 import GameTable from './components/GameTable';
 import { CoinIcon, GemIcon } from './components/CurrencyIcon';
-import { WHEEL_DISC, WHEEL_FRAME, WHEEL_CENTER_ART } from './components/WheelArt';
+import { WHEEL_DISC, WHEEL_FRAME, WHEEL_CENTER_ART, WHEEL_TONGUE } from './components/WheelArt';
 
 export default function App() {
   const [catalog, setCatalog] = useState(null);
@@ -1014,8 +1014,10 @@ export default function App() {
               </div>
               {/* Static chameleon medallion from the design */}
               <img src={WHEEL_CENTER_ART} alt="" draggable={false} className="absolute inset-0 w-full h-full z-10 pointer-events-none" />
-              {/* Static gold frame, bulbs, ornaments and tongue pointer from the design */}
+              {/* Static gold frame, bulbs and ornaments from the design */}
               <img src={WHEEL_FRAME} alt="" draggable={false} className="absolute inset-0 w-full h-full z-20 pointer-events-none" />
+              {/* Fixed tongue pointer: never rotates with the disc */}
+              <img src={WHEEL_TONGUE} alt="" draggable={false} className="absolute inset-0 w-full h-full z-30 pointer-events-none" />
             </div>
             {!wheelReward && (!currentUser?.has_spun_today || currentUser?.extra_wheel_spins > 0) && <p className="text-[11px] font-bold text-amber-100/70">اسحب العجلة بصباعك وسيبها، أو دوس زر اللف</p>}
             {wheelReward && <p className="text-sm font-black text-emerald-300">ربحت: {wheelReward.label}!</p>}
