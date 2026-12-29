@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import AvatarWithFrame from './AvatarWithFrame';
 import CardBackPreview from './CardBackPreview';
 import { formatNumber } from '../lib/config';
+import { GemIcon } from './CurrencyIcon';
 
 const TABS = [
   { id: 'stickers', label: 'الملصقات' },
@@ -39,7 +40,7 @@ export default function ShopTab({ catalog, currentUser, onRequireAuth, onRequest
         <h3 className="text-sm font-black text-amber-300">متجر كاتش الرسمي</h3>
         {currentUser ? (
           <span className="text-[11px] font-black text-cyan-300 bg-black/50 px-2.5 py-0.5 rounded-full border border-cyan-500/30 whitespace-nowrap">
-            {formatNumber(currentUser.gems)} جوهرة
+            {formatNumber(currentUser.gems)} <GemIcon />
           </span>
         ) : (
           <span className="text-[10px] font-bold text-amber-200 bg-amber-500/15 px-2 py-0.5 rounded-full whitespace-nowrap">وضع المعاينة</span>

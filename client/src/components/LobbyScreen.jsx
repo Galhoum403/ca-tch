@@ -3,14 +3,13 @@ import AvatarWithFrame from './AvatarWithFrame';
 
 export default function LobbyScreen({
   roomState, myId, catalog, onLeave, onStart, onAddBot, onRemoveBot,
-  onUpdateSettings, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, voiceStatus, onToggleMute, onOpenSettings,
+  onUpdateSettings, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, voiceStatus, onToggleMute, onPlayCharEmote,
   friends = [], onInviteFriend
 }) {
   const isHost = roomState.players[0]?.id === myId;
   const shareUrl = `${window.location.origin}/?room=${roomState.code}`;
 
   const [copied, setCopied] = useState(false);
-  const [shareNotice, setShareNotice] = useState('');
 
   async function handleCopyCode() {
     try {
@@ -30,12 +29,10 @@ export default function LobbyScreen({
   function handleShare() {
     const text = `تعال العب معايا كاتش أونلاين على طاولة [${roomState.code}]!\n${shareUrl}`;
     if (navigator.share) {
-      navigator.share({ title: 'CATCH VIP', text, url: shareUrl }).catch((err) => {
-        if (err && err.name !== 'AbortError') setShareNotice('المشاركة مش متاحة على الجهاز ده، استخدم زر نسخ وابعت الكود بنفسك.');
-      });
+      navigator.share({ title: 'CATCH VIP', text, url: shareUrl }).catch(() => {});
       return;
     }
-    setShareNotice('المشاركة مش متاحة على الجهاز ده، استخدم زر نسخ وابعت الكود بنفسك.');
+    handleCopyCode();
   }
 
   return (
@@ -44,7 +41,7 @@ export default function LobbyScreen({
         <button onClick={onLeave} className="btn-ruby px-3 py-1.5 rounded-xl text-xs">خروج</button>
         <span className="text-xs font-black text-amber-300">طاولة #{roomState.code}</span>
         <div className="flex gap-1.5">
-          <button onClick={onOpenSettings} className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white/10 border border-white/20 text-white" title="الإعدادات">⚙</button>
+          <button onClick={onPlayCharEmote} className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500/20 border border-amber-400/40 text-amber-200">نغمة</button>
           {voiceActive && (
             <button onClick={onToggleMute} className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border ${voiceMuted ? 'bg-rose-600 border-rose-300 text-white' : 'bg-white/10 border-white/20 text-white'}`}>
               {voiceMuted ? 'مكتوم 🔇' : 'كتم'}
@@ -65,7 +62,6 @@ export default function LobbyScreen({
           <button onClick={handleCopyCode} className="btn-emerald px-3.5 py-2.5 rounded-xl text-xs">{copied ? 'اتنسخ ✓' : 'نسخ'}</button>
           <button onClick={handleShare} className="px-3.5 py-2.5 rounded-xl text-xs font-black bg-white/10 border border-white/20 text-white">مشاركة</button>
         </div>
-        {shareNotice && <p className="text-[11px] font-bold text-rose-300">{shareNotice}</p>}
       </div>
 
       <div className="glass-card rounded-2xl p-2.5 space-y-1.5">
@@ -148,7 +144,7 @@ export default function LobbyScreen({
             ))}
           </div>
           {!roomState.isBotTraining && roomState.players.some(pl => pl.isBot) && (
-            <p className="text-[11px] font-bold text-amber-200 bg-amber-950/60 border border-amber-400/40 rounded-xl p-2 text-center">الطاولة فيها بوتات: الدخول مجاني تماماً ومكافآت الجولة مكافآت تدريب بس — مفيش رسوم ولا جوائز عملات.</p>
+            <p className="text-[11px] font-bold text-amber-200 bg-amber-950/60 border border-amber-400/40 rounded-xl p-2 text-center">الطاولة فيها بوتات: الدخول مجاني تماماً ومكافآت الجولة مكافآت تدريب بس — مفيش رسوم ولا جوائز كاتشايات.</p>
           )}
           <button
             disabled={roomState.players.length < roomState.minPlayers}

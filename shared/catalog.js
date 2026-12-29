@@ -298,9 +298,9 @@ const CONSUMABLES = {
 
 // Real-money packs shown honestly as Coming Soon until Google Play Billing / server receipt validation is integrated
 const STORE_TOPUP_PACKS = [
-  { id: 'coins_sm', title: 'صرة عملات صغيرة', amount: '+2,000 عملة', priceEgp: '49.99 ج.م', comingSoon: true },
-  { id: 'coins_lg', title: 'كيس عملات كبير', amount: '+6,000 عملة', priceEgp: '129.99 ج.م', comingSoon: true },
-  { id: 'coins_xl', title: 'خزانة عملات ملكية', amount: '+15,000 عملة', priceEgp: '299.99 ج.م', comingSoon: true },
+  { id: 'coins_sm', title: 'صرة كاتشايات صغيرة', amount: '+2,000 كاتشاية', priceEgp: '49.99 ج.م', comingSoon: true },
+  { id: 'coins_lg', title: 'كيس كاتشايات كبير', amount: '+6,000 كاتشاية', priceEgp: '129.99 ج.م', comingSoon: true },
+  { id: 'coins_xl', title: 'خزانة كاتشايات ملكية', amount: '+15,000 كاتشاية', priceEgp: '299.99 ج.م', comingSoon: true },
   { id: 'gems_sm', title: 'حفنة جواهر', amount: '+100 جوهرة', priceEgp: '49.99 ج.م', comingSoon: true },
   { id: 'gems_md', title: 'كيس جواهر', amount: '+220 جوهرة', priceEgp: '99.99 ج.م', comingSoon: true },
   { id: 'gems_lg', title: 'صندوق جواهر', amount: '+600 جوهرة', priceEgp: '199.99 ج.م', comingSoon: true },
@@ -322,9 +322,9 @@ const STORE_TOPUP_PACKS = [
 // training rewards only (0 coins/gems), so bot tables are free practice.
 const PRIZE_RAKE_PCT = 10;
 const TABLE_TIERS = [
-  { id: 'casual', name: 'روم البرونز', fee: 50, rakePct: PRIZE_RAKE_PCT, winGems: 1, expWin: EXP_REWARDS.casualWin, expLoss: EXP_REWARDS.casualLoss, desc: 'دخول 50 عملة • الفائز ياخد 90% من مجموع رسوم الطاولة + 1 جوهرة • الخاسر 0 عملة' },
-  { id: 'pro', name: 'روم المحترفين', fee: 500, rakePct: PRIZE_RAKE_PCT, winGems: 2, expWin: EXP_REWARDS.proWin, expLoss: EXP_REWARDS.proLoss, desc: 'دخول 500 عملة • الفائز ياخد 90% من مجموع رسوم الطاولة + 2 جوهرة • الخاسر 0 عملة' },
-  { id: 'legend', name: 'روم VIP', fee: 2500, rakePct: PRIZE_RAKE_PCT, winGems: 10, expWin: EXP_REWARDS.legendWin, expLoss: EXP_REWARDS.legendLoss, desc: 'دخول 2,500 عملة • الفائز ياخد 90% من مجموع رسوم الطاولة + 10 جواهر • الخاسر 0 عملة' }
+  { id: 'casual', name: 'روم البرونز', fee: 50, rakePct: PRIZE_RAKE_PCT, winGems: 1, expWin: EXP_REWARDS.casualWin, expLoss: EXP_REWARDS.casualLoss, desc: 'دخول 50 كاتشاية • الفائز ياخد 90% من مجموع رسوم الطاولة + 1 جوهرة • الخاسر 0 كاتشاية' },
+  { id: 'pro', name: 'روم المحترفين', fee: 500, rakePct: PRIZE_RAKE_PCT, winGems: 2, expWin: EXP_REWARDS.proWin, expLoss: EXP_REWARDS.proLoss, desc: 'دخول 500 كاتشاية • الفائز ياخد 90% من مجموع رسوم الطاولة + 2 جوهرة • الخاسر 0 كاتشاية' },
+  { id: 'legend', name: 'روم VIP', fee: 2500, rakePct: PRIZE_RAKE_PCT, winGems: 10, expWin: EXP_REWARDS.legendWin, expLoss: EXP_REWARDS.legendLoss, desc: 'دخول 2,500 كاتشاية • الفائز ياخد 90% من مجموع رسوم الطاولة + 10 جواهر • الخاسر 0 كاتشاية' }
 ];
 
 function getTierConfig(tierId) {
@@ -347,25 +347,25 @@ const QUESTS = [
 
 // --- LUCKY WHEEL ---
 const WHEEL_SLICES = [
-  { id: 0, label: '100 عملة', type: 'coins', amount: 100, color: '#f59e0b', weight: 25 },
-  { id: 1, label: '300 عملة', type: 'coins', amount: 300, color: '#10b981', weight: 20 },
+  { id: 0, label: '100 كاتشاية', type: 'coins', amount: 100, color: '#f59e0b', weight: 25 },
+  { id: 1, label: '300 كاتشاية', type: 'coins', amount: 300, color: '#10b981', weight: 20 },
   { id: 2, label: '5 جواهر', type: 'gems', amount: 5, color: '#0284c7', weight: 15 },
-  { id: 3, label: '500 عملة', type: 'coins', amount: 500, color: '#8b5cf6', weight: 15 },
+  { id: 3, label: '500 كاتشاية', type: 'coins', amount: 500, color: '#8b5cf6', weight: 15 },
   { id: 4, label: '15 جوهرة', type: 'gems', amount: 15, color: '#ec4899', weight: 10 },
-  { id: 5, label: '1,000 عملة', type: 'coins', amount: 1000, color: '#ea580c', weight: 8 },
-  { id: 6, label: '50 عملة', type: 'coins', amount: 50, color: '#475569', weight: 5 },
-  { id: 7, label: '2,500 عملة', type: 'coins', amount: 2500, color: '#eab308', weight: 2 }
+  { id: 5, label: '1,000 كاتشاية', type: 'coins', amount: 1000, color: '#ea580c', weight: 8 },
+  { id: 6, label: '50 كاتشاية', type: 'coins', amount: 50, color: '#475569', weight: 5 },
+  { id: 7, label: '2,500 كاتشاية', type: 'coins', amount: 2500, color: '#eab308', weight: 2 }
 ];
 
 // --- 7-DAY STREAK ---
 const STREAK_REWARDS = [
-  { day: 1, text: '150 عملة', type: 'coins', amount: 150 },
-  { day: 2, text: '300 عملة', type: 'coins', amount: 300 },
+  { day: 1, text: '150 كاتشاية', type: 'coins', amount: 150 },
+  { day: 2, text: '300 كاتشاية', type: 'coins', amount: 300 },
   { day: 3, text: '5 جواهر', type: 'gems', amount: 5 },
-  { day: 4, text: '750 عملة', type: 'coins', amount: 750 },
-  { day: 5, text: '1,500 عملة', type: 'coins', amount: 1500 },
+  { day: 4, text: '750 كاتشاية', type: 'coins', amount: 750 },
+  { day: 5, text: '1,500 كاتشاية', type: 'coins', amount: 1500 },
   { day: 6, text: '15 جوهرة', type: 'gems', amount: 15 },
-  { day: 7, text: '3,000 عملة + 25 جوهرة', type: 'both', coins: 3000, gems: 25 }
+  { day: 7, text: '3,000 كاتشاية + 25 جوهرة', type: 'both', coins: 3000, gems: 25 }
 ];
 
 // --- ACTION CARDS METADATA (Unified rules) ---

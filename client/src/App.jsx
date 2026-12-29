@@ -13,6 +13,7 @@ import ShopTab from './components/ShopTab';
 import CustomTab from './components/CustomTab';
 import LobbyScreen from './components/LobbyScreen';
 import GameTable from './components/GameTable';
+import { CoinIcon, GemIcon } from './components/CurrencyIcon';
 
 export default function App() {
   const [catalog, setCatalog] = useState(null);
@@ -253,7 +254,7 @@ export default function App() {
     socket.on('matchmaking_error', ({ message }) => { setIsMatchmaking(false); notify(message); });
     socket.on('room_error', ({ message }) => notify(message));
     socket.on('error_message', (msg) => notify(msg));
-    socket.on('table_fee_deducted', ({ fee, tableName }) => notify(`تم خصم ${fee} عملة (${tableName})`));
+    socket.on('table_fee_deducted', ({ fee, tableName }) => notify(`تم خصم ${fee} كاتشاية (${tableName})`));
     socket.on('match_rewards', (data) => { setMatchRewards(data); soundFx.play('celebration'); });
     socket.on('timer_tick', ({ remaining, total }) => { setTurnTimer(remaining); if (total) setTurnTimerTotal(total); });
 
@@ -396,14 +397,14 @@ export default function App() {
     notify('تم تحديث مظهرك وحفظه بحسابك ✓');
   }
 
-  const levelUpText = (rewards) => (rewards || []).map(r => ` 🎉 ليفل ${r.level}: +${r.coins} عملة + ${r.gems} جوهرة`).join('');
+  const levelUpText = (rewards) => (rewards || []).map(r => ` 🎉 ليفل ${r.level}: +${r.coins} كاتشاية + ${r.gems} جوهرة`).join('');
   async function handleClaimQuest(questId) {
     if (!currentUser) return requireAuth('سجّل حساباً مجانياً لاستلام مكافآت المهام!');
     const { ok, data } = await apiFetch('/api/quests/claim', { method: 'POST', body: { questId } });
     if (!ok || !data.success) return notify(data.error || 'تعذر استلام المهمة');
     setCurrentUser(data.user);
     soundFx.play('celebration');
-    notify(`مبروك! +${data.reward.amount} ${data.reward.type === 'gems' ? 'جوهرة' : 'عملة'} +${data.reward.exp} EXP${levelUpText(data.reward.levelUpRewards)}`);
+    notify(`مبروك! +${data.reward.amount} ${data.reward.type === 'gems' ? 'جوهرة' : 'كاتشاية'} +${data.reward.exp} EXP${levelUpText(data.reward.levelUpRewards)}`);
   }
 
   async function handleSpinWheel(flick = null) {
@@ -656,10 +657,10 @@ export default function App() {
 
         <div className="flex items-center gap-1.5 shrink-0">
           <div className="bg-black/55 border border-amber-400/40 rounded-full px-2.5 py-1 text-[11px] font-black text-amber-300 whitespace-nowrap">
-            {formatNumber(currentUser?.coins ?? 0)} ⭐
+            {formatNumber(currentUser?.coins ?? 0)} <CoinIcon />
           </div>
           <div className="bg-black/55 border border-cyan-400/40 rounded-full px-2.5 py-1 text-[11px] font-black text-cyan-300 whitespace-nowrap">
-            {formatNumber(currentUser?.gems ?? 0)} 💎
+            {formatNumber(currentUser?.gems ?? 0)} <GemIcon />
           </div>
           <button onClick={() => setShowSettings(true)} className="w-8 h-8 rounded-full bg-black/55 border border-white/20 text-white text-sm font-black">⚙</button>
         </div>
@@ -692,13 +693,13 @@ export default function App() {
                     className={`py-2 px-1 rounded-2xl text-center border transition ${selectedTier === t.id ? 'bg-amber-400/25 border-amber-300' : 'bg-black/45 border-white/10'}`}
                   >
                     <p className="text-[11px] font-black text-amber-200">{t.name}</p>
-                    <p className="text-[10px] font-bold text-white/80">{t.fee} ⭐</p>
+                    <p className="text-[10px] font-bold text-white/80">{t.fee} <CoinIcon /></p>
                   </button>
                 ))}
               </div>
               <p className="text-[11px] font-bold text-amber-100 bg-black/40 px-3 py-1.5 rounded-xl text-center">{catalog.tableTiers.find(t => t.id === selectedTier)?.desc}</p>
               {currentUser && currentUser.coins < (catalog.tableTiers.find(t => t.id === selectedTier)?.fee || 0) && (
-                <p className="text-[11px] font-black text-rose-300 bg-rose-950/50 border border-rose-400/40 px-3 py-1.5 rounded-xl text-center">عملاتك ({formatNumber(currentUser.coins)}) أقل من دخول الروم ده لو الطاولة كلها بشر — الطاولة اللي فيها بوتات دخولها مجاني، أو لف العجلة والستريك الأول.</p>
+                <p className="text-[11px] font-black text-rose-300 bg-rose-950/50 border border-rose-400/40 px-3 py-1.5 rounded-xl text-center">كاتشاياتك ({formatNumber(currentUser.coins)}) أقل من دخول الروم ده لو الطاولة كلها بشر — الطاولة اللي فيها بوتات دخولها مجاني، أو لف العجلة والستريك الأول.</p>
               )}
               <div className="flex items-center justify-between text-[11px] font-bold bg-black/40 px-3 py-1.5 rounded-xl">
                 <span className="text-white/80">عدد اللاعبين المطلوب:</span>
@@ -780,7 +781,7 @@ export default function App() {
                       q.claimed ? 'bg-white/10 text-white/40' : q.canClaim || !currentUser ? 'btn-emerald' : 'bg-black/50 text-white/50 border border-white/10'
                     }`}
                   >
-                    {q.claimed ? 'تم ✓' : `+${q.rewardAmount} ${q.rewardType === 'gems' ? '💎' : '⭐'}`}
+                    {q.claimed ? 'تم ✓' : <>+{q.rewardAmount} {q.rewardType === 'gems' ? <GemIcon /> : <CoinIcon />}</>}
                   </button>
                 </div>
               ))}
@@ -963,7 +964,7 @@ export default function App() {
           <div className="glass-card border-2 border-purple-400 rounded-3xl p-5 w-full max-w-sm space-y-3 text-right" onClick={e => e.stopPropagation()}>
             <h3 className="text-base font-black text-purple-200">طاولة خاصة مع صحابك</h3>
             <button onClick={() => { setShowPrivateModal(false); socketRef.current?.emit('create_room', { tier: selectedTier, maxPlayers: wantedPlayers }); }} className="w-full btn-gold py-2.5 rounded-xl text-xs font-black">
-              إنشاء طاولة جديدة ({catalog.tableTiers.find(t => t.id === selectedTier)?.fee} ⭐)
+              إنشاء طاولة جديدة ({catalog.tableTiers.find(t => t.id === selectedTier)?.fee} <CoinIcon />)
             </button>
             <div className="flex gap-2">
               <input value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} placeholder="كود الغرفة (مثال ABC234)" maxLength={9} dir="ltr" className="flex-1 rounded-xl bg-black/60 border border-white/20 px-3 py-2 text-center font-mono text-sm text-white" />

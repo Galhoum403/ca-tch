@@ -198,7 +198,7 @@ export default function SettingsModal({
           ) : (
             <div className="bg-amber-950/50 border border-amber-400/40 rounded-2xl p-3 space-y-2 text-center">
               <p className="text-xs font-black text-amber-300">أنت في وضع الضيف (للتجربة فقط)</p>
-              <p className="text-[11px] text-white/80">سجّل حسابك المجاني عشان تحفظ عملاتك وجواهرك وليفلك ومشترياتك.</p>
+              <p className="text-[11px] text-white/80">سجّل حسابك المجاني عشان تحفظ كاتشاياتك وجواهرك وليفلك ومشترياتك.</p>
               <button onClick={() => { onClose(); onOpenAuth(); }} className="w-full btn-gold py-2 rounded-xl text-xs font-black">تسجيل الدخول / حساب جديد</button>
             </div>
           )}

@@ -121,7 +121,7 @@ export default function PlayerProfileModal({ player, currentUser, catalog, onClo
           </p>
           <p className="text-[11px] font-bold text-amber-200">
             {isSelf ? 'كمالياتك' : 'كمالياته'}: +{accessoryBonusPct}% EXP من الجولات
-            {nextLevelReward ? ` • مكافأة ليفل ${nextLevelReward.level}: ${formatNumber(nextLevelReward.coins)} عملة + ${nextLevelReward.gems} جوهرة` : ''}
+            {nextLevelReward ? ` • مكافأة ليفل ${nextLevelReward.level}: ${formatNumber(nextLevelReward.coins)} كاتشاية + ${nextLevelReward.gems} جوهرة` : ''}
           </p>
         </div>
 
@@ -151,7 +151,7 @@ export default function PlayerProfileModal({ player, currentUser, catalog, onClo
         {isSelf ? (
           <div className="grid grid-cols-4 gap-2">
             {[
-              { label: 'العملات', val: formatNumber(currentUser.coins), cls: 'text-amber-300' },
+              { label: 'الكاتشايات', val: formatNumber(currentUser.coins), cls: 'text-amber-300' },
               { label: 'الجواهر', val: formatNumber(currentUser.gems), cls: 'text-cyan-300' },
               { label: 'الانتصارات', val: formatNumber(currentUser.games_won), cls: 'text-emerald-300' },
               { label: 'اللمّات', val: formatNumber(setsCount), cls: 'text-purple-300' }

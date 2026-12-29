@@ -3,6 +3,7 @@ import AvatarWithFrame from './AvatarWithFrame';
 import CardBackPreview from './CardBackPreview';
 import { getCardImage, cardNumberLabel, sortHandCards } from '../lib/cards';
 import { formatNumber } from '../lib/config';
+import { CoinIcon, GemIcon } from './CurrencyIcon';
 
 export default function GameTable({
   roomState, myId, catalog, currentUser, turnTimer, turnTimerTotal,
@@ -690,7 +691,7 @@ export default function GameTable({
             <h2 className="text-xl font-black text-amber-300">انتهت الجولة!</h2>
             <p className="text-sm font-black text-emerald-300">الفائز: {roomState.winner}</p>
             {roomState.prizePoolCoins > 0 && (
-              <p className="text-[11px] font-bold text-amber-200">جائزة الفائز: {formatNumber(roomState.prizePoolCoins)} عملة (90% من رسوم دخول الطاولة {formatNumber(roomState.collectedFees || 0)} عملة)</p>
+              <p className="text-[11px] font-bold text-amber-200">جائزة الفائز: {formatNumber(roomState.prizePoolCoins)} كاتشاية (90% من رسوم دخول الطاولة {formatNumber(roomState.collectedFees || 0)} كاتشاية)</p>
             )}
 
             {matchRewards && (
@@ -698,14 +699,14 @@ export default function GameTable({
                 <p className="text-xs font-black text-amber-200">{matchRewards.isBotTraining ? 'مكافأة التدريب' : 'مكافأة الجولة (محفوظة بحسابك)'}</p>
                 <div className="flex justify-center gap-3 text-xs font-black">
                   <span className="text-emerald-300">+{formatNumber(matchRewards.exp)} EXP</span>
-                  {matchRewards.coins > 0 && <span className="text-amber-300">+{formatNumber(matchRewards.coins)} عملة</span>}
-                  {matchRewards.gems > 0 && <span className="text-cyan-300">+{formatNumber(matchRewards.gems)} جوهرة</span>}
+                  {matchRewards.coins > 0 && <span className="text-amber-300">+{formatNumber(matchRewards.coins)} <CoinIcon /></span>}
+                  {matchRewards.gems > 0 && <span className="text-cyan-300">+{formatNumber(matchRewards.gems)} <GemIcon /></span>}
                 </div>
                 {matchRewards.accessoryBonusExp > 0 && (
                   <p className="text-[11px] font-bold text-emerald-300">منها +{formatNumber(matchRewards.accessoryBonusExp)} EXP مكافأة كماليات (+{matchRewards.accessoryBonusPct}%)</p>
                 )}
                 {(matchRewards.levelUpRewards || []).map(r => (
-                  <p key={r.level} className="text-[11px] font-black text-amber-200">🎉 ليفل {r.level}: +{formatNumber(r.coins)} عملة + {r.gems} جوهرة</p>
+                  <p key={r.level} className="text-[11px] font-black text-amber-200">🎉 ليفل {r.level}: +{formatNumber(r.coins)} كاتشاية + {r.gems} جوهرة</p>
                 ))}
               </div>
             )}
@@ -728,7 +729,7 @@ export default function GameTable({
             <div className="flex gap-2">
               {roomState.players[0]?.id === myId && !confirmRematch && (
                 <button onClick={() => setConfirmRematch(true)} className="flex-1 btn-gold py-2.5 rounded-xl text-xs font-black">
-                  ريماتش جديد{rematchFee > 0 ? ` (${formatNumber(rematchFee)} عملة)` : ' (مجاني)'}
+                  ريماتش جديد{rematchFee > 0 ? ` (${formatNumber(rematchFee)} كاتشاية)` : ' (مجاني)'}
                 </button>
               )}
               <button onClick={onLeave} className="flex-1 bg-white/15 py-2.5 rounded-xl text-xs font-black text-white">الرئيسية</button>
@@ -737,7 +738,7 @@ export default function GameTable({
               <div className="bg-black/50 rounded-2xl p-3 border border-amber-400/40 space-y-2">
                 <p className="text-xs font-black text-amber-200">
                   {rematchFee > 0
-                    ? `الريماتش هيخصم رسم دخول ${formatNumber(rematchFee)} عملة من كل لاعب بشري على الطاولة. متأكد؟`
+                    ? `الريماتش هيخصم رسم دخول ${formatNumber(rematchFee)} كاتشاية من كل لاعب بشري على الطاولة. متأكد؟`
                     : 'الريماتش ده مجاني (طاولة بوتات/تدريب). تبدأ؟'}
                 </p>
                 <div className="flex gap-2">
