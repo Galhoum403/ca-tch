@@ -55,15 +55,8 @@ export default function App() {
 
   const [toast, setToast] = useState('');
   const toastTimerRef = useRef(null);
-  const [soundOn, setSoundOn] = useState(() => {
-    try {
-      const v = localStorage.getItem(STORAGE_KEYS.SOUND_ON);
-      if (v !== null) return v === '1';
-      return localStorage.getItem(STORAGE_KEYS.MUTED) !== '1';
-    } catch { return true; }
-  });
-  const [musicOn, setMusicOn] = useState(() => {
-    try { return localStorage.getItem(STORAGE_KEYS.MUSIC_ON) !== '0'; } catch { return true; }
+  const [muted, setMuted] = useState(() => {
+    try { return localStorage.getItem(STORAGE_KEYS.MUTED) === '1'; } catch { return false; }
   });
   const [lang, setLang] = useState(() => {
     try { return localStorage.getItem(STORAGE_KEYS.LANG) || 'ar'; } catch { return 'ar'; }
@@ -126,8 +119,7 @@ export default function App() {
     toastTimerRef.current = setTimeout(() => setToast(''), 3800);
   }, []);
 
-  useEffect(() => { soundFx.muted = !soundOn; try { localStorage.setItem(STORAGE_KEYS.SOUND_ON, soundOn ? '1' : '0'); } catch {} }, [soundOn]);
-  useEffect(() => { soundFx.setMusicOn(musicOn); try { localStorage.setItem(STORAGE_KEYS.MUSIC_ON, musicOn ? '1' : '0'); } catch {} }, [musicOn]);
+  useEffect(() => { soundFx.muted = muted; try { localStorage.setItem(STORAGE_KEYS.MUTED, muted ? '1' : '0'); } catch {} }, [muted]);
   useEffect(() => { try { localStorage.setItem(STORAGE_KEYS.LANG, lang); } catch {} }, [lang]);
   useEffect(() => { catalogRef.current = catalog; }, [catalog]);
 
@@ -138,8 +130,8 @@ export default function App() {
       try {
         const catRes = await apiFetch('/api/catalog', { token: '' });
         if (alive && catRes.ok && catRes.data.catalog) setCatalog(catRes.data.catalog);
-        else if (alive) setBootError(catRes.data?.error || 'تعذر الاتصال بالسيرفر.');
-      } catch { if (alive) setBootError('تعذر الاتصال بالسيرفر.'); }
+        else if (alive) setBootError(catRes.data?.error || 'تعذر الاتصال، حاول تاني.');
+      } catch { if (alive) setBootError('تعذر الاتصال، حاول تاني.'); }
       const tok = getToken();
       if (tok) {
         const meRes = await apiFetch('/api/me', { token: tok });
@@ -376,7 +368,7 @@ export default function App() {
   }
 
   function requireAuth(msg) {
-    setAuthNotice(msg || 'سجّل حساباً مجانياً لحفظ رصيدك وتقدمك على السيرفر!');
+    setAuthNotice(msg || 'سجّل حساباً مجانياً عشان تحفظ رصيدك وتقدمك!');
     setShowAuthModal(true);
   }
 
@@ -524,7 +516,7 @@ export default function App() {
     <>
       {connectionStatus !== 'connected' && (
         <div className="fixed top-2 inset-x-3 max-w-sm mx-auto z-[570] bg-rose-600 text-white font-black text-[11px] text-center py-2 px-3 rounded-2xl shadow-2xl border border-rose-300">
-          انقطع الاتصال بالسيرفر — جاري إعادة الاتصال تلقائياً...
+          انقطع الاتصال — جاري إعادة الاتصال...
         </div>
       )}
       {pendingInvite && (
@@ -547,7 +539,7 @@ export default function App() {
       <div className="h-screen w-full flex flex-col items-center justify-center bg-[#f7ebd2] font-cairo gap-4">
         {globalOverlays}
         <img src="/catch_logo.png" alt="CATCH" className="w-56 object-contain" />
-        <p className="text-sm font-black text-[#7a4a12]">{bootError || 'جاري الاتصال بسيرفر كاتش...'}</p>
+        <p className="text-sm font-black text-[#7a4a12]">{bootError || 'جاري تحميل كاتش...'}</p>
         {bootError && (
           <button onClick={() => window.location.reload()} className="btn-gold px-5 py-2.5 rounded-xl text-sm font-black">حاول تاني</button>
         )}
@@ -574,32 +566,12 @@ export default function App() {
           voiceMuted={voiceMuted}
           voiceStatus={voiceStatus}
           onToggleMute={handleToggleMute}
-          onOpenSettings={() => setShowSettings(true)}
+          onPlayCharEmote={() => socketRef.current?.emit('char_voice_emote')}
           friends={friends}
           onInviteFriend={(friendId, friendName) => {
             socketRef.current?.emit('invite_friend_to_room', { friendId, roomCode: roomState.code });
             notify(`اتبعتت دعوة الطاولة لـ ${friendName}`);
           }}
-        />
-        <SettingsModal
-          isOpen={showSettings}
-          onClose={() => setShowSettings(false)}
-          currentUser={currentUser}
-          catalog={catalog}
-          musicOn={musicOn}
-          onToggleMusic={() => setMusicOn(m => !m)}
-          soundOn={soundOn}
-          onToggleSound={() => setSoundOn(v => !v)}
-          lang={lang}
-          onToggleLang={() => setLang(l => l === 'ar' ? 'en' : 'ar')}
-          ping={ping}
-          connectionStatus={connectionStatus}
-          onOpenRules={() => setShowRules(true)}
-          onOpenAuth={() => setShowAuthModal(true)}
-          onOpenShopSpecial={() => setShowSettings(false)}
-          onLogout={handleLogout}
-          onUserUpdated={(u) => setCurrentUser(u)}
-          onNotify={notify}
         />
         <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} isMuted={profileTarget ? isPlayerMuted(profileTarget.name, profileTarget.userId) : false} onToggleMutePlayer={() => toggleMutePlayer(profileTarget)} onReportPlayer={() => socketRef.current?.emit('report_player', { targetPlayerId: profileTarget?.id, reason: 'chat' })} onEditSelf={() => { socketRef.current?.emit('leave_room'); setActiveTab('custom'); }} />
         {globalOverlays}
@@ -626,7 +598,7 @@ export default function App() {
           voiceMuted={voiceMuted}
           voiceStatus={voiceStatus}
           onToggleMute={handleToggleMute}
-          onOpenSettings={() => setShowSettings(true)}
+          onPlayCharEmote={() => socketRef.current?.emit('char_voice_emote')}
           speakingPlayers={speakingPlayers}
           speechBubbles={speechBubbles}
           activeMeme={activeMeme}
@@ -637,26 +609,6 @@ export default function App() {
           peekData={peekData} setPeekData={setPeekData}
           matchRewards={matchRewards}
           onOpenShopStickers={() => { socketRef.current?.emit('leave_room'); setActiveTab('shop'); }}
-          onNotify={notify}
-        />
-        <SettingsModal
-          isOpen={showSettings}
-          onClose={() => setShowSettings(false)}
-          currentUser={currentUser}
-          catalog={catalog}
-          musicOn={musicOn}
-          onToggleMusic={() => setMusicOn(m => !m)}
-          soundOn={soundOn}
-          onToggleSound={() => setSoundOn(v => !v)}
-          lang={lang}
-          onToggleLang={() => setLang(l => l === 'ar' ? 'en' : 'ar')}
-          ping={ping}
-          connectionStatus={connectionStatus}
-          onOpenRules={() => setShowRules(true)}
-          onOpenAuth={() => setShowAuthModal(true)}
-          onOpenShopSpecial={() => setShowSettings(false)}
-          onLogout={handleLogout}
-          onUserUpdated={(u) => setCurrentUser(u)}
           onNotify={notify}
         />
         <PlayerProfileModal player={profileTarget} currentUser={currentUser} catalog={catalog} onClose={() => setProfileTarget(null)} isMuted={profileTarget ? isPlayerMuted(profileTarget.name, profileTarget.userId) : false} onToggleMutePlayer={() => toggleMutePlayer(profileTarget)} onReportPlayer={() => socketRef.current?.emit('report_player', { targetPlayerId: profileTarget?.id, reason: 'chat' })} />
@@ -807,7 +759,7 @@ export default function App() {
             {/* Daily Quests (Server-tracked!) */}
             <div className="glass-card rounded-3xl p-3 space-y-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-black text-amber-300">المهام اليومية (محفوظة على السيرفر)</h3>
+                <h3 className="text-xs font-black text-amber-300">المهام اليومية</h3>
                 {!currentUser && <span className="text-[10px] font-bold text-amber-200">سجّل للاستلام</span>}
               </div>
               {(currentUser?.quests || catalog.quests.map(q => ({ ...q, progress: 0, claimed: false, canClaim: false }))).map(q => (
@@ -988,10 +940,8 @@ export default function App() {
         onClose={() => setShowSettings(false)}
         currentUser={currentUser}
         catalog={catalog}
-        musicOn={musicOn}
-        onToggleMusic={() => setMusicOn(m => !m)}
-        soundOn={soundOn}
-        onToggleSound={() => setSoundOn(v => !v)}
+        muted={muted}
+        onToggleMute={() => setMuted(m => !m)}
         lang={lang}
         onToggleLang={() => setLang(l => l === 'ar' ? 'en' : 'ar')}
         ping={ping}

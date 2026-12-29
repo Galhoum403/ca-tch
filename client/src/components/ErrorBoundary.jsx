@@ -22,7 +22,7 @@ export default class ErrorBoundary extends React.Component {
             <h2 className="text-lg font-black text-rose-300">حصل خطأ في العرض</h2>
             <p className="text-xs text-white/80 break-words">{this.state.message}</p>
             <p className="text-[11px] text-emerald-300 font-bold">
-              حسابك ورصيدك محفوظان بأمان على السيرفر — لن يتم مسح أي بيانات.
+              حسابك ورصيدك محفوظين — مش هيتمسح أي بيانات.
             </p>
             <button
               onClick={() => window.location.reload()}

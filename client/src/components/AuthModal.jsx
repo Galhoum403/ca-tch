@@ -52,7 +52,7 @@ export default function AuthModal({ isOpen, onClose, onAuthenticated, onGuestPla
         onAuthenticated(data);
       }
     } catch {
-      setError('تعذر الاتصال بالسيرفر، تأكد من الإنترنت.');
+      setError('تعذر الاتصال، تأكد من الإنترنت.');
     } finally {
       setLoading(false);
     }

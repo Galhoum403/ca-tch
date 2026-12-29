@@ -29,10 +29,6 @@ export default function RulesModal({ isOpen, catalog, onClose }) {
               ))}
             </ul>
           </div>
-          <div className="bg-black/45 p-3 rounded-2xl border border-cyan-400/25">
-            <p className="font-black text-cyan-300 mb-1">الأمان والعدالة</p>
-            <p>كل الكروت والخلط والحسابات والجوائز والـ EXP والمشتريات تُحسب وتُحفظ على السيرفر فقط. لا يمكن تعديل الرصيد أو الفوز أو الليفل من المتصفح.</p>
-          </div>
         </div>
 
         <button onClick={onClose} className="w-full btn-gold py-2.5 rounded-xl text-xs font-black">فهمت</button>

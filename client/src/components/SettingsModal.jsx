@@ -3,7 +3,7 @@ import { apiFetch, formatNumber } from '../lib/config';
 import AvatarWithFrame from './AvatarWithFrame';
 
 export default function SettingsModal({
-  isOpen, onClose, currentUser, catalog, musicOn, onToggleMusic, soundOn, onToggleSound,
+  isOpen, onClose, currentUser, catalog, muted, onToggleMute,
   lang, onToggleLang, ping, connectionStatus, onOpenRules,
   onOpenAuth, onOpenShopSpecial, onLogout, onUserUpdated, onNotify
 }) {
@@ -72,19 +72,13 @@ export default function SettingsModal({
         <div className="flex-1 overflow-y-auto space-y-2.5 pl-0.5">
           {/* Sound & Language & Rules & Update */}
           <div className="flex items-center justify-between bg-black/45 p-2.5 rounded-xl border border-white/10 text-xs font-bold">
-            <span>🎵 الموسيقى</span>
-            <button onClick={onToggleMusic} className={`px-3 py-1 rounded-lg font-black ${musicOn ? 'btn-emerald' : 'bg-rose-700 text-white'}`}>
-              {musicOn ? 'شغالة' : 'مقفولة'}
+            <span>المؤثرات الصوتية</span>
+            <button onClick={onToggleMute} className={`px-3 py-1 rounded-lg font-black ${muted ? 'bg-rose-700 text-white' : 'btn-emerald'}`}>
+              {muted ? 'مكتوم' : 'شغال'}
             </button>
           </div>
           <div className="flex items-center justify-between bg-black/45 p-2.5 rounded-xl border border-white/10 text-xs font-bold">
-            <span>🔊 الصوت والمؤثرات</span>
-            <button onClick={onToggleSound} className={`px-3 py-1 rounded-lg font-black ${soundOn ? 'btn-emerald' : 'bg-rose-700 text-white'}`}>
-              {soundOn ? 'شغال' : 'مقفول'}
-            </button>
-          </div>
-          <div className="flex items-center justify-between bg-black/45 p-2.5 rounded-xl border border-white/10 text-xs font-bold">
-            <span>الاتصال بالسيرفر</span>
+            <span>حالة الاتصال</span>
             <span className={`font-mono ${connectionStatus === 'connected' ? 'text-emerald-300' : 'text-amber-300'}`}>
               {connectionStatus === 'connected' ? `متصل • ${ping ?? '--'}ms` : 'جاري الاتصال...'}
             </span>
@@ -125,7 +119,7 @@ export default function SettingsModal({
               {/* Server-backed Rename */}
               <div className="bg-black/40 p-2.5 rounded-xl border border-white/10 space-y-1.5">
                 <div className="flex justify-between text-[11px] font-black">
-                  <span className="text-cyan-300">تغيير الاسم (على السيرفر)</span>
+                  <span className="text-cyan-300">تغيير الاسم</span>
                   <span className="text-white/80">تملك: {currentUser.name_change_cards || 0} كارت</span>
                 </div>
                 {(currentUser.name_change_cards || 0) > 0 ? (
@@ -204,7 +198,7 @@ export default function SettingsModal({
           ) : (
             <div className="bg-amber-950/50 border border-amber-400/40 rounded-2xl p-3 space-y-2 text-center">
               <p className="text-xs font-black text-amber-300">أنت في وضع الضيف (للتجربة فقط)</p>
-              <p className="text-[11px] text-white/80">سجّل حسابك المجاني لحفظ عملاتك وجواهرك وليفلك ومشترياتك على السيرفر للأبد.</p>
+              <p className="text-[11px] text-white/80">سجّل حسابك المجاني عشان تحفظ عملاتك وجواهرك وليفلك ومشترياتك.</p>
               <button onClick={() => { onClose(); onOpenAuth(); }} className="w-full btn-gold py-2 rounded-xl text-xs font-black">تسجيل الدخول / حساب جديد</button>
             </div>
           )}

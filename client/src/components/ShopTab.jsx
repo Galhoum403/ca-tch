@@ -187,7 +187,7 @@ export default function ShopTab({ catalog, currentUser, onRequireAuth, onRequest
                   type: 'name_change_card',
                   itemId: 'name_change_card',
                   title: catalog.consumables.name_change_card.name,
-                  desc: 'يضاف رصيد +1 كارت لحسابك وتستخدمه من الإعدادات لتغيير اسمك نهائياً على السيرفر.',
+                  desc: 'يضاف رصيد +1 كارت لحسابك وتستخدمه من الإعدادات لتغيير اسمك.',
                   cost: catalog.consumables.name_change_card.cost
                 })}
                 className="btn-blue w-full py-2 rounded-xl text-xs font-black"
@@ -236,7 +236,7 @@ export default function ShopTab({ catalog, currentUser, onRequireAuth, onRequest
             <div className="bg-amber-500/15 border border-amber-400/40 rounded-2xl p-3 text-center">
               <p className="text-xs font-black text-amber-300">الشحن الحقيقي قريباً عبر Google Play</p>
               <p className="text-[11px] text-amber-100/80 mt-0.5">
-                لن يتم تفعيل أي شراء بالمال الحقيقي إلا بعد ربط التحقق الرسمي من إيصالات Google Play على السيرفر.
+                الشراء بالمال الحقيقي لسه مش متاح دلوقتي.
               </p>
             </div>
             {catalog.topupPacks.map(p => (

@@ -6,8 +6,6 @@ export const STORAGE_KEYS = {
   TOKEN: 'catch_v3_token',
   LANG: 'catch_v3_lang',
   MUTED: 'catch_v3_muted',
-  MUSIC_ON: 'catch_music_on',
-  SOUND_ON: 'catch_sound_on',
   ROOM_CODE: 'catch_v3_room_code',
   GUEST_ID: 'catch_v3_guest_id'
 };
@@ -66,11 +64,11 @@ export async function apiFetch(path, { method = 'GET', body, token } = {}) {
       ...(body !== undefined ? { body: JSON.stringify(body) } : {})
     });
   } catch {
-    return { ok: false, status: 0, data: { success: false, error: 'مفيش اتصال بالسيرفر، اتأكد من النت وحاول تاني.' } };
+    return { ok: false, status: 0, data: { success: false, error: 'مفيش اتصال، اتأكد من النت وحاول تاني.' } };
   }
   let data = {};
   try { data = await res.json(); } catch {}
-  if (!res.ok && !data.error) data = { ...data, error: 'حصلت مشكلة في السيرفر، حاول تاني.' };
+  if (!res.ok && !data.error) data = { ...data, error: 'حصلت مشكلة، حاول تاني.' };
   return { ok: res.ok, status: res.status, data };
 }
 

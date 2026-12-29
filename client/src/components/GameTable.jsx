@@ -6,7 +6,7 @@ import { formatNumber } from '../lib/config';
 
 export default function GameTable({
   roomState, myId, catalog, currentUser, turnTimer, turnTimerTotal,
-  socket, onLeave, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, voiceStatus, onToggleMute, onOpenSettings,
+  socket, onLeave, onPlayerClick, onToggleVoice, voiceActive, voiceMuted, voiceStatus, onToggleMute, onPlayCharEmote,
   speakingPlayers, speechBubbles, activeMeme, askShowdown,
   liarPrompt, setLiarPrompt, hatEntaPrompt, setHatEntaPrompt,
   bosBosaChoose, setBosBosaChoose, peekData, setPeekData,
@@ -165,7 +165,7 @@ export default function GameTable({
           {isMyTurn ? `دورك • ${turnTimer}ث` : `دور ${roomState.players[roomState.currentIdx]?.name || '...'} • ${turnTimer}ث`}
         </div>
         <div className="flex gap-1.5">
-          <button onClick={onOpenSettings} className="px-2 py-1 rounded-xl text-xs font-bold bg-black/55 border border-white/20 text-white" title="الإعدادات">⚙</button>
+          <button onClick={onPlayCharEmote} className="px-2 py-1 rounded-xl text-xs font-bold bg-amber-500/25 border border-amber-400/50 text-amber-100" title="صوت شخصيتك">♪ نغمة</button>
           {voiceActive && (
             <button onClick={onToggleMute} className={`px-2 py-1 rounded-xl text-xs font-bold border ${voiceMuted ? 'bg-rose-600 text-white border-rose-300' : 'bg-black/55 text-white border-white/20'}`} title={voiceMuted ? 'إلغاء الكتم' : 'كتم'}>
               {voiceMuted ? 'مكتوم 🔇' : 'كتم'}
@@ -435,7 +435,7 @@ export default function GameTable({
         <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
           <div className="glass-card border-2 border-cyan-400 rounded-3xl p-5 w-full max-w-sm text-center space-y-3">
             <h3 className="text-base font-black text-cyan-300">اختر كارتاً محدداً من يد {bosBosaChoose.targetName}</h3>
-            <p className="text-xs text-white/80">السيرفر سيكشف لك الكارت الفعلي في الموقع الذي تختاره!</p>
+            <p className="text-xs text-white/80">هيظهرلك الكارت اللي في المكان اللي تختاره!</p>
             <div className="flex flex-wrap justify-center gap-2 py-2">
               {Array.from({ length: bosBosaChoose.handCount || 1 }).map((_, idx) => (
                 <button
