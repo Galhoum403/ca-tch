@@ -10,7 +10,6 @@ export default function LobbyScreen({
   const shareUrl = `${window.location.origin}/join/${roomState.code}`;
 
   const [copied, setCopied] = useState(false);
-  const [showShareMenu, setShowShareMenu] = useState(false);
 
   async function handleCopyCode() {
     try {
@@ -28,29 +27,18 @@ export default function LobbyScreen({
   }
 
   const shareText = `تعال العب معايا كاتش أونلاين على طاولة [${roomState.code}]!`;
-  const isAndroid = /Android/i.test(navigator.userAgent || '');
-  // Android ACTION_SEND chooser: lists every app that can share text,
-  // including WhatsApp AND WhatsApp Business side by side, instead of
-  // wa.me which silently opens whichever WhatsApp is the phone default.
-  const androidChooserHref = `intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.SUBJECT=${encodeURIComponent('CATCH VIP')};S.android.intent.extra.TEXT=${encodeURIComponent(`${shareText}\n${shareUrl}`)};end`;
-  const shareLinks = [
-    isAndroid
-      ? { label: 'كل التطبيقات', href: androidChooserHref }
-      : { label: 'واتساب', href: `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${shareUrl}`)}` },
-    { label: 'تيليجرام', href: `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}` },
-    { label: 'فيسبوك', href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}` },
-  ];
 
+  // One button, one action: open the phone's own share sheet directly.
+  // Native Share plugin inside the app, Web Share in a browser, and the
+  // Android ACTION_SEND chooser as the last resort. No in-page menu,
+  // no per-app buttons, never copies.
   async function handleShare() {
-    // Android WebView (Capacitor) has no navigator.share, so try the native
-    // Share plugin when the installed APK includes it, then Web Share, and
-    // finally show direct app share links. Never silently copy.
     const nativeShare = window.Capacitor?.Plugins?.Share;
     if (nativeShare?.share) {
       try {
         await nativeShare.share({ title: 'CATCH VIP', text: shareText, url: shareUrl });
         return;
-      } catch { /* fall through to links */ }
+      } catch { /* fall through */ }
     }
     if (navigator.share) {
       try {
@@ -60,14 +48,14 @@ export default function LobbyScreen({
         if (err?.name === 'AbortError') return;
       }
     }
-    // Inside the Android app (WebView, no navigator.share): open the system
-    // app chooser directly so the player picks WhatsApp, WhatsApp Business,
-    // Telegram, etc. themselves. The in-page menu stays as a fallback.
-    if (isAndroid && window.Capacitor) {
-      window.location.href = androidChooserHref;
-      return;
+    if (/Android/i.test(navigator.userAgent || '')) {
+      const href = `intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.SUBJECT=${encodeURIComponent('CATCH VIP')};S.android.intent.extra.TEXT=${encodeURIComponent(`${shareText}\n${shareUrl}`)};end`;
+      const a = document.createElement('a');
+      a.href = href;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     }
-    setShowShareMenu(v => !v);
   }
 
   return (
@@ -95,15 +83,6 @@ export default function LobbyScreen({
           <button onClick={handleCopyCode} className="btn-emerald shrink-0 px-3 py-2 rounded-xl text-xs">{copied ? 'اتنسخ ✓' : 'نسخ'}</button>
           <button onClick={handleShare} className="shrink-0 px-3 py-2 rounded-xl text-xs font-black bg-white/10 border border-white/20 text-white">مشاركة</button>
         </div>
-        {showShareMenu && (
-          <div className="grid grid-cols-3 gap-1.5">
-            {shareLinks.map(l => (
-              <a key={l.label} href={l.href} target="_blank" rel="noreferrer" onClick={() => setShowShareMenu(false)} className="py-2 rounded-xl text-xs font-black bg-emerald-500/20 border border-emerald-400/50 text-emerald-200">
-                {l.label}
-              </a>
-            ))}
-          </div>
-        )}
       </div>
 
       <div className="glass-card rounded-2xl p-2.5 space-y-1.5">

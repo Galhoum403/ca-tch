@@ -16,6 +16,7 @@
     "@capacitor/core": "^8.5.3",
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/screen-orientation": "^8.0.2",
+    "@capacitor/share": "^8.0.4",
     "@capacitor/status-bar": "^8.0.4",
     "bcryptjs": "^3.0.3",
     "express": "^4.19.2",
