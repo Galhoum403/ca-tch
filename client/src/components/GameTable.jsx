@@ -213,7 +213,7 @@ export default function GameTable({
                   : isTurn
                     ? 'bg-emerald-500/20 border-emerald-300'
                     : 'bg-black/45 border-white/15'
-              } ${speakingPlayers[opp.id] ? 'ring-2 ring-emerald-400' : ''}`}
+              } ${speakingPlayers[opp.id] ? 'ring-4 ring-emerald-400 shadow-[0_0_18px_rgba(52,211,153,0.9)]' : ''}`}
             >
               {bubble && (
                 <div className="absolute -bottom-6 inset-x-0 z-30 bg-white text-[#1c1002] text-[10px] font-black rounded-xl px-1.5 py-0.5 shadow-lg truncate">
@@ -234,6 +234,7 @@ export default function GameTable({
                 <span className="text-amber-200">{opp.cardCount} ورقة</span>
                 <span className="text-emerald-300">{opp.setsCount} لِمّة</span>
               </div>
+              {speakingPlayers[opp.id] && <span className="absolute -top-2 left-1/2 -translate-x-1/2 z-30 text-[10px] font-black bg-emerald-400 text-black px-1.5 py-0.5 rounded-full animate-pulse">🎙️ بيتكلم</span>}
               {opp.immune && <span className="absolute top-1 right-1 text-[9px] font-black bg-emerald-500 text-black px-1 rounded">مناعة</span>}
               {opp.hatShield && <span className="absolute bottom-1 right-1 text-[9px] font-black bg-rose-500 text-white px-1 rounded">هات انت</span>}
               {opp.kdabShield && <span className="absolute bottom-1 left-1 text-[9px] font-black bg-amber-500 text-black px-1 rounded">كداب</span>}
@@ -401,8 +402,8 @@ export default function GameTable({
           })}
         </div>
 
-        <div className="flex items-center justify-between text-[11px] font-bold text-amber-100/90 px-1">
-          <span className="font-black text-amber-300 truncate max-w-[38%]">أنا: {me?.name || ''}{me?.hatShield ? ' • هات انت جاهزة' : ''}{me?.kdabShield ? ' • كداب جاهز' : ''}</span>
+        <div className="flex items-center justify-between text-[11px] font-bold text-amber-100 px-2 py-1 rounded-xl bg-black/70">
+          <span className="font-black text-amber-300 truncate max-w-[38%]">{speakingPlayers[myId] ? '🎙️ بيتكلم • ' : ''}أنا: {me?.name || ''}{me?.hatShield ? ' • هات انت جاهزة' : ''}{me?.kdabShield ? ' • كداب جاهز' : ''}</span>
           <span>لِمّاتي: {me?.setsCount || 0}</span>
           <span>أوراقي: {myHand.length}</span>
           <span className="text-emerald-300">الاتجاه {roomState.direction === 1 ? '↻ مع عقارب الساعة' : '↺ عكس عقارب الساعة'}</span>

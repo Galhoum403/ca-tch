@@ -36,3 +36,5 @@ png cards/
 *.jpg
 !public/chameleon_peeking.jpg
 !public/stickers/*.jpg
+
+!public/table_cream.jpg

@@ -31,8 +31,8 @@ describe('Shared Catalog Integrity', () => {
     assert.equal(catalog.CONSUMABLES.reborn_card.cost, 500);
     assert.equal(catalog.CONSUMABLES.reborn_card.minLevel, undefined);
     const saeedi = catalog.CHARACTER_ACCESSORIES.saeedi;
-    assert.equal(saeedi[0].icon, '👕');
-    assert.deepEqual([saeedi[3].id, saeedi[3].icon, saeedi[3].name], ['sae_cane', '🦯', 'عكاز الصعيدي']);
+    assert.equal(saeedi[0].icon, '/accessories/sae_robe.png');
+    assert.deepEqual([saeedi[3].id, saeedi[3].icon, saeedi[3].name], ['sae_cane', '/accessories/sae_cane.png', 'عكاز الصعيدي']);
     assert.equal(catalog.getLevelInfo(catalog.OWNER_EXP).level, 99);
     for (const [charId, accs] of Object.entries(catalog.CHARACTER_ACCESSORIES)) {
       const levels = accs.map(a => a.level);

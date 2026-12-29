@@ -23,9 +23,7 @@
 }
 
 .table-felt-bg {
-  background:
-    radial-gradient(ellipse at 50% 42%, rgba(16, 185, 129, 0.32), transparent 62%),
-    radial-gradient(ellipse at 50% 42%, #0b4f3b 0%, #073327 55%, #041d17 100%);
+  background: linear-gradient(rgba(20,9,34,0.18), rgba(20,9,34,0.30)), url('/table_cream.jpg') center/cover no-repeat, #f3e5cf;
 }
 
 .glass-card {

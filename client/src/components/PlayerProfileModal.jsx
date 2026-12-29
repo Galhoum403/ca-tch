@@ -73,7 +73,7 @@ export default function PlayerProfileModal({ player, currentUser, catalog, onClo
           boxShadow: unlocked ? tier.glow : 'none'
         }}
       >
-        <span className="text-2xl leading-none mb-1">{unlocked ? acc.icon : '🔒'}</span>
+        {unlocked && typeof acc.icon==='string' && acc.icon.startsWith('/') ? <img src={acc.icon} alt="" className="w-9 h-9 object-contain mb-1" /> : <span className="text-2xl leading-none mb-1">{unlocked ? acc.icon : '🔒'}</span>}
         <span className={`text-[11px] font-black leading-tight ${unlocked ? 'text-white' : 'text-slate-300'}`}>
           {acc.name}
         </span>

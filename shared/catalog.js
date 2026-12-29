@@ -149,44 +149,44 @@ const CHARACTER_ACCESSORIES = {
     { id: 'fan_cup', icon: '🏆', name: 'كأس البطولة', level: 20 }
   ],
   qahwagy: [
-    { id: 'qah_tea', icon: '🍵', name: 'كوباية شاي', level: 1 },
-    { id: 'qah_cane', icon: '🦯', name: 'عكاز أصيل', level: 5 },
-    { id: 'qah_turban', icon: '👳', name: 'عمّة المعلّم', level: 10 },
-    { id: 'qah_pot', icon: '🫖', name: 'براد دهب', level: 20 }
+    { id: 'qah_tea', icon: '/accessories/qah_tea.png', name: 'كوباية شاي', level: 1 },
+    { id: 'qah_galabeya', icon: '/accessories/qah_galabeya.png', name: 'جلابية', level: 5 },
+    { id: 'qah_turban', icon: '/accessories/qah_turban.png', name: 'عمّة', level: 10 },
+    { id: 'qah_pot', icon: '/accessories/qah_pot.png', name: 'براد', level: 20 }
   ],
   saeedi: [
-    { id: 'sae_robe', icon: '👕', name: 'جلباب صعيدي', level: 1 },
+    { id: 'sae_robe', icon: '/accessories/sae_robe.png', name: 'جلباب صعيدي', level: 1 },
     { id: 'sae_horse', icon: '🐎', name: 'حصان أصيل', level: 5 },
     { id: 'sae_turban', icon: '👳', name: 'عمّة صعيدي', level: 10 },
-    { id: 'sae_cane', icon: '🦯', name: 'عكاز الصعيدي', level: 20 }
+    { id: 'sae_cane', icon: '/accessories/sae_cane.png', name: 'عكاز الصعيدي', level: 20 }
   ],
   grandma: [
-    { id: 'gra_yarn', icon: '🧶', name: 'تريكو دافي', level: 1 },
+    { id: 'gra_yarn', icon: '/accessories/gra_yarn.png', name: 'تريكو', level: 1 },
     { id: 'gra_glasses', icon: '👓', name: 'نضارة الحاجة', level: 5 },
-    { id: 'gra_bag', icon: '👜', name: 'شنطة السعد', level: 10 },
-    { id: 'gra_crown', icon: '👑', name: 'تاج الحاجة', level: 20 }
+    { id: 'gra_bag', icon: '/accessories/gra_bag.png', name: 'شنطة', level: 10 },
+    { id: 'gra_wallet', icon: '/accessories/gra_wallet.png', name: 'بوك', level: 20 }
   ],
   pharaoh: [
     { id: 'pha_staff', icon: '🔱', name: 'صولجان', level: 1 },
     { id: 'pha_cobra', icon: '🐍', name: 'كوبرا ملكية', level: 5 },
-    { id: 'pha_sun', icon: '☀️', name: 'قرص الشمس', level: 10 },
+    { id: 'pha_sun', icon: '/accessories/pha_chariot.png', name: 'عجلة حربية', level: 10 },
     { id: 'pha_crown', icon: '👑', name: 'تاج الفرعون', level: 20 }
   ],
   kid: [
-    { id: 'kid_chick', icon: '🐔', name: 'فرخة الشقاوة', level: 1 },
+    { id: 'kid_cap', icon: '/accessories/kid_cap.png', name: 'كاب', level: 1 },
     { id: 'kid_yoyo', icon: '🪀', name: 'يويو سريع', level: 5 },
     { id: 'kid_bag', icon: '🎒', name: 'شنطة المدرسة', level: 10 },
-    { id: 'kid_rocket', icon: '🚀', name: 'صاروخ كاتش', level: 20 }
+    { id: 'kid_ball', icon: '/accessories/kid_ball.png', name: 'كورة', level: 20 }
   ],
   nubian: [
-    { id: 'nub_drum', icon: '🥁', name: 'طبلة نوبية', level: 1 },
-    { id: 'nub_art', icon: '🎨', name: 'ألوان النوبة', level: 5 },
-    { id: 'nub_boat', icon: '⛵', name: 'مركب النيل', level: 10 },
-    { id: 'nub_star', icon: '🌟', name: 'نجمة أسوان', level: 20 }
+    { id: 'nub_cap', icon: '/accessories/nub_cap.png', name: 'طاقية نوبية', level: 1 },
+    { id: 'nub_galabeya', icon: '/accessories/nub_galabeya.png', name: 'جلابية نوبية', level: 5 },
+    { id: 'nub_boat', icon: '/accessories/nub_boat.png', name: 'مركب نوبي', level: 10 },
+    { id: 'nub_house', icon: '/accessories/nub_house.png', name: 'بيت نوبي', level: 20 }
   ],
   fisherman: [
     { id: 'fis_rod', icon: '🎣', name: 'صنارة', level: 1 },
-    { id: 'fis_fish', icon: '🐟', name: 'سمكة فضية', level: 5 },
+    { id: 'fis_fish', icon: '/accessories/fis_fish.png', name: 'سمكة', level: 5 },
     { id: 'fis_anchor', icon: '⚓', name: 'مرساة بحري', level: 10 },
     { id: 'fis_ship', icon: '🚢', name: 'سفينة الريّس', level: 20 }
   ],
@@ -194,13 +194,13 @@ const CHARACTER_ACCESSORIES = {
     { id: 'gir_bow', icon: '🎀', name: 'فيونكة', level: 1 },
     { id: 'gir_bear', icon: '🧸', name: 'دبدوب', level: 5 },
     { id: 'gir_flower', icon: '🌸', name: 'وردة', level: 10 },
-    { id: 'gir_gem', icon: '💎', name: 'ألماسة لولو', level: 20 }
+    { id: 'gir_bag', icon: '/accessories/gir_bag.png', name: 'شنطة لولو', level: 20 }
   ],
   chameleon: [
-    { id: 'cha_leaf', icon: '🌿', name: 'ورقة شجر', level: 1 },
-    { id: 'cha_mini', icon: '🦎', name: 'حرباية صغيرة', level: 5 },
-    { id: 'cha_rainbow', icon: '🌈', name: 'طيف الألوان', level: 10 },
-    { id: 'cha_crown', icon: '👑', name: 'تاج الحرباية', level: 20 }
+    { id: 'cha_branch', icon: '/accessories/cha_branch.png', name: 'غصن أخضر', level: 1 },
+    { id: 'cha_butterfly', icon: '/accessories/cha_butterfly.png', name: 'فراشة', level: 5 },
+    { id: 'cha_tongue', icon: '/accessories/cha_tongue.png', name: 'لسان الحرباية', level: 10 },
+    { id: 'cha_eye', icon: '/accessories/cha_eye.png', name: 'عين الحرباية', level: 20 }
   ]
 };
 
