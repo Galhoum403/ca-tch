@@ -497,6 +497,43 @@ function createServerApp({ db }) {
     });
   }
 
+  // Room invite landing: /join/CODE is what share buttons send. On Android
+  // it tries to open the installed app (catch://join/CODE) and falls back
+  // to the browser game with the same room code; everywhere else it goes
+  // straight to the browser game. Verified https App Links still need
+  // /.well-known/assetlinks.json with the release signing fingerprint.
+  app.get('/join/:code', publicLimiter, (req, res) => {
+    const code = String(req.params.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (code.length < 4) return res.redirect(302, '/');
+    const origin = `${req.protocol}://${req.get('host')}`;
+    const browserUrl = `${origin}/?room=${code}`;
+    const intentUrl = `intent://join/${code}#Intent;scheme=catch;package=com.catchgame.vip;S.browser_fallback_url=${encodeURIComponent(browserUrl)};end`;
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.type('html').send(`<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دعوة طاولة كاتش ${code}</title>
+<style>body{font-family:sans-serif;background:#140306;color:#fff;text-align:center;padding:48px 20px}a{display:block;max-width:320px;margin:14px auto;padding:14px;border-radius:14px;background:#f5b301;color:#1c1002;font-weight:900;text-decoration:none}a.alt{background:rgba(255,255,255,.12);color:#fff}</style>
+</head><body>
+<h2>دعوة لطاولة كاتش</h2>
+<p>كود الطاولة: <b dir="ltr">${code}</b></p>
+<a id="app" href="${intentUrl}">افتح التطبيق وادخل الطاولة</a>
+<a class="alt" href="${browserUrl}">العب من المتصفح</a>
+<script>
+(function () {
+  var isAndroid = /Android/i.test(navigator.userAgent || '');
+  if (!isAndroid) { location.replace(${JSON.stringify(browserUrl)}); return; }
+  // Try the app first; if it is not installed Chrome uses
+  // browser_fallback_url, and the timer covers other browsers.
+  location.href = ${JSON.stringify(intentUrl)};
+  setTimeout(function () {
+    if (!document.hidden) location.replace(${JSON.stringify(browserUrl)});
+  }, 1600);
+})();
+</script>
+</body></html>`);
+  });
+
   // Static frontend (prefer compiled Vite output in dist/, fallback to public/)
   const distDir = path.join(__dirname, '..', 'dist');
   const publicDir = path.join(__dirname, '..', 'public');

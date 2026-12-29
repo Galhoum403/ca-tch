@@ -7,7 +7,7 @@ export default function LobbyScreen({
   friends = [], onInviteFriend
 }) {
   const isHost = roomState.players[0]?.id === myId;
-  const shareUrl = `${window.location.origin}/?room=${roomState.code}`;
+  const shareUrl = `${window.location.origin}/join/${roomState.code}`;
 
   const [copied, setCopied] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
@@ -28,8 +28,15 @@ export default function LobbyScreen({
   }
 
   const shareText = `تعال العب معايا كاتش أونلاين على طاولة [${roomState.code}]!`;
+  const isAndroid = /Android/i.test(navigator.userAgent || '');
+  // Android ACTION_SEND chooser: lists every app that can share text,
+  // including WhatsApp AND WhatsApp Business side by side, instead of
+  // wa.me which silently opens whichever WhatsApp is the phone default.
+  const androidChooserHref = `intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.SUBJECT=${encodeURIComponent('CATCH VIP')};S.android.intent.extra.TEXT=${encodeURIComponent(`${shareText}\n${shareUrl}`)};end`;
   const shareLinks = [
-    { label: 'واتساب', href: `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${shareUrl}`)}` },
+    isAndroid
+      ? { label: 'كل التطبيقات', href: androidChooserHref }
+      : { label: 'واتساب', href: `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${shareUrl}`)}` },
     { label: 'تيليجرام', href: `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}` },
     { label: 'فيسبوك', href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}` },
   ];
@@ -52,6 +59,13 @@ export default function LobbyScreen({
       } catch (err) {
         if (err?.name === 'AbortError') return;
       }
+    }
+    // Inside the Android app (WebView, no navigator.share): open the system
+    // app chooser directly so the player picks WhatsApp, WhatsApp Business,
+    // Telegram, etc. themselves. The in-page menu stays as a fallback.
+    if (isAndroid && window.Capacitor) {
+      window.location.href = androidChooserHref;
+      return;
     }
     setShowShareMenu(v => !v);
   }

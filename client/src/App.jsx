@@ -116,6 +116,7 @@ export default function App() {
   const [peekData, setPeekData] = useState(null);
   const [matchRewards, setMatchRewards] = useState(null);
   const [pendingInvite, setPendingInvite] = useState(null);
+  const pendingJoinCodeRef = useRef('');
 
   const notify = useCallback((msg) => {
     if (!msg) return;
@@ -167,7 +168,12 @@ export default function App() {
 
     try {
       const code = new URLSearchParams(window.location.search).get('room');
-      if (code) { setJoinCode(code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)); setShowPrivateModal(true); }
+      if (code) {
+        const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+        setJoinCode(clean);
+        pendingJoinCodeRef.current = clean;
+        setShowPrivateModal(true);
+      }
     } catch {}
     return () => { alive = false; };
   }, []);
@@ -348,6 +354,17 @@ export default function App() {
   useEffect(() => {
     if (currentUser) refreshStreak();
   }, [currentUser?.id, refreshStreak]);
+
+  // Invite link (?room=CODE, also how the Android app deep link lands):
+  // once signed in and connected, enter that table automatically instead
+  // of leaving the player at a prefilled code box.
+  useEffect(() => {
+    const code = pendingJoinCodeRef.current;
+    if (!code || !currentUser || connectionStatus !== 'connected' || roomState) return;
+    pendingJoinCodeRef.current = '';
+    setShowPrivateModal(false);
+    socketRef.current?.emit('join_room', { code });
+  }, [currentUser, connectionStatus, roomState]);
 
   useEffect(() => {
     if (roomState?.status === 'lobby' && currentUser) refreshFriends();

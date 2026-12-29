@@ -23,6 +23,29 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Room invite deep link: catch://join/CODE (opened by the
+                 /join/CODE landing page when the app is installed). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="catch" android:host="join" />
+            </intent-filter>
+
+            <!-- https invite links. Not autoVerify yet: verified App Links
+                 need /.well-known/assetlinks.json with the release signing
+                 certificate fingerprint, which only exists once official
+                 APK signing is set up. Until then Android may open these in
+                 the browser, where /join/CODE redirects into the app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https"
+                    android:host="ca-tch-production.up.railway.app"
+                    android:pathPrefix="/join" />
+            </intent-filter>
+
         </activity>
 
         <provider
