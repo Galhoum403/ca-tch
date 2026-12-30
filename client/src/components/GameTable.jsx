@@ -244,7 +244,7 @@ export default function GameTable({
         })}
 
       {/* Table Center: Real Card Back Deck + Last Played Card */}
-      <div className="absolute inset-0 flex items-center justify-center gap-5 z-0 pointer-events-none">
+      <div className="absolute inset-0 flex items-center justify-center gap-5 z-30 pointer-events-none">
         <button
           disabled={!isMyTurn || myUniqueNumbers.length > 0}
           aria-label={`الديك، باقي ${roomState.deckCount} كارت${isMyTurn && myUniqueNumbers.length === 0 ? '، اضغط للسحب' : ''}`}

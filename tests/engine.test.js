@@ -566,3 +566,22 @@ describe('Safe fixes: transition lock, start lock, bots, kefaya, joker secrecy',
     engine.clearRoomTimers(room);
   });
 });
+
+describe('Empty-hand draw never soft-locks', () => {
+  it('player with empty hand can draw even during transition window', () => {
+    const engine = new GameEngine({ db: null, emitToRoom: () => {}, emitToPlayer: () => {}, broadcastRoomState: () => {} });
+    const room = engine.createRoom({ hostSocketId: 'p1', guestName: 'P1', isBotTraining: true });
+    engine.addBotToRoom(room); engine.addBotToRoom(room); engine.addBotToRoom(room);
+    room.status = 'playing';
+    room.currentIdx = 0;
+    room.players[0].hand = [];
+    room.deck = [{ id: 'x1', type: 'number', value: 3 }, { id: 'x2', type: 'number', value: 4 }];
+    room.actionTimeout = setTimeout(() => {}, 60000);
+    const res = engine.handleDrawCard(room, 0);
+    assert.equal(res.ok, true);
+    assert.equal(room.players[0].hand.length, 1);
+    assert.notEqual(room.currentIdx, 0);
+    if (room.turnTimerInterval) clearInterval(room.turnTimerInterval);
+    if (room.botTimer) clearTimeout(room.botTimer);
+  });
+});

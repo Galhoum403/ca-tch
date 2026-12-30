@@ -516,25 +516,10 @@ function createRealtime({ io, server, db, engine }) {
       if (!allowEvent(6)) return;
       const room = engine.findRoomBySocket(socket);
       if (!room || room.status !== 'playing') return;
-      if (engine.hasPendingPrompt(room)) { socket.emit('error_message', 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!'); return; }
-      if (engine.isTransitionLocked(room)) { socket.emit('error_message', 'استنى لحظة، الدور بيتنقل دلوقتي!'); return; }
       const pIdx = room.players.findIndex(p => p.id === socket.id);
-      if (pIdx !== room.currentIdx) return;
-      const player = room.players[pIdx];
-      if (player.hand.some(c => c.type === 'number')) {
-        socket.emit('error_message', 'ممنوع تسحب كارت ومعاك أرقام في إيدك!');
-        return;
-      }
-      if (room.deck.length > 0) {
-        player.hand.push(room.deck.shift());
-        engine.pushLog(room, `${player.name} سحب كارت وانتهى دوره.`);
-        engine.applySetCheck(room, player);
-      } else {
-        room.emptyDeckPassCount += 1;
-        engine.pushLog(room, `الديك خلص — تمرير دور ${player.name}.`);
-      }
-      if (!engine.checkGameOver(room)) engine.advanceTurn(room);
-      else broadcastRoomState(room);
+      if (pIdx === -1) return;
+      const res = engine.handleDrawCard(room, pIdx);
+      if (res && res.ok === false && res.error) socket.emit('error_message', res.error);
     });
 
     socket.on('play_action_card', ({ cardId, targetIdx, value, copiedAction, swapTwoOthers, target1Idx, target2Idx } = {}) => {
@@ -606,6 +591,11 @@ function createRealtime({ io, server, db, engine }) {
       engine.clearNumberFromBotMemory(room, val);
       emitToRoom(room.code, 'set_completed_anim', { pIdx, pName: player.name, pAvatar: player.avatar, isJoker: false });
       const ended = engine.checkGameOver(room);
+      if (!ended && pIdx === room.currentIdx && !player.hand.some(c => c.type === 'number')) {
+        // Hand emptied by the set: draw and pass instead of stranding the player.
+        engine.handleDrawCard(room, pIdx);
+        return;
+      }
       if (!ended && pIdx === room.currentIdx) engine.startTurnTimer(room);
       broadcastRoomState(room);
     });

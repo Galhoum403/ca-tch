@@ -1442,6 +1442,39 @@ class GameEngine {
     this.executeCatchDraw(room, askerIdx, targetIdx, requestedNumber);
   }
 
+
+  // Manual draw for a player with no numbers (incl. completely empty hand).
+  // Must never soft-lock: a stale turn-transition timer must not block it,
+  // because that timer was scheduled to advance this same turn.
+  handleDrawCard(room, pIdx) {
+    if (!room || room.status !== 'playing') return { ok: false, error: 'الجولة غير نشطة' };
+    if (pIdx !== room.currentIdx) return { ok: false, error: 'مش دورك دلوقتي' };
+    const player = room.players[pIdx];
+    if (!player) return { ok: false, error: 'لاعب غير موجود' };
+    if (player.hand.some(c => c.type === 'number')) {
+      return { ok: false, error: 'ممنوع تسحب كارت ومعاك أرقام في إيدك!' };
+    }
+    if (this.hasPendingPrompt(room)) {
+      return { ok: false, error: 'استنى، فيه قرار معلّق على الطاولة لازم يخلص الأول!' };
+    }
+    // Cancel any pending transition: drawing ends this turn itself, and
+    // advanceTurn below schedules the next one. Without this, an empty-hand
+    // player tapping the deck during the transition window was rejected
+    // silently and the turn appeared stuck.
+    if (room.actionTimeout) { clearTimeout(room.actionTimeout); room.actionTimeout = null; }
+    if (room.deck.length > 0) {
+      player.hand.push(room.deck.shift());
+      this.pushLog(room, `${player.name} سحب كارت وانتهى دوره.`);
+      this.applySetCheck(room, player);
+    } else {
+      room.emptyDeckPassCount += 1;
+      this.pushLog(room, `الديك خلص — تمرير دور ${player.name}.`);
+    }
+    if (!this.checkGameOver(room)) this.advanceTurn(room);
+    else this.broadcastRoomState(room);
+    return { ok: true };
+  }
+
   executeCatchDraw(room, askerIdx, targetIdx, requestedNumber) {
     const asker = room.players[askerIdx];
     const target = room.players[targetIdx];
@@ -1836,7 +1869,7 @@ class GameEngine {
         if (extraData.swapTwoOthers) {
           const p1 = room.players[Number(extraData.target1Idx)];
           const p2 = room.players[Number(extraData.target2Idx)];
-          if (!p1.immune && !p2.immune) {
+          if (p1 && p2 && !p1.immune && !p2.immune && p1.hand.length && p2.hand.length) {
             const tmp = [...p1.hand]; p1.hand = [...p2.hand]; p2.hand = tmp;
             this.emitToRoom(room.code, 'hand_swap_animation', { p1Idx: Number(extraData.target1Idx), p2Idx: Number(extraData.target2Idx), p1Name: p1.name, p2Name: p2.name });
             this.applySetCheck(room, p1); this.applySetCheck(room, p2);
@@ -1844,7 +1877,7 @@ class GameEngine {
         } else {
           const tIdx = extraData.targetIdx !== undefined ? Number(extraData.targetIdx) : room.players.findIndex((p, i) => i !== pIdx && !p.immune);
           const target = room.players[tIdx];
-          if (target && !target.immune) {
+          if (target && !target.immune && target.hand.length && player.hand.length) {
             const tmp = [...player.hand]; player.hand = [...target.hand]; target.hand = tmp;
             this.emitToRoom(room.code, 'hand_swap_animation', { p1Idx: pIdx, p2Idx: tIdx, p1Name: player.name, p2Name: target.name });
             this.applySetCheck(room, player); this.applySetCheck(room, target);
