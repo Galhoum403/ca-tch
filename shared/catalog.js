@@ -143,10 +143,10 @@ const ACCESSORY_TIERS = {
 
 const CHARACTER_ACCESSORIES = {
   fan: [
-    { id: 'fan_ball', icon: '/accessories/fan_ball.svg', name: 'كورة', level: 1 },
-    { id: 'fan_boots', icon: '/accessories/fan_boots.svg', name: 'جزمة كورة', level: 5 },
-    { id: 'fan_cap', icon: '/accessories/fan_cap.svg', name: 'كاب', level: 10 },
-    { id: 'fan_cup', icon: '/accessories/fan_cup.svg', name: 'كأس البطولة', level: 20 }
+    { id: 'fan_ball', icon: '/accessories/fan_ball.png', name: 'كورة', level: 1 },
+    { id: 'fan_boots', icon: '/accessories/fan_boots.png', name: 'جزمة كورة', level: 5 },
+    { id: 'fan_cap', icon: '/accessories/fan_cap.png', name: 'كاب', level: 10 },
+    { id: 'fan_cup', icon: '/accessories/fan_cup.png', name: 'كأس البطولة', level: 20 }
   ],
   qahwagy: [
     { id: 'qah_tea', icon: '/accessories/qah_tea.png', name: 'كوباية شاي', level: 1 },
@@ -156,26 +156,26 @@ const CHARACTER_ACCESSORIES = {
   ],
   saeedi: [
     { id: 'sae_robe', icon: '/accessories/sae_robe.png', name: 'جلباب صعيدي', level: 1 },
-    { id: 'sae_horse', icon: '/accessories/sae_horse.svg', name: 'حصان أصيل', level: 5 },
-    { id: 'sae_turban', icon: '/accessories/sae_turban.svg', name: 'عمّة صعيدي', level: 10 },
+    { id: 'sae_horse', icon: '/accessories/sae_horse.png', name: 'حصان أصيل', level: 5 },
+    { id: 'sae_turban', icon: '/accessories/sae_turban.png', name: 'عمّة صعيدي', level: 10 },
     { id: 'sae_cane', icon: '/accessories/sae_cane.png', name: 'عكاز الصعيدي', level: 20 }
   ],
   grandma: [
     { id: 'gra_yarn', icon: '/accessories/gra_yarn.png', name: 'تريكو', level: 1 },
-    { id: 'gra_glasses', icon: '/accessories/gra_glasses.svg', name: 'نضارة الحاجة', level: 5 },
+    { id: 'gra_glasses', icon: '/accessories/gra_glasses.png', name: 'نضارة الحاجة', level: 5 },
     { id: 'gra_bag', icon: '/accessories/gra_bag.png', name: 'شنطة', level: 10 },
     { id: 'gra_wallet', icon: '/accessories/gra_wallet.png', name: 'بوك', level: 20 }
   ],
   pharaoh: [
-    { id: 'pha_staff', icon: '/accessories/pha_staff.svg', name: 'صولجان', level: 1 },
-    { id: 'pha_cobra', icon: '/accessories/pha_cobra.svg', name: 'كوبرا ملكية', level: 5 },
+    { id: 'pha_staff', icon: '/accessories/pha_staff.png', name: 'صولجان', level: 1 },
+    { id: 'pha_cobra', icon: '/accessories/pha_cobra.png', name: 'كوبرا ملكية', level: 5 },
     { id: 'pha_sun', icon: '/accessories/pha_chariot.png', name: 'عجلة حربية', level: 10 },
-    { id: 'pha_crown', icon: '/accessories/pha_crown.svg', name: 'تاج الفرعون', level: 20 }
+    { id: 'pha_crown', icon: '/accessories/pha_crown.png', name: 'تاج الفرعون', level: 20 }
   ],
   kid: [
     { id: 'kid_cap', icon: '/accessories/kid_cap.png', name: 'كاب', level: 1 },
-    { id: 'kid_yoyo', icon: '/accessories/kid_yoyo.svg', name: 'يويو سريع', level: 5 },
-    { id: 'kid_bag', icon: '/accessories/kid_bag.svg', name: 'شنطة المدرسة', level: 10 },
+    { id: 'kid_yoyo', icon: '/accessories/kid_yoyo.png', name: 'يويو سريع', level: 5 },
+    { id: 'kid_bag', icon: '/accessories/kid_bag.png', name: 'شنطة المدرسة', level: 10 },
     { id: 'kid_ball', icon: '/accessories/kid_ball.png', name: 'كورة', level: 20 }
   ],
   nubian: [
@@ -185,15 +185,15 @@ const CHARACTER_ACCESSORIES = {
     { id: 'nub_house', icon: '/accessories/nub_house.png', name: 'بيت نوبي', level: 20 }
   ],
   fisherman: [
-    { id: 'fis_rod', icon: '/accessories/fis_rod.svg', name: 'صنارة', level: 1 },
+    { id: 'fis_rod', icon: '/accessories/fis_rod.png', name: 'صنارة', level: 1 },
     { id: 'fis_fish', icon: '/accessories/fis_fish.png', name: 'سمكة', level: 5 },
-    { id: 'fis_anchor', icon: '/accessories/fis_anchor.svg', name: 'مرساة بحري', level: 10 },
-    { id: 'fis_ship', icon: '/accessories/fis_ship.svg', name: 'سفينة الريّس', level: 20 }
+    { id: 'fis_anchor', icon: '/accessories/fis_anchor.png', name: 'مرساة بحري', level: 10 },
+    { id: 'fis_ship', icon: '/accessories/fis_ship.png', name: 'سفينة الريّس', level: 20 }
   ],
   girl: [
-    { id: 'gir_bow', icon: '/accessories/gir_bow.svg', name: 'فيونكة', level: 1 },
-    { id: 'gir_bear', icon: '/accessories/gir_bear.svg', name: 'دبدوب', level: 5 },
-    { id: 'gir_flower', icon: '/accessories/gir_flower.svg', name: 'وردة', level: 10 },
+    { id: 'gir_bow', icon: '/accessories/gir_bow.png', name: 'فيونكة', level: 1 },
+    { id: 'gir_bear', icon: '/accessories/gir_bear.png', name: 'دبدوب', level: 5 },
+    { id: 'gir_flower', icon: '/accessories/gir_flower.png', name: 'وردة', level: 10 },
     { id: 'gir_bag', icon: '/accessories/gir_bag.png', name: 'شنطة لولو', level: 20 }
   ],
   chameleon: [
