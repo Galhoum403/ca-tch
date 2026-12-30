@@ -110,12 +110,12 @@ function createServerApp({ db }) {
     if (gate.isAuthed(req.headers.cookie)) return next();
     res.setHeader('Cache-Control', 'no-store');
     if (req.path.startsWith('/api/') || req.path.startsWith('/socket.io/')) {
-      return res.status(401).json({ success: false, error: 'اللعبة مقفولة بكلمة مرور.' });
+      return res.status(401).json({ success: false, code: 'site_password_required', error: 'اللعبة مقفولة بكلمة مرور.' });
     }
     if (req.method === 'GET') {
       return res.status(401).type('html').send(gate.gatePage({ next: req.originalUrl }));
     }
-    return res.status(401).json({ success: false, error: 'اللعبة مقفولة بكلمة مرور.' });
+    return res.status(401).json({ success: false, code: 'site_password_required', error: 'اللعبة مقفولة بكلمة مرور.' });
   });
   // The temporary trial link is cancelled for good: /try/* is a plain 404
   // (not the SPA fallback), even for browsers holding the gate cookie.

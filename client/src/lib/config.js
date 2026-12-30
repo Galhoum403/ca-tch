@@ -69,6 +69,8 @@ export async function apiFetch(path, { method = 'GET', body, token } = {}) {
   }
   let data = {};
   try { data = await res.json(); } catch {}
+  // Password rotated while this page was open: reload into the gate page.
+  if (res.status === 401 && data.code === 'site_password_required' && typeof window !== 'undefined') window.location.reload();
   if (!res.ok && !data.error) data = { ...data, error: 'حصلت مشكلة، حاول تاني.' };
   return { ok: res.ok, status: res.status, data };
 }

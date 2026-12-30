@@ -222,6 +222,7 @@ export default function App() {
       } catch {}
     });
     socket.on('disconnect', () => { setConnectionStatus('disconnected'); setPing(null); });
+    socket.on('connect_error', (err) => { if (String(err?.message || '').includes('site_password_required')) window.location.reload(); });
     socket.on('pong_check', (ts) => setPing(Math.max(1, Date.now() - ts)));
     socket.on('user_updated', (u) => { if (u) setCurrentUser(u); });
 
