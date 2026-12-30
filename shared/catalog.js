@@ -442,7 +442,7 @@ function getPublicCatalog() {
     tableTiers: TABLE_TIERS,
     prizeRakePct: PRIZE_RAKE_PCT,
     quests: QUESTS,
-    wheelSlices: WHEEL_SLICES,
+    wheelSlices: WHEEL_SLICES.map(({ weight, ...rest }) => rest),
     streakRewards: STREAK_REWARDS,
     expRewards: EXP_REWARDS,
     levelUpReward: LEVEL_UP_REWARD,

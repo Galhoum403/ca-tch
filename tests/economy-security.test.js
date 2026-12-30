@@ -279,7 +279,7 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     // Public catalog serves the tuned slices, not the defaults.
     const cat = await req('/api/catalog');
     assert.equal(cat.data.catalog.wheelSlices[3].amount, 7);
-    assert.equal(cat.data.catalog.wheelSlices[3].weight, 100);
+    assert.equal(cat.data.catalog.wheelSlices[3].weight, undefined);
 
     // Persisted on disk: a fresh store over the same dir (redeploy) sees it.
     const reopened = new LocalStore(tmpDir);
@@ -295,7 +295,7 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     assert.equal(spin.data.sliceIndex, 3);
     assert.equal(spin.data.reward.type, 'gems');
     assert.equal(spin.data.reward.amount, 7);
-    assert.equal(spin.data.wheelSlices[3].weight, 100);
+    assert.equal(spin.data.wheelSlices[3].weight, undefined);
     const spinAgain = await req('/api/wheel/spin', { method: 'POST', token: reg.data.token });
     assert.equal(spinAgain.status, 400);
 

@@ -123,17 +123,15 @@ function createServerApp({ db }) {
   const iceLimiter = createRateLimiter({ max: 30, windowMs: 60 * 1000, keyByUser: true });
   const clientErrorLimiter = createRateLimiter({ max: 30, windowMs: 15 * 60 * 1000 });
 
+  // Wheel probabilities are admin-only: never send slice weights to players.
+  const publicWheelSlices = (slices) => (slices || []).map(({ weight, ...rest }) => rest);
+
   // Health & Config
   app.get('/health', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    res.status(200).json({
-      ok: true,
-      commit: process.env.RAILWAY_GIT_COMMIT_SHA || process.env.GIT_COMMIT_SHA || process.env.COMMIT_SHA || 'unknown',
-      db: db?.adapterName || 'unknown',
-      adminConfigured: Boolean(config.HAS_ADMIN_KEY),
-      adminPathConfigured: Boolean(config.ADMIN_PATH),
-      ...monitor.summary()
-    });
+    // Public health stays minimal: no commit, db type, admin state or
+    // error counters for anonymous callers.
+    res.status(200).json({ ok: true });
   });
   // Client-side error reports (rate-limited, size-capped, no PII stored).
   app.post('/api/client-error', clientErrorLimiter, (req, res) => {
@@ -143,7 +141,7 @@ function createServerApp({ db }) {
   });
   app.get('/api/catalog', publicLimiter, async (req, res) => {
     try {
-      const wheelSlices = await db.getWheelSlices();
+      const wheelSlices = publicWheelSlices(await db.getWheelSlices());
       res.json({ success: true, catalog: { ...catalog.getPublicCatalog(), wheelSlices } });
     } catch (err) {
       res.json({ success: true, catalog: catalog.getPublicCatalog() });
@@ -294,6 +292,7 @@ function createServerApp({ db }) {
   app.post('/api/wheel/spin', requireAuth, userActionLimiter, async (req, res) => {
     try {
       const result = await db.spinLuckyWheel(req.user.id);
+      if (result.wheelSlices) result.wheelSlices = publicWheelSlices(result.wheelSlices);
       res.json({ success: true, ...result });
     } catch (err) {
       res.status(400).json({ success: false, error: err.message });
