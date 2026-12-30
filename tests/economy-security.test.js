@@ -71,6 +71,10 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     });
     assert.equal(right.status, 302);
     assert.match(right.headers.get('set-cookie') || '', /catch_gate=/);
+    const gateOk = await fetch(`${baseUrl}/__gate/status`, { headers: { Cookie: GATE_COOKIE } });
+    assert.equal(gateOk.status, 200);
+    const gateOld = await fetch(`${baseUrl}/__gate/status`, { headers: { Cookie: 'catch_gate=old-cookie' } });
+    assert.equal(gateOld.status, 401);
     const trial = await fetch(`${baseUrl}/try/anything`, { headers: { Cookie: GATE_COOKIE } });
     assert.equal(trial.status, 404);
     // Admin panel keeps its own hidden path + key, no site password needed.
