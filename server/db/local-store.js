@@ -181,8 +181,22 @@ class LocalStore {
   async _persistNow(forceBackup = false) {
     const serialized = JSON.stringify(this.state);
     const tmpPath = `${this.dbPath}.${process.pid}.${Date.now()}.tmp`;
-    await fs.promises.writeFile(tmpPath, serialized, 'utf-8');
+    // fsync the tmp file BEFORE the atomic rename and fsync the directory
+    // after it, so a crash/redeploy cannot resurrect an older store.json
+    // and silently roll back coins/gems/EXP/ownership that the player
+    // already saw confirmed.
+    const fh = await fs.promises.open(tmpPath, 'w');
+    try {
+      await fh.writeFile(serialized, 'utf-8');
+      await fh.sync();
+    } finally {
+      await fh.close();
+    }
     await fs.promises.rename(tmpPath, this.dbPath);
+    try {
+      const dh = await fs.promises.open(this.dataDir, 'r');
+      try { await dh.sync(); } finally { await dh.close(); }
+    } catch (e) { /* directory fsync unsupported on some filesystems */ }
 
     const now = Date.now();
     if (forceBackup || now - this._lastBackupAt > 10 * 60 * 1000) {
