@@ -117,6 +117,10 @@ function createServerApp({ db }) {
     }
     return res.status(401).json({ success: false, error: 'اللعبة مقفولة بكلمة مرور.' });
   });
+  // The temporary trial link is cancelled for good: /try/* is a plain 404
+  // (not the SPA fallback), even for browsers holding the gate cookie.
+  app.all(['/try', '/try/*'], (req, res) => res.status(404).send('Not Found'));
+
   // Auth middleware helper
   async function requireAuth(req, res, next) {
     try {
