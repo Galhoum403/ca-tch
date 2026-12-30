@@ -581,7 +581,7 @@ describe('Empty-hand draw never soft-locks', () => {
     assert.equal(res.ok, true);
     assert.equal(room.players[0].hand.length, 1);
     assert.notEqual(room.currentIdx, 0);
-    if (room.turnTimerInterval) clearInterval(room.turnTimerInterval);
-    if (room.botTimer) clearTimeout(room.botTimer);
+    engine.clearRoomTimers(room);
+    engine.rooms.delete(room.code);
   });
 });
