@@ -160,7 +160,7 @@ export default function GameTable({
       <div className="flex items-center justify-between gap-2 z-10">
         <div className="flex gap-1.5">
           <button onClick={() => (inActivePlay ? setConfirmLeave(true) : onLeave())} className="btn-ruby px-2.5 py-1 rounded-xl text-[11px]">خروج</button>
-          <button onClick={() => setShowLog(true)} className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-black/55 border border-white/20 text-amber-200">السجل</button>
+          <button onClick={() => setShowLog(true)} aria-label="سجل اللعب" title="سجل اللعب" className="relative w-9 h-9 rounded-full text-base bg-black/60 border-2 border-amber-300/70 text-amber-200 shadow">🔔{(roomState.logs||[]).length>0 && <span className="absolute -top-1 -left-1 min-w-4 h-4 px-0.5 rounded-full bg-rose-600 text-white text-[9px] font-black flex items-center justify-center">{Math.min(99,(roomState.logs||[]).length)}</span>}</button>
         </div>
         <div role="status" aria-live="polite" className={`px-3 py-1 rounded-full text-xs font-black border ${isMyTurn ? 'bg-amber-400 text-[#1c1002] border-white animate-pulse' : 'bg-black/55 text-amber-200 border-amber-400/30'}`}>
           {isMyTurn ? `دورك • ${turnTimer}ث` : `دور ${roomState.players[roomState.currentIdx]?.name || '...'} • ${turnTimer}ث`}
@@ -172,7 +172,7 @@ export default function GameTable({
               {voiceMuted ? 'مكتوم 🔇' : 'كتم'}
             </button>
           )}
-          <button onClick={onToggleVoice} aria-live="polite" title={voiceActive ? 'اضغط لقفل المايك' : 'اضغط لتشغيل المايك'} className={`px-2 py-1 rounded-xl text-xs font-bold border ${voiceStatus === 'failed' && voiceActive ? 'bg-rose-600 text-white border-rose-300' : voiceActive ? 'bg-emerald-500 text-black border-white' : 'bg-black/55 text-white border-white/20'}`}>
+          <button onClick={onToggleVoice} aria-live="polite" title={voiceActive ? 'اضغط لقفل المايك' : 'اضغط لتشغيل المايك'} className={`h-9 px-2.5 rounded-full text-xs font-black border-2 shadow ${voiceStatus === 'failed' && voiceActive ? 'bg-rose-600 text-white border-rose-300' : voiceActive ? 'bg-emerald-500 text-black border-white' : 'bg-black/60 text-white border-amber-300/70'}`}>
             {!voiceActive ? '🎙️ مايك'
               : voiceStatus === 'connected' ? '🎙️ متصل'
               : voiceStatus === 'failed' ? '⚠️ فشل'
@@ -190,6 +190,12 @@ export default function GameTable({
         />
       </div>
 
+      {(roomState.logs || []).length > 0 && (
+        <button onClick={() => setShowLog(true)} className="z-10 w-full text-right bg-[#1c1002]/85 border border-amber-400/50 rounded-2xl px-3 py-1.5 shadow" aria-label="فتح سجل اللعب">
+          <span className="block text-[10px] font-black text-amber-300">📜 سجل اللعب</span>
+          {(roomState.logs || []).slice(-2).map((l,i)=>(<span key={i} className="block text-[11px] font-bold text-white truncate">{l}</span>))}
+        </button>
+      )}
       {/* Opponents Ring — seated around the table relative to my seat (me at bottom) */}
       <div className="relative w-full flex-1 min-h-[200px] max-h-[340px] z-10">
         <div className="absolute inset-x-6 inset-y-8 rounded-[50%] border-2 border-amber-500/30 bg-white/10 pointer-events-none" />
@@ -412,21 +418,23 @@ export default function GameTable({
 
       {/* Ask Showdown Overlay */}
       {askShowdown && (
-        <div className="fixed inset-0 pointer-events-none z-40 flex items-center justify-center p-4">
-          <div className="glass-card border-2 border-amber-400 rounded-3xl p-4 flex items-center gap-3 animate-pop-in">
-            <div className="flex flex-col items-center gap-1 max-w-[92px]">
-              <AvatarWithFrame src={askShowdown.askerAvatar} name={askShowdown.askerName} frames={catalog.frames} size={46} showCrest={false} />
-              <span className="text-[11px] leading-tight font-black text-white text-center break-words">{askShowdown.askerName}</span>
-            </div>
-            <div className="text-center">
-              <p className={`text-sm font-black ${askShowdown.success ? 'text-emerald-300' : 'text-rose-300'}`}>
-                {askShowdown.success ? 'طلب ناجح!' : 'CATCH!'}
-              </p>
-              <p className="text-xs font-bold text-white">رقم [{cardNumberLabel(askShowdown.cardValue)}]{askShowdown.success && askShowdown.count ? ` × ${askShowdown.count}` : ''}</p>
-            </div>
-            <div className="flex flex-col items-center gap-1 max-w-[92px]">
-              <AvatarWithFrame src={askShowdown.targetAvatar} name={askShowdown.targetName} frames={catalog.frames} size={46} showCrest={false} />
-              <span className="text-[11px] leading-tight font-black text-white text-center break-words">{askShowdown.targetName}</span>
+        <div className="fixed inset-0 pointer-events-none z-40 flex items-center justify-center p-3" role="status" aria-live="assertive">
+          <div className="w-full max-w-[440px] rounded-[28px] border-4 border-amber-300 bg-[#1c1002]/95 shadow-[0_0_45px_rgba(245,158,11,.65)] p-4 animate-pop-in">
+            <p className="text-center text-[11px] font-black tracking-widest text-amber-300">🔔 حدث على الطاولة</p>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="flex flex-col items-center gap-1 w-[96px]">
+                <AvatarWithFrame src={askShowdown.askerAvatar} name={askShowdown.askerName} frames={catalog.frames} size={64} showCrest={false} />
+                <span className="text-sm leading-tight font-black text-white text-center break-words">{askShowdown.askerName}</span>
+              </div>
+              <div className="flex-1 text-center">
+                <p className="text-base font-black text-white leading-snug">{askShowdown.askerName} طلب من {askShowdown.targetName}</p>
+                <div className="mx-auto my-2 w-16 h-16 rounded-full bg-amber-400 border-4 border-white flex items-center justify-center text-3xl font-black text-[#1c1002] shadow-xl">{cardNumberLabel(askShowdown.cardValue)}</div>
+                <p className={`text-lg font-black ${askShowdown.success ? 'text-emerald-300' : 'text-rose-300'}`}>{askShowdown.success ? `طلب ناجح! خد ${askShowdown.count || 1} كارت` : 'CATCH! معندوش'}</p>
+              </div>
+              <div className="flex flex-col items-center gap-1 w-[96px]">
+                <AvatarWithFrame src={askShowdown.targetAvatar} name={askShowdown.targetName} frames={catalog.frames} size={64} showCrest={false} />
+                <span className="text-sm leading-tight font-black text-white text-center break-words">{askShowdown.targetName}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -771,7 +779,7 @@ export default function GameTable({
       {showLog && (
         <div className="fixed inset-y-0 left-0 w-72 max-w-[85vw] z-50 bg-[#120424]/95 border-r border-amber-400/40 p-3 flex flex-col gap-2">
           <div className="flex items-center justify-between border-b border-white/10 pb-2">
-            <h3 className="text-sm font-black text-amber-300">سجل الأحداث</h3>
+            <h3 className="text-base font-black text-amber-300">📜 سجل اللعب</h3>
             <button onClick={() => setShowLog(false)} aria-label="قفل السجل" className="w-10 h-10 rounded-full bg-rose-600 text-white font-black">✕</button>
           </div>
           <div className="flex-1 overflow-y-auto space-y-1.5 text-xs">

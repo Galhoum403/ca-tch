@@ -277,7 +277,7 @@ export default function App() {
     socket.on('ask_showdown_anim', (data) => {
       setAskShowdown(data);
       soundFx.play(data.success ? 'celebration' : 'catch_slam');
-      setTimeout(() => setAskShowdown(prev => prev === data ? null : prev), 2200);
+      setTimeout(() => setAskShowdown(prev => prev === data ? null : prev), 3400);
     });
     socket.on('action_announcement', (data) => { if (data?.title) notify(data.desc ? `${data.title} ${data.desc}` : data.title); if (data?.sound) soundFx.play(data.sound); });
     socket.on('reaction_received', (data) => {
