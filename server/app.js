@@ -9,7 +9,7 @@ const config = require('./config');
 const catalog = require('../shared/catalog');
 const adminAuth = require('./admin');
 const monitor = require('./monitor');
-const trial = require('./trial');
+const gate = require('./gate');
 const { GameEngine } = require('./game/engine');
 const { createRealtime } = require('./realtime');
 
@@ -58,7 +58,7 @@ function createServerApp({ db }) {
   });
 
   io.use((socket, next) => {
-    if (trial.trialState(socket.handshake?.headers?.cookie) === 'expired') return next(new Error('trial_expired'));
+    if (!gate.isAuthed(socket.handshake?.headers?.cookie)) return next(new Error('site_password_required'));
     next();
   });
   let realtime;
@@ -83,29 +83,40 @@ function createServerApp({ db }) {
     referrerPolicy: { policy: 'no-referrer' }
   }));
   app.use(express.json({ limit: '100kb' }));
-  // Owner-trial link guard: browsers that entered via /try/<token> are
-  // blocked once the trial expires, and never reach admin/APK routes.
-  app.use((req, res, next) => {
-    const state = trial.trialState(req.headers.cookie);
-    if (state === 'expired' && req.path !== '/health') {
-      res.setHeader('Cache-Control', 'no-store');
-      if (req.path.startsWith('/api/')) return res.status(410).json({ success: false, error: 'انتهت فترة التجربة.' });
-      return res.status(410).type('html').send('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>انتهت التجربة</title><body style="font-family:sans-serif;text-align:center;padding:60px 20px;background:#140306;color:#fff"><h2>انتهت فترة تجربة كاتش</h2><p>شكراً لتجربتكم اللعبة.</p></body></html>');
-    }
-    if (state === 'active' && ((config.ADMIN_PATH && req.path === config.ADMIN_PATH) || req.path.startsWith('/api/admin') || req.path === '/catch.apk' || req.path === '/catch-live.apk')) {
-      return res.status(404).send('Not Found');
-    }
-    next();
-  });
-  app.get('/try/:token', (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    if (!trial.isValidToken(req.params.token)) return res.status(404).send('Not Found');
-    if (trial.isExpired()) return res.status(410).type('html').send('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>انتهت التجربة</title><body style="font-family:sans-serif;text-align:center;padding:60px 20px;background:#140306;color:#fff"><h2>انتهت فترة تجربة كاتش</h2><p>شكراً لتجربتكم اللعبة.</p></body></html>');
-    const maxAge = 30 * 24 * 60 * 60; // cookie outlives trial so expiry stays enforced
-    res.setHeader('Set-Cookie', `${trial.COOKIE}=${encodeURIComponent(req.params.token)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax; Secure`);
-    return res.redirect(302, '/');
-  });
+  app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 
+  // Site password gate: the whole game sits behind one shared password
+  // (server/gate.js; override with SITE_PASSWORD in the server env).
+  // The admin panel keeps its own hidden path + key and is NOT gated
+  // here, and /health stays open for the host's health checks.
+  const gateLimiter = createRateLimiter({ max: 10, windowMs: 15 * 60 * 1000 });
+  app.post('/__gate', gateLimiter, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const nextPath = typeof req.body?.next === 'string' && req.body.next.startsWith('/') && !req.body.next.startsWith('//')
+      ? req.body.next
+      : '/';
+    if (!gate.checkPassword(req.body?.password)) {
+      return res.status(401).type('html').send(gate.gatePage({ error: true, next: nextPath }));
+    }
+    const maxAge = 30 * 24 * 60 * 60;
+    const secure = req.secure ? '; Secure' : '';
+    res.setHeader('Set-Cookie', `${gate.COOKIE}=${gate.cookieValue()}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure}`);
+    return res.redirect(302, nextPath);
+  });
+  app.use((req, res, next) => {
+    if (req.path === '/health' || req.path === '/__gate') return next();
+    if (config.ADMIN_PATH && req.path === config.ADMIN_PATH) return next();
+    if (req.path.startsWith('/api/admin')) return next();
+    if (gate.isAuthed(req.headers.cookie)) return next();
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.path.startsWith('/api/') || req.path.startsWith('/socket.io/')) {
+      return res.status(401).json({ success: false, error: 'اللعبة مقفولة بكلمة مرور.' });
+    }
+    if (req.method === 'GET') {
+      return res.status(401).type('html').send(gate.gatePage({ next: req.originalUrl }));
+    }
+    return res.status(401).json({ success: false, error: 'اللعبة مقفولة بكلمة مرور.' });
+  });
   // Auth middleware helper
   async function requireAuth(req, res, next) {
     try {
