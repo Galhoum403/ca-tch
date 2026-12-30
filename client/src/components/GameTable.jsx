@@ -192,7 +192,7 @@ export default function GameTable({
 
       {/* Opponents Ring — seated around the table relative to my seat (me at bottom) */}
       <div className="relative w-full flex-1 min-h-[200px] max-h-[340px] z-10">
-        <div className="absolute inset-x-6 inset-y-8 rounded-[50%] border-2 border-amber-400/25 bg-black/20 pointer-events-none" />
+        <div className="absolute inset-x-6 inset-y-8 rounded-[50%] border-2 border-amber-500/30 bg-white/10 pointer-events-none" />
         {opponents.map((opp, oi) => {
           const total = roomState.players.length;
           const step = oi + 1;

@@ -23,7 +23,7 @@
 }
 
 .table-felt-bg {
-  background: linear-gradient(rgba(20,9,34,0.18), rgba(20,9,34,0.30)), url('/table_cream.jpg') center/cover no-repeat, #f3e5cf;
+  background: url('/table_cream.jpg?v=2') center/cover no-repeat, #f3e5cf;
 }
 
 .glass-card {

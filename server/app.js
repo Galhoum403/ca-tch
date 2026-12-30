@@ -533,9 +533,23 @@ function createServerApp({ db }) {
 </body></html>`);
   });
 
-  // Accessory PNGs were uploaded through a text-only snapshot push, so on
-  // disk they are base64 text rather than binary PNGs and browsers show a
-  // broken-image icon. Decode them back to real PNG bytes when serving.
+  // Some images were uploaded through a text-only snapshot push, so on disk
+  // they are base64 text rather than binary images and browsers cannot
+  // render them. Decode them back to real image bytes when serving.
+  app.get('/table_cream.jpg', (req, res, next) => {
+    const filePath = path.join(__dirname, '..', 'public', 'table_cream.jpg');
+    fs.readFile(filePath, (err, data) => {
+      if (err) return next();
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.type('jpg');
+      const text = data.toString('utf8').trim();
+      if (/^[A-Za-z0-9+/=]+$/.test(text) && text.startsWith('/9j/')) {
+        return res.send(Buffer.from(text, 'base64'));
+      }
+      return res.send(data);
+    });
+  });
+
   app.get('/accessories/:file', (req, res, next) => {
     const file = req.params.file;
     if (!/^[a-z0-9_]+\.png$/i.test(file)) return next();
