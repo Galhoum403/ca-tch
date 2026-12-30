@@ -75,6 +75,21 @@ export async function apiFetch(path, { method = 'GET', body, token } = {}) {
   return { ok: res.ok, status: res.status, data };
 }
 
+// If the site password rotates while this page stays open (no API call,
+// socket still connected), poll the gate and reload into the password
+// page as soon as the old cookie stops being accepted.
+if (typeof window !== 'undefined') {
+  const checkGate = async () => {
+    try {
+      const res = await fetch(`${getServerBaseUrl()}/__gate/status`, { credentials: 'include', cache: 'no-store' });
+      if (res.status === 401) window.location.reload();
+    } catch {}
+  };
+  setInterval(checkGate, 10000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkGate(); });
+  window.addEventListener('focus', checkGate);
+}
+
 export function formatNumber(n) {
   return Number(n || 0).toLocaleString('en-US');
 }
