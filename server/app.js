@@ -533,6 +533,25 @@ function createServerApp({ db }) {
 </body></html>`);
   });
 
+  // Accessory PNGs were uploaded through a text-only snapshot push, so on
+  // disk they are base64 text rather than binary PNGs and browsers show a
+  // broken-image icon. Decode them back to real PNG bytes when serving.
+  app.get('/accessories/:file', (req, res, next) => {
+    const file = req.params.file;
+    if (!/^[a-z0-9_]+\.png$/i.test(file)) return next();
+    const filePath = path.join(__dirname, '..', 'public', 'accessories', file);
+    fs.readFile(filePath, (err, data) => {
+      if (err) return next();
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.type('png');
+      const text = data.toString('utf8').trim();
+      if (/^[A-Za-z0-9+/=]+$/.test(text) && text.startsWith('iVBOR')) {
+        return res.send(Buffer.from(text, 'base64'));
+      }
+      return res.send(data);
+    });
+  });
+
   // Static frontend (prefer compiled Vite output in dist/, fallback to public/)
   const distDir = path.join(__dirname, '..', 'dist');
   const publicDir = path.join(__dirname, '..', 'public');

@@ -406,7 +406,7 @@ export default function GameTable({
           <span className="font-black text-amber-300 truncate max-w-[38%]">{speakingPlayers[myId] ? '🎙️ بيتكلم • ' : ''}أنا: {me?.name || ''}{me?.hatShield ? ' • هات انت جاهزة' : ''}{me?.kdabShield ? ' • كداب جاهز' : ''}</span>
           <span>لِمّاتي: {me?.setsCount || 0}</span>
           <span>أوراقي: {myHand.length}</span>
-          <span className="text-emerald-300">الاتجاه {roomState.direction === 1 ? '↻ مع عقارب الساعة' : '↺ عكس عقارب الساعة'}</span>
+          <span className="text-emerald-300">الاتجاه {roomState.direction === 1 ? '↺ عكس عقارب الساعة' : '↻ مع عقارب الساعة'}</span>
         </div>
       </div>
 
