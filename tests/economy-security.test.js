@@ -8,10 +8,13 @@ const { io: Client } = require('socket.io-client');
 process.env.ADMIN_KEY = 'TestAdminSecretKey99!';
 process.env.ADMIN_PATH = '/secret-admin-test-path';
 process.env.BCRYPT_COST = '4'; // Fast deterministic tests only
+process.env.SITE_PASSWORD = 'test-site-password';
 
 const { createDatabase } = require('../server/db');
 const { createServerApp } = require('../server/app');
 const catalog = require('../shared/catalog');
+const gate = require('../server/gate');
+const GATE_COOKIE = `catch_gate=${gate.cookieValue()}`;
 
 describe('Security, Economy, Auth & Socket API Integration Tests', () => {
   let tmpDir, db, server, baseUrl;
@@ -21,6 +24,7 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
       method,
       headers: {
         'Content-Type': 'application/json',
+        Cookie: GATE_COOKIE,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers
       },
@@ -46,6 +50,36 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
+
+  it('site password gate blocks the game, trial link is gone, admin panel unaffected', async () => {
+    const root = await fetch(`${baseUrl}/`);
+    assert.equal(root.status, 401);
+    assert.match(await root.text(), /كلمة المرور/);
+    const api = await fetch(`${baseUrl}/api/catalog`);
+    assert.equal(api.status, 401);
+    const wrong = await fetch(`${baseUrl}/__gate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'password=wrong'
+    });
+    assert.equal(wrong.status, 401);
+    const right = await fetch(`${baseUrl}/__gate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'password=test-site-password',
+      redirect: 'manual'
+    });
+    assert.equal(right.status, 302);
+    assert.match(right.headers.get('set-cookie') || '', /catch_gate=/);
+    const trial = await fetch(`${baseUrl}/try/anything`, { headers: { Cookie: GATE_COOKIE } });
+    assert.equal(trial.status, 404);
+    // Admin panel keeps its own hidden path + key, no site password needed.
+    const adminPage = await fetch(`${baseUrl}/secret-admin-test-path`);
+    assert.equal(adminPage.status, 200);
+    const adminApi = await fetch(`${baseUrl}/api/admin/stats`);
+    assert.equal(adminApi.status, 403);
+  });
+
   it('registers player, grants 8 recovery codes, blocks legacy endpoints (410) & /admin.html (404)', async () => {
     const reg = await req('/api/register', { method: 'POST', body: { username: 'HeroPlayer', password: 'password123' } });
     assert.equal(reg.status, 200);
@@ -58,7 +92,7 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
     assert.equal(legacy1.status, 410);
     const legacy2 = await req('/api/claim-quest', { method: 'POST', token: reg.data.token, body: { questId: 'hack', rewardAmount: 999999, rewardType: 'gems' } });
     assert.equal(legacy2.status, 410);
-    const adminProbe = await fetch(`${baseUrl}/admin.html`);
+    const adminProbe = await fetch(`${baseUrl}/admin.html`, { headers: { Cookie: GATE_COOKIE } });
     assert.equal(adminProbe.status, 404);
   });
 
@@ -223,7 +257,7 @@ describe('Security, Economy, Auth & Socket API Integration Tests', () => {
   });
 
   it('prevents unauthenticated socket spoofing and cross-room WebRTC signaling', async () => {
-    const sock = Client(baseUrl, { transports: ['websocket'] });
+    const sock = Client(baseUrl, { transports: ['websocket'], extraHeaders: { Cookie: GATE_COOKIE } });
     await new Promise(resolve => sock.on('connect', resolve));
 
     const errPromise = new Promise(resolve => sock.once('room_error', resolve));
