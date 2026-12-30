@@ -9,6 +9,7 @@ const config = require('./config');
 const catalog = require('../shared/catalog');
 const adminAuth = require('./admin');
 const monitor = require('./monitor');
+const trial = require('./trial');
 const { GameEngine } = require('./game/engine');
 const { createRealtime } = require('./realtime');
 
@@ -56,6 +57,10 @@ function createServerApp({ db }) {
     maxHttpBufferSize: 1e5
   });
 
+  io.use((socket, next) => {
+    if (trial.trialState(socket.handshake?.headers?.cookie) === 'expired') return next(new Error('trial_expired'));
+    next();
+  });
   let realtime;
   const engine = new GameEngine({
     db,
@@ -78,6 +83,28 @@ function createServerApp({ db }) {
     referrerPolicy: { policy: 'no-referrer' }
   }));
   app.use(express.json({ limit: '100kb' }));
+  // Owner-trial link guard: browsers that entered via /try/<token> are
+  // blocked once the trial expires, and never reach admin/APK routes.
+  app.use((req, res, next) => {
+    const state = trial.trialState(req.headers.cookie);
+    if (state === 'expired' && req.path !== '/health') {
+      res.setHeader('Cache-Control', 'no-store');
+      if (req.path.startsWith('/api/')) return res.status(410).json({ success: false, error: 'انتهت فترة التجربة.' });
+      return res.status(410).type('html').send('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>انتهت التجربة</title><body style="font-family:sans-serif;text-align:center;padding:60px 20px;background:#140306;color:#fff"><h2>انتهت فترة تجربة كاتش</h2><p>شكراً لتجربتكم اللعبة.</p></body></html>');
+    }
+    if (state === 'active' && ((config.ADMIN_PATH && req.path === config.ADMIN_PATH) || req.path.startsWith('/api/admin') || req.path === '/catch.apk' || req.path === '/catch-live.apk')) {
+      return res.status(404).send('Not Found');
+    }
+    next();
+  });
+  app.get('/try/:token', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!trial.isValidToken(req.params.token)) return res.status(404).send('Not Found');
+    if (trial.isExpired()) return res.status(410).type('html').send('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>انتهت التجربة</title><body style="font-family:sans-serif;text-align:center;padding:60px 20px;background:#140306;color:#fff"><h2>انتهت فترة تجربة كاتش</h2><p>شكراً لتجربتكم اللعبة.</p></body></html>');
+    const maxAge = 30 * 24 * 60 * 60; // cookie outlives trial so expiry stays enforced
+    res.setHeader('Set-Cookie', `${trial.COOKIE}=${encodeURIComponent(req.params.token)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax; Secure`);
+    return res.redirect(302, '/');
+  });
 
   // Auth middleware helper
   async function requireAuth(req, res, next) {
