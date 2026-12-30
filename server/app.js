@@ -103,8 +103,13 @@ function createServerApp({ db }) {
     res.setHeader('Set-Cookie', `${gate.COOKIE}=${gate.cookieValue()}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure}`);
     return res.redirect(302, nextPath);
   });
+  app.get('/__gate/status', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (gate.isAuthed(req.headers.cookie)) return res.json({ success: true });
+    return res.status(401).json({ success: false, code: 'site_password_required' });
+  });
   app.use((req, res, next) => {
-    if (req.path === '/health' || req.path === '/__gate') return next();
+    if (req.path === '/health' || req.path === '/__gate' || req.path === '/__gate/status') return next();
     if (config.ADMIN_PATH && req.path === config.ADMIN_PATH) return next();
     if (req.path.startsWith('/api/admin')) return next();
     if (gate.isAuthed(req.headers.cookie)) return next();
